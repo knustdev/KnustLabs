@@ -1,0 +1,16 @@
+@import 'tailwindcss';
+@import '@knust/ui/tokens.css';
+
+@theme inline {
+  --color-bg: var(--k-bg);
+  --color-surface: var(--k-surface);
+  --color-fg: var(--k-text);
+  --color-muted: var(--k-text-muted);
+  --color-line: var(--k-border);
+  --color-accent: var(--k-accent);
+  --color-accent-fg: var(--k-accent-contrast);
+  --font-sans: var(--k-font-sans);
+}
+
+body { background: var(--k-bg); color: var(--k-text); font-family: var(--k-font-sans); }
+:focus-visible { outline: 2px solid var(--k-focus); outline-offset: 2px; }

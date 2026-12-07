@@ -1,0 +1,48 @@
+# Implementation Status
+
+Atualizado: 2026-12-07
+
+## Fase atual
+FASE 01 — Auditoria e fundação: **concluída**. Próxima: FASE 02 — Frontend comercial.
+
+## Auditoria
+- Repositório `D:\Knust Labs` estava vazio; sem git, sem integrações existentes.
+- Sem variáveis SUPABASE/STRIPE/VERCEL no ambiente; sem CLIs supabase/stripe/vercel/gh.
+- Node 26, npm 11.
+
+## Entregue na Fase 01
+Monorepo, tsconfig strict, ESLint, Vitest, design tokens (claro/escuro), API Fastify base (`/health`), web shell com troca de tema, regras de domínio de assinatura, validação de env, README, ARCHITECTURE.
+
+## Testes (2026-12-07)
+typecheck OK · lint OK · test 10/10 · build OK (api, web).
+
+## Fases
+| Fase | Estado |
+|---|---|
+| 01 Fundação | concluída |
+| 02 Frontend comercial | pendente |
+| 03 Backend e banco | pendente |
+| 04 Área do cliente | pendente |
+| 05 Stripe | pendente |
+| 06 Licenciamento | pendente |
+| 07 Distribuição | pendente |
+| 08 Administração | pendente |
+| 09 Segurança e qualidade | pendente |
+| 10 Lançamento | pendente |
+
+## Dependências externas (precisam do dono)
+- Projeto Supabase: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
+- Stripe (modo teste): `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`.
+- `LICENSE_HASH_PEPPER` (>=16 chars, gerar localmente).
+- Valores reais dos planos (configuráveis no admin).
+- Texto/licença dos componentes de terceiros a distribuir.
+
+## Problemas conhecidos
+- Aviso npm: esbuild postinstall sem allowScripts (inofensivo; avaliar `npm install-scripts approve`).
+- Sem repositório git ainda; inicializar quando o dono confirmar.
+
+## Próximas tarefas
+Fase 02: landing, funcionalidades, ferramentas, planos (preços vindos da API, não hardcoded), FAQ, responsivo, testes Playwright.
+
+## Critérios de aceite da Fase 01
+Build/lint/typecheck/test verdes; sem segredos no repo; tokens com tema claro/escuro; docs presentes.
