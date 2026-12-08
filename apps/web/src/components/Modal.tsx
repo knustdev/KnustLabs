@@ -15,10 +15,14 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
 export function Modal({ open, onClose, title, description, children, footer }: ModalProps) {
   const id = useId();
   const ref = useRef<HTMLDialogElement>(null);
+  const cancelExit = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog || !open) return;
+    // Reopened during the exit animation: cancel the pending finish so it cannot close the reopened dialog.
+    cancelExit.current?.();
+    cancelExit.current = null;
     const trigger = document.activeElement as HTMLElement | null;
     const root = document.documentElement;
     dialog.classList.remove('closing');
@@ -37,15 +41,23 @@ export function Modal({ open, onClose, title, description, children, footer }: M
         return;
       }
       dialog.classList.add('closing');
-      const timer = window.setTimeout(finish, 400);
-      dialog.addEventListener(
-        'animationend',
-        () => {
-          window.clearTimeout(timer);
-          finish();
-        },
-        { once: true },
-      );
+      const cancel = () => {
+        window.clearTimeout(timer);
+        dialog.removeEventListener('animationend', onEnd);
+      };
+      const onEnd = (e: Event) => {
+        if (e.target !== dialog) return;
+        cancel();
+        cancelExit.current = null;
+        finish();
+      };
+      const timer = window.setTimeout(() => {
+        cancel();
+        cancelExit.current = null;
+        finish();
+      }, 400);
+      dialog.addEventListener('animationend', onEnd);
+      cancelExit.current = cancel;
     };
   }, [open]);
 
