@@ -1,0 +1,159 @@
+import type { ServerEnv } from '@knust/validation';
+import type { SalesAlertRow, SalesAlertStore } from './billing/sales-alerts-store.js';
+
+const LEASE_SECONDS = 120;
+const RESEND_URL = 'https://api.resend.com/emails';
+
+export function formatAlert(row: SalesAlertRow): { subject: string; text: string } {
+  // Intl puts a non-breaking space between "R$" and the amount; normalize it.
+  const amount = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: row.currency.toUpperCase() })
+    .format(row.amount / 100)
+    .replace(/\u00a0/g, '\u0020');
+  const isRenewal = row.alertKey.startsWith('in:');
+  const id = row.checkoutSessionId ?? row.invoiceId ?? row.alertKey;
+  const base = row.livemode ? 'https://dashboard.stripe.com/' : 'https://dashboard.stripe.com/test/';
+  const link = row.paymentIntentId
+    ? `${base}payments/${row.paymentIntentId}`
+    : row.invoiceId
+      ? `${base}invoices/${row.invoiceId}`
+      : `${base}search?query=${encodeURIComponent(id)}`;
+  const subject = `${row.livemode ? '' : '[TESTE] '}💰 Nova venda aprovada — ${amount}`;
+  const text = [
+    'NOVA VENDA APROVADA',
+    `Valor: ${amount}`,
+    `Produto: ${row.productName}`,
+    'Status: Pagamento confirmado',
+    `Origem: ${isRenewal ? 'Renovação de assinatura' : 'Stripe Checkout'}`,
+    `Modo: ${row.livemode ? 'live' : 'teste'}`,
+    `ID: ${id}`,
+    `Dashboard: ${link}`,
+  ].join('\n');
+  return { subject, text };
+}
+
+export type SendResult = { ok: true; id: string } | { ok: false; code: string; permanent: boolean };
+
+export interface OutgoingMail {
+  to: string;
+  from: string;
+  subject: string;
+  text: string;
+  idempotencyKey: string;
+}
+
+/**
+ * Sent only with HTTP 2xx and a string `id` in the body. Response bodies are never stored.
+ * Idempotency-Key is kept by Resend for 24h: a resend after that window may duplicate (accepted risk).
+ */
+export async function sendViaResend(
+  p: OutgoingMail & { apiKey: string; fetchImpl?: typeof fetch; timeoutMs?: number },
+): Promise<SendResult> {
+  const fetchFn = p.fetchImpl ?? fetch;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), p.timeoutMs ?? 3000);
+  try {
+    const res = await fetchFn(RESEND_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${p.apiKey}`,
+        'Content-Type': 'application/json',
+        'Idempotency-Key': p.idempotencyKey,
+      },
+      body: JSON.stringify({ from: p.from, to: [p.to], subject: p.subject, text: p.text }),
+      signal: controller.signal,
+    });
+    if (res.status === 429 || res.status >= 500) return { ok: false, code: `resend_${res.status}`, permanent: false };
+    if (!res.ok) return { ok: false, code: `resend_${res.status}`, permanent: true };
+    const body = (await res.json().catch(() => null)) as { id?: unknown } | null;
+    if (typeof body?.id === 'string' && body.id) return { ok: true, id: body.id };
+    return { ok: false, code: 'resend_no_id', permanent: false };
+  } catch (e) {
+    const timeout = e instanceof Error && e.name === 'AbortError';
+    return { ok: false, code: timeout ? 'resend_timeout' : 'resend_network', permanent: false };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export interface SalesAlertLog {
+  event: string;
+  alertKey?: string;
+  code?: string;
+}
+
+export interface SalesAlertDispatcherDeps {
+  store: SalesAlertStore;
+  env: ServerEnv;
+  sendEmail?: (mail: OutgoingMail) => Promise<SendResult>;
+  log?: (entry: SalesAlertLog) => void;
+}
+
+export function createSalesAlertDispatcher(deps: SalesAlertDispatcherDeps) {
+  const { store, env } = deps;
+  const apiKey = env.RESEND_API_KEY;
+  const to = env.SALES_ALERT_EMAIL;
+  const from = env.SALES_ALERT_FROM;
+  const enabled = Boolean(apiKey && to && from);
+  const send = deps.sendEmail ?? ((mail: OutgoingMail) => sendViaResend({ ...mail, apiKey: apiKey ?? '' }));
+  const log = deps.log ?? ((entry: SalesAlertLog) => console.warn(JSON.stringify(entry)));
+
+  const modeAllows = (livemode: boolean) =>
+    env.SALES_ALERT_MODE === 'all' || (env.SALES_ALERT_MODE === 'live') === livemode;
+
+  const markFailed = async (alertKey: string, code: string, permanent: boolean) => {
+    try {
+      await store.markFailed(alertKey, code, { permanent });
+    } catch {
+      log({ event: 'sales_alert_mark_failed_error', alertKey, code });
+    }
+  };
+
+  // Never throws. The row is already claimed, so every outcome ends in markSent or markFailed.
+  const deliver = async (row: SalesAlertRow): Promise<void> => {
+    if (!modeAllows(row.livemode)) return markFailed(row.alertKey, 'mode_filtered', true);
+    let mail: OutgoingMail;
+    try {
+      const f = formatAlert(row);
+      mail = { to: to!, from: from!, subject: f.subject, text: f.text, idempotencyKey: `sales-alert/${row.alertKey}` };
+    } catch {
+      return markFailed(row.alertKey, 'format_error', true);
+    }
+    let result: SendResult;
+    try {
+      result = await send(mail);
+    } catch {
+      result = { ok: false, code: 'send_error', permanent: false };
+    }
+    if (!result.ok) return markFailed(row.alertKey, result.code, result.permanent);
+    try {
+      await store.markSent(row.alertKey, result.id);
+    } catch {
+      // Idempotency-Key covers a duplicate send, so only log.
+      log({ event: 'sales_alert_mark_sent_error', alertKey: row.alertKey });
+    }
+  };
+
+  return {
+    enabled,
+    async dispatch(alertKey: string): Promise<void> {
+      if (!enabled) return;
+      try {
+        const row = await store.claim(alertKey, LEASE_SECONDS);
+        if (row) await deliver(row);
+      } catch {
+        log({ event: 'sales_alert_claim_error', alertKey });
+      }
+    },
+    async sweep(limit: number): Promise<number> {
+      if (!enabled) return 0;
+      try {
+        const rows = await store.claimDue(limit, LEASE_SECONDS);
+        for (const row of rows) await deliver(row);
+        return rows.length;
+      } catch {
+        log({ event: 'sales_alert_sweep_error' });
+        return 0;
+      }
+    },
+  };
+}

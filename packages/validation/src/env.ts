@@ -23,6 +23,12 @@ export const serverEnvSchema = z
     CHECKOUT_CANCEL_URL: z.string().url().optional().or(z.literal('').transform(() => undefined)),
     PORTAL_RETURN_URL: z.string().url().optional().or(z.literal('').transform(() => undefined)),
     LICENSE_HASH_PEPPER: z.string().min(16).optional().or(z.literal('').transform(() => undefined)),
+    /** Sales alerts stay off unless RESEND_API_KEY, SALES_ALERT_EMAIL and SALES_ALERT_FROM are all set. */
+    RESEND_API_KEY: z.string().regex(/^re_/).optional().or(z.literal('').transform(() => undefined)),
+    SALES_ALERT_EMAIL: z.email().optional().or(z.literal('').transform(() => undefined)),
+    SALES_ALERT_FROM: z.string().min(1).optional().or(z.literal('').transform(() => undefined)),
+    SALES_ALERT_MODE: z.enum(['live', 'test', 'all']).optional().or(z.literal('').transform(() => undefined)).default('live'),
+    CRON_SECRET: z.string().min(16).optional().or(z.literal('').transform(() => undefined)),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return;

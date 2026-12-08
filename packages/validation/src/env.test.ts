@@ -61,4 +61,32 @@ describe('parseServerEnv', () => {
     ).not.toThrow(fakeValue);
     expect(() => parseServerEnv({ STRIPE_PRICE_MENSAL: fakeValue })).not.toThrow(fakeValue);
   });
+  it('accepts valid sales alert env and defaults the mode to live', () => {
+    const env = parseServerEnv({
+      RESEND_API_KEY: 're_123',
+      SALES_ALERT_EMAIL: 'dono@example.com',
+      SALES_ALERT_FROM: 'Alertas <alertas@example.com>',
+      CRON_SECRET: 'x'.repeat(16),
+    });
+    expect(env.RESEND_API_KEY).toBe('re_123');
+    expect(env.SALES_ALERT_FROM).toBe('Alertas <alertas@example.com>');
+    expect(env.SALES_ALERT_MODE).toBe('live');
+    expect(parseServerEnv({ SALES_ALERT_MODE: 'all' }).SALES_ALERT_MODE).toBe('all');
+    expect(parseServerEnv({ SALES_ALERT_MODE: '' }).SALES_ALERT_MODE).toBe('live');
+  });
+  it('treats empty sales alert vars as unset', () => {
+    const env = parseServerEnv({ RESEND_API_KEY: '', SALES_ALERT_EMAIL: '', SALES_ALERT_FROM: '', CRON_SECRET: '' });
+    expect(env.RESEND_API_KEY).toBeUndefined();
+    expect(env.SALES_ALERT_EMAIL).toBeUndefined();
+    expect(env.SALES_ALERT_FROM).toBeUndefined();
+    expect(env.CRON_SECRET).toBeUndefined();
+  });
+  it('rejects malformed sales alert env without leaking values', () => {
+    const secret = 'sekret-value-456';
+    expect(() => parseServerEnv({ RESEND_API_KEY: secret })).toThrow(/RESEND_API_KEY/);
+    expect(() => parseServerEnv({ SALES_ALERT_EMAIL: 'nao-e-email' })).toThrow(/SALES_ALERT_EMAIL/);
+    expect(() => parseServerEnv({ SALES_ALERT_MODE: 'sempre' })).toThrow(/SALES_ALERT_MODE/);
+    expect(() => parseServerEnv({ CRON_SECRET: 'curto' })).toThrow(/CRON_SECRET/);
+    expect(() => parseServerEnv({ RESEND_API_KEY: secret })).not.toThrow(secret);
+  });
 });
