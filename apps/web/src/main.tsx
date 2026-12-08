@@ -1,37 +1,29 @@
-import { StrictMode, useState } from 'react';
+import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { RouterProvider, createBrowserRouter } from 'react-router-dom';
 import './styles.css';
-import { applyTheme, initialTheme, type Theme } from './theme';
+import { Layout } from './components/Layout';
+import { Landing } from './pages/Landing';
+import { Legal } from './pages/Legal';
+import { NotFound } from './pages/NotFound';
+import { applyTheme, initialTheme } from './theme';
 
-function App() {
-  const [theme, setTheme] = useState<Theme>(() => {
-    const t = initialTheme();
-    applyTheme(t);
-    return t;
-  });
-  const toggle = () => {
-    const next: Theme = theme === 'dark' ? 'light' : 'dark';
-    applyTheme(next);
-    setTheme(next);
-  };
-  return (
-    <main className="mx-auto max-w-3xl px-6 py-16">
-      <p className="text-sm tracking-widest text-muted uppercase">Knust Labs</p>
-      <h1 className="mt-2 text-4xl font-semibold">Knust AI Setup</h1>
-      <p className="mt-4 text-muted">Fundação do produto. Landing comercial na Fase 02.</p>
-      <button
-        type="button"
-        onClick={toggle}
-        className="mt-8 rounded-md bg-accent px-4 py-2 text-accent-fg transition-opacity hover:opacity-90"
-      >
-        Tema: {theme === 'dark' ? 'escuro' : 'claro'}
-      </button>
-    </main>
-  );
-}
+applyTheme(initialTheme());
+
+const router = createBrowserRouter([
+  {
+    element: <Layout />,
+    children: [
+      { path: '/', element: <Landing /> },
+      { path: '/termos', element: <Legal kind="termos" /> },
+      { path: '/privacidade', element: <Legal kind="privacidade" /> },
+      { path: '*', element: <NotFound /> },
+    ],
+  },
+]);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <RouterProvider router={router} />
   </StrictMode>,
 );

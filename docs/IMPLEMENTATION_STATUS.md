@@ -3,7 +3,7 @@
 Atualizado: 2026-12-07
 
 ## Fase atual
-FASE 01 — Auditoria e fundação: **concluída**. Próxima: FASE 02 — Frontend comercial.
+FASE 02 — Landing comercial: **implementada e validada por typecheck, lint, testes e build**. Pendente: conferência visual (desktop, tablet, mobile) no navegador pelo dono; nenhuma ferramenta de navegador esteve disponível na sessão. Próxima: FASE 03 — Backend e banco.
 
 ## Auditoria
 - Repositório `D:\Knust Labs` estava vazio; sem git, sem integrações existentes.
@@ -14,13 +14,14 @@ FASE 01 — Auditoria e fundação: **concluída**. Próxima: FASE 02 — Fronte
 Monorepo, tsconfig strict, ESLint, Vitest, design tokens (claro/escuro), API Fastify base (`/health`), web shell com troca de tema, regras de domínio de assinatura, validação de env, README, ARCHITECTURE.
 
 ## Testes (2026-12-07)
-typecheck OK · lint OK · test 10/10 · build OK (api, web).
+Fase 01: typecheck OK · lint OK · test 10/10 · build OK (api, web).
+Fase 02: typecheck OK · lint OK · test 22/22 · build OK; rotas `/`, `/termos`, `/privacidade` e 404 respondem 200 no `vite preview`; `npm audit` do web sem vulnerabilidades. Revisão de código e de segurança feitas; achados aplicados. Não executado: navegação real, responsividade e console do navegador.
 
 ## Fases
 | Fase | Estado |
 |---|---|
 | 01 Fundação | concluída |
-| 02 Frontend comercial | pendente |
+| 02 Frontend comercial | implementada; validação visual pendente |
 | 03 Backend e banco | pendente |
 | 04 Área do cliente | pendente |
 | 05 Stripe | pendente |
@@ -42,7 +43,7 @@ typecheck OK · lint OK · test 10/10 · build OK (api, web).
 - Sem repositório git ainda; inicializar quando o dono confirmar.
 
 ## Próximas tarefas
-Fase 02: landing, funcionalidades, ferramentas, planos (preços vindos da API, não hardcoded), FAQ, responsivo, testes Playwright.
+Fase 03: endpoint de planos na API (substitui `PLANS` em `packages/shared/src/plans.ts`), Supabase, RLS. Ver `docs/PHASE_02_IMPLEMENTATION.md` para dependências e pendências comerciais.
 
 ## Critérios de aceite da Fase 01
 Build/lint/typecheck/test verdes; sem segredos no repo; tokens com tema claro/escuro; docs presentes.

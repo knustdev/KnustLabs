@@ -15,7 +15,7 @@ npm run typecheck && npm run lint && npm test && npm run build
 ```
 
 ## Estrutura
-- `apps/web` — site comercial e área do cliente (React, Vite, Tailwind v4)
+- `apps/web` — site comercial (landing em `/`, `/termos`, `/privacidade`) e, no futuro, área do cliente (React, Vite, Tailwind v4)
 - `apps/api` — API REST (Fastify)
 - `apps/admin` — painel admin (Fase 08)
 - `packages/shared` — tipos e regras de domínio (estados de assinatura, entitlement)
