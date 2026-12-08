@@ -49,7 +49,7 @@ export function Header() {
             <Link
               key={n.id}
               to={{ pathname: '/', hash: n.id }}
-              aria-current={active === n.id ? 'true' : undefined}
+              aria-current={active === n.id ? 'location' : undefined}
               className={linkClass}
             >
               {n.label}
@@ -84,8 +84,8 @@ export function Header() {
                 <Link
                   to={{ pathname: '/', hash: n.id }}
                   onClick={() => setOpen(false)}
-                  aria-current={active === n.id ? 'true' : undefined}
-                  className="block border-l border-transparent py-3 pl-4 text-base text-fg transition-colors aria-[current=true]:border-hud aria-[current=true]:text-hud"
+                  aria-current={active === n.id ? 'location' : undefined}
+                  className="block border-l border-transparent py-3 pl-4 text-base text-fg transition-colors aria-[current=location]:border-hud aria-[current=location]:text-hud"
                 >
                   {n.label}
                 </Link>

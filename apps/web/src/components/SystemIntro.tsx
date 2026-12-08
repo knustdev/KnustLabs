@@ -43,7 +43,7 @@ export function SystemIntro() {
       timers.forEach((t) => window.clearTimeout(t));
       endIntro(sectionToFaceState(getActiveSection()));
       setPhase('out');
-      window.setTimeout(() => setPhase('off'), OUT_MS);
+      timers.push(window.setTimeout(() => setPhase('off'), OUT_MS));
     };
     finishRef.current = finish;
     startIntro();

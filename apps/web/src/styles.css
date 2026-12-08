@@ -273,8 +273,8 @@ body { background: var(--k-bg); color: var(--k-text); font-family: var(--k-font-
   transition: transform var(--k-duration-slow) var(--k-ease);
 }
 .k-nav-link:hover::after,
-.k-nav-link[aria-current='true']::after { transform: scaleX(1); }
-.k-nav-link[aria-current='true'] { color: var(--k-text); }
+.k-nav-link[aria-current='location']::after { transform: scaleX(1); }
+.k-nav-link[aria-current='location'] { color: var(--k-text); }
 .k-header { background: var(--k-header-bg); backdrop-filter: blur(12px); }
 
 /* Steps: vertical line on mobile, horizontal rail from md. */

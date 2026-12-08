@@ -36,6 +36,11 @@ export function buttonClasses({
     .join(' ');
 }
 
+/** While loading, the label stays in the accessibility tree (opacity, not visibility) so the button keeps its name. */
+export function labelClasses(loading: boolean): string {
+  return `inline-flex items-center justify-center gap-2${loading ? ' opacity-0' : ''}`;
+}
+
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
@@ -71,7 +76,7 @@ export function Button({
       onPointerMove={handlePointerMove}
       className={buttonClasses({ variant, size, fullWidth, className })}
     >
-      <span className={`inline-flex items-center justify-center gap-2 ${loading ? 'invisible' : ''}`}>
+      <span className={labelClasses(loading)}>
         {children}
       </span>
       {loading && (

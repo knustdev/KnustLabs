@@ -100,6 +100,7 @@ Definidos em `hologram/quality.ts`. Máximo de partículas: 9000.
 | low | 2200 | 150 | 1.25 | 30 |
 
 - `saveData` força `dprCap` 1.
-- O governador de FPS rebaixa o tier (`high` para `medium`, depois `low`) quando o FPS fica abaixo do alvo. Não sobe de volta.
+- O governador de FPS rebaixa o tier (`high` para `medium`, depois `low`) quando a mediana do delta bruto do `requestAnimationFrame` (cadência do display, não o intervalo limitado pelo teto de FPS) passa de 1,5x o orçamento de frame a 60 Hz (25 ms). Assim 45 fps alvo sob vsync de 60 Hz não rebaixa; carga lenta (ex.: 40 ms) rebaixa. Não sobe de volta. Display limitado a 30 Hz (economia de bateria) conta como lento e rebaixa.
+- Trocar entre `hero` e `ambient` só muda o teto de FPS (`setFpsCap`). O tier já rebaixado e a geometria são preservados. O rebaixamento mantém o teto do modo e o `dprCap` do `saveData`.
 - `dprCap` limita a resolução do canvas em telas de alta densidade.
 - Os FPS e tiers são alvos de configuração. Não foram medidos em GPU real.

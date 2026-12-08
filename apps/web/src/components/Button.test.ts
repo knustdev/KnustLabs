@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { buttonClasses } from './Button';
+import { buttonClasses, labelClasses } from './Button';
+
+describe('labelClasses', () => {
+  it('loading keeps the label accessible (no visibility:hidden)', () => {
+    expect(labelClasses(true)).toContain('opacity-0');
+    expect(labelClasses(true)).not.toContain('invisible');
+    expect(labelClasses(false)).not.toContain('opacity-0');
+  });
+});
 
 describe('buttonClasses', () => {
   it('defaults to primary md', () => {

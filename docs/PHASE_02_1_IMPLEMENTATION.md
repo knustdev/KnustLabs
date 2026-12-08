@@ -36,7 +36,7 @@ S10 é o commit que traz esta documentação. Não há commit de feature com ess
 - Lógica pura separada do render, com testes (`apps/web/src/hologram/*.test.ts`).
 - Chunk lazy `HoloFace`: carrega após idle. Medido em build: 538.12 kB bruto, 134.22 kB gzip (Vite).
 - Bundle principal (`index`): 355.23 kB bruto, 111.40 kB gzip (Vite). Baseline era 105.19 kB gzip. Aumento medido de 6.21 kB gzip. Não confere com a estimativa de +1.6 kB; a diferença vem do código de palco, HUD, intro e primitivos. Não investigado além disso.
-- CSS: 33.88 kB bruto (baseline 22.40 kB). Gzip não medido nesta fase.
+- CSS: 33.88 kB bruto (baseline 22.40 kB), 7.77 kB gzip medido (baseline 5.19 kB).
 - Headers de segurança ficam em `apps/web/vercel.json`. `vite.config.ts` lê esse arquivo e aplica os mesmos headers no `vite preview`.
 
 ## Decisões
@@ -48,6 +48,13 @@ S10 é o commit que traz esta documentação. Não há commit de feature com ess
 - `theme-init.js` é arquivo externo, não script inline. Motivo: a CSP proíbe script inline.
 - `<dialog>` nativo para o modal (foco, Esc, backdrop e `aria-modal` vêm do navegador).
 - `preview.headers` lê `vercel.json`, para o preview testar os mesmos headers da produção.
+
+Itens fora da lista pedida, registrados aqui por transparência de escopo:
+
+- `preview.headers` em `vite.config.ts` (acima): não estava na lista de entrega.
+- `chunkSizeWarningLimit: 800` no build: o chunk lazy do `three` (538 kB bruto) dispara o aviso padrão de 500 kB; o limite evita ruído, sem mudar o bundle.
+- Tema escuro como padrão, ignorando `prefers-color-scheme`: decisão de identidade visual; só a escolha salva do usuário muda o tema.
+- Remoção da fonte Inter: o texto usa a pilha de fontes definida nos tokens, sem carregar a Inter.
 
 ## Dependências
 
