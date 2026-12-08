@@ -42,4 +42,40 @@ Vendedor: pessoa física (sem CNPJ). Sem NF-e por enquanto; a decisão fiscal e 
 
 ## E. Stripe Sales Alerts
 
-E-mail a cada venda aprovada (compra e renovação). Documentação completa, checklist de publicação e testes em [`docs/SALES_ALERTS.md`](SALES_ALERTS.md). Antes da virada: migração `20261208140000_sales_alerts.sql`, variáveis do Resend e `invoice.paid` no endpoint live.
+E-mail a cada venda aprovada (compra e renovação). Documentação completa, checklist de publicação e testes em [`docs/SALES_ALERTS.md`](SALES_ALERTS.md).
+
+Estado real (2026-12-08). Nada abaixo está ativo em produção.
+
+| Etapa | Estado |
+| --- | --- |
+| Código (store, dispatcher, webhook, rota de retry) | Commitado (`8b76df4`..`f60eb08`). Revisão de segurança opus: risco baixo, sem bloqueador, achados médios corrigidos. |
+| Ligação em `apps/api/src/app.ts` | Commitada seletivamente em `f45d97c`. As linhas de claim e admin da outra sessão seguem só no working tree. |
+| Migration `20261208140000_sales_alerts.sql` | **Não aplicada.** Dry-run (`supabase db push --remote --dry-run`, alvo `KnustLabs` · production) lista só essa migration como pendente. O dry-run não executa o SQL: ele nunca rodou em banco real. Aplicar exige backup e ok do dono. |
+| Secrets Resend/cron na Vercel (`knust-api`, Production) | **Não definidos.** Alertas ficam desligados sem eles. |
+| `invoice.paid` no webhook live `we_1UkUYIJksvDus0zNUDViFSQV` | **Não adicionado.** Sem isso renovações não alertam. A compra inicial alerta mesmo assim. |
+| Deploy da API | **Pendente** (dono). O cron diário `0 12 * * *` só passa a valer depois dele; formato de `crons` a confirmar no primeiro deploy. |
+| Compra real de teste e e-mail no Gmail/iPhone/GS Fit | **Pendente.** |
+
+Secrets (dono; os valores não vão para chat nem arquivo). No projeto `knust-api`, uma linha por variável, com o valor lido do prompt:
+
+```
+cd apps/api
+npx vercel env add RESEND_API_KEY production --sensitive      # começa com re_
+npx vercel env add SALES_ALERT_EMAIL production --sensitive   # e-mail do destinatário
+npx vercel env add SALES_ALERT_FROM production --sensitive    # ex.: Knust <alertas@<dominio-verificado>>
+npx vercel env add CRON_SECRET production --sensitive         # 16+ caracteres aleatórios
+```
+
+`SALES_ALERT_MODE` é opcional (padrão `live`). Valor fora de `live|test|all` derruba o boot da API.
+
+Resend em teste: sem domínio verificado só vale `SALES_ALERT_FROM=onboarding@resend.dev`, e o Resend só entrega no e-mail da própria conta Resend. Se o Gmail do dono for outro, o alerta não chega (403 vira `dead`); verifique um domínio antes. Checagem negativa sem custo: `GET /internal/sales-alerts/retry` devolve 503 enquanto faltarem `CRON_SECRET` ou as variáveis do Resend.
+
+`invoice.paid` no endpoint live (dono, não executado). O comando substitui a lista inteira, então liste os 9 eventos de `WEBHOOK_EVENTS`:
+
+```
+stripe webhook_endpoints update we_1UkUYIJksvDus0zNUDViFSQV --live \
+  -d "enabled_events[]=checkout.session.completed" -d "enabled_events[]=checkout.session.async_payment_succeeded" \
+  -d "enabled_events[]=checkout.session.async_payment_failed" -d "enabled_events[]=customer.subscription.created" \
+  -d "enabled_events[]=customer.subscription.updated" -d "enabled_events[]=customer.subscription.deleted" \
+  -d "enabled_events[]=charge.refunded" -d "enabled_events[]=charge.dispute.created" -d "enabled_events[]=invoice.paid"
+```

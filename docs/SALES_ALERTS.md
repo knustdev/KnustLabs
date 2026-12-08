@@ -152,11 +152,11 @@ Ordem importa. Cada passo marcado "dono" depende de ok explícito.
 
 1. **Backup** antes de qualquer migração em produção (dono). Retenção definida antes da criação.
 2. **Migração** `20261208140000_sales_alerts.sql` (dono, ok explícito):
-   - `supabase db push --remote --dry-run` primeiro, e conferir o rótulo de produção.
+   - `npx supabase db push --remote --dry-run` primeiro (`--linked` é sinônimo obsoleto) e conferir o rótulo `production`. Em 2026-12-08 o dry-run listou só esta migration como pendente. Ele não executa o SQL.
    - Só depois aplicar sem `--dry-run`.
    - Sem a migração, as funções RPC não existem e o alerta falha em silêncio (só log).
 3. **Variáveis** no Vercel `knust-api`, Production, sensíveis (dono): `RESEND_API_KEY`, `SALES_ALERT_EMAIL`, `SALES_ALERT_FROM`, `SALES_ALERT_MODE`, `CRON_SECRET`. Conferir `STRIPE_WEBHOOK_SECRET`.
-4. **Commit da ligação** (sessão de desenvolvimento). `apps/api/src/app.ts` ainda tem as mudanças não commitadas que ligam o store, o dispatcher e a rota de retry. **Sem esse commit nada dispara.** Commitar e revisar antes do deploy.
+4. **Ligação commitada** em `f45d97c` (`apps/api/src/app.ts`: store, dispatcher e rota de retry). Feita seletivamente, sem as mudanças de claim e admin da outra sessão.
 5. **Deploy prebuilt da API** (dono): `build:vercel` e `vercel deploy --prebuilt`. Verificar se já existe deploy do mesmo SHA antes de repetir.
 6. **Update do webhook live** com `invoice.paid` (seção 7) (dono).
 7. **Compra de teste** de valor baixo, com reembolso depois (dono). Conferir:
