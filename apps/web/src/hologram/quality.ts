@@ -1,0 +1,76 @@
+export type Tier = 'high' | 'medium' | 'low';
+
+export interface QualityInput {
+  width: number;
+  dpr: number;
+  cores?: number;
+  memoryGB?: number;
+  saveData?: boolean;
+}
+
+export interface Quality {
+  tier: Tier;
+  particles: number;
+  orbit: number;
+  dprCap: number;
+  fps: number;
+}
+
+export const MAX_PARTICLES = 9000;
+
+const TIERS: Record<Tier, Quality> = {
+  high: { tier: 'high', particles: 9000, orbit: 900, dprCap: 2, fps: 60 },
+  medium: { tier: 'medium', particles: 5000, orbit: 450, dprCap: 1.5, fps: 45 },
+  low: { tier: 'low', particles: 2200, orbit: 150, dprCap: 1.25, fps: 30 },
+};
+
+export function qualityForTier(tier: Tier): Quality {
+  const q = TIERS[tier];
+  return { ...q, particles: Math.min(q.particles, MAX_PARTICLES) };
+}
+
+export function lowerTier(tier: Tier): Tier {
+  return tier === 'high' ? 'medium' : 'low';
+}
+
+export function chooseQuality(input: QualityInput): Quality {
+  const { width, cores, memoryGB, saveData } = input;
+  if (saveData || width < 640 || (memoryGB !== undefined && memoryGB <= 2) || (cores !== undefined && cores < 4)) {
+    const q = qualityForTier('low');
+    return saveData ? { ...q, dprCap: 1 } : q;
+  }
+  if (width < 1024 || (cores !== undefined && cores < 8)) return qualityForTier('medium');
+  return qualityForTier('high');
+}
+
+export interface FpsGovernorOptions {
+  targetFps: number;
+  windowFrames: number;
+  cooldownMs: number;
+}
+
+export interface FpsGovernor {
+  push(dtMs: number, nowMs: number): 'down' | 'none';
+}
+
+/** Only ever steps down. Uses the window median so one spike does not trigger it. */
+export function createFpsGovernor({ targetFps, windowFrames, cooldownMs }: FpsGovernorOptions): FpsGovernor {
+  const limit = (1000 / targetFps) * 1.2;
+  let frames: number[] = [];
+  let lastDown = -Infinity;
+  return {
+    push(dtMs, nowMs) {
+      if (nowMs - lastDown < cooldownMs) return 'none';
+      frames.push(dtMs);
+      if (frames.length < windowFrames) return 'none';
+      const sorted = [...frames].sort((a, b) => a - b);
+      const median = sorted[Math.floor(sorted.length / 2)] ?? 0;
+      frames = [];
+      if (median > limit) {
+        lastDown = nowMs;
+        return 'down';
+      }
+      return 'none';
+    },
+  };
+}
