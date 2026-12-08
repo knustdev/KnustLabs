@@ -499,4 +499,26 @@ describe('sales alerts via webhook', () => {
     expect(alertStore.rows.size).toBe(0);
     expect(sent).toHaveLength(0);
   });
+  it('R$0 checkout (free) creates no alert', async () => {
+    const { app, alertStore, sent } = await alertSetup();
+    await send(app, ev('checkout.session.completed', paidSession({ amount_total: 0 })));
+    expect(alertStore.rows.size).toBe(0);
+    expect(sent).toHaveLength(0);
+  });
+  it('mode test sends only test-mode events', async () => {
+    const e = parseServerEnv({ ...baseEnv, STRIPE_WEBHOOK_SECRET: SECRET, RESEND_API_KEY: 're_k', SALES_ALERT_EMAIL: 'o@example.com', SALES_ALERT_FROM: 'a@example.com', SALES_ALERT_MODE: 'test' });
+    const { app, alertStore, sent } = await alertSetup({ e });
+    await send(app, ev('checkout.session.completed', paidSession(), live));
+    expect(alertStore.rows.size).toBe(0);
+    await send(app, ev('checkout.session.completed', paidSession({ id: 'cs_test_mode' }), { livemode: false }));
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.subject.startsWith('[TESTE] ')).toBe(true);
+  });
+  it('a Resend call hanging past the alert budget still returns 200 and keeps the purchase', async () => {
+    const { app, store, alertStore } = await alertSetup({ send: () => new Promise<SendResult>(() => {}) });
+    const res = await send(app, ev('checkout.session.completed', paidSession({ mode: 'payment', metadata: { plan_id: 'vitalicio' } }), live, 'evt_slow'));
+    expect(res.statusCode).toBe(200);
+    expect(store.purchases.get('cs_test_1')?.paymentStatus).toBe('paid');
+    expect(alertStore.rows.get('cs:cs_test_1')?.notificationStatus).toBe('sending');
+  }, 10_000);
 });

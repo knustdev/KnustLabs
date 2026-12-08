@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseServerEnv } from '@knust/validation';
 import { createMemorySalesAlertStore, type SalesAlertRow, type SalesAlertStore } from './billing/sales-alerts-store.js';
 import { createSalesAlertDispatcher, formatAlert, sendViaResend, type OutgoingMail, type SendResult } from './sales-alerts.js';
@@ -271,5 +271,48 @@ describe('createSalesAlertDispatcher', () => {
     const d = createSalesAlertDispatcher({ store, env: env(), sendEmail: async () => { throw new Error('boom'); } });
     await d.dispatch('cs:cs_1');
     expect(store.rows.get('cs:cs_1')).toMatchObject({ notificationStatus: 'failed', lastError: 'send_error' });
+  });
+  it('two concurrent sweeps (two workers) send each due alert once', async () => {
+    const { store } = setup();
+    await store.enqueue(alert());
+    await store.enqueue(alert({ alertKey: 'cs:cs_2', checkoutSessionId: 'cs_2' }));
+    const sendEmail = vi.fn<(m: OutgoingMail) => Promise<SendResult>>(async () => ({ ok: true as const, id: 're_1' }));
+    const d = createSalesAlertDispatcher({ store, env: env(), sendEmail });
+    const [a, b] = await Promise.all([d.sweep(10), d.sweep(10)]);
+    expect(a + b).toBe(2);
+    expect(sendEmail).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('dispatcher over the real Resend transport', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const stubResend = (...responses: Response[]) => {
+    const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () => responses.shift()!);
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  };
+  it('unverified domain (403) makes the row dead after one attempt, sweep never resends it', async () => {
+    const { store, tick } = setup();
+    await store.enqueue(alert());
+    const fetchMock = stubResend(new Response('{"message":"domain not verified"}', { status: 403 }));
+    const d = createSalesAlertDispatcher({ store, env: env(), log: () => {} });
+    await d.dispatch('cs:cs_1');
+    tick(13 * 60 * MIN);
+    expect(await d.sweep(10)).toBe(0);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(store.rows.get('cs:cs_1')).toMatchObject({ notificationStatus: 'dead', attempts: 1, lastError: 'resend_403' });
+  });
+  it('Resend 503 then 200: failed, sweep after backoff resends with the same idempotency key', async () => {
+    const { store, tick } = setup();
+    await store.enqueue(alert());
+    const fetchMock = stubResend(new Response('{}', { status: 503 }), new Response('{"id":"re_ok"}', { status: 200 }));
+    const d = createSalesAlertDispatcher({ store, env: env(), log: () => {} });
+    await d.dispatch('cs:cs_1');
+    expect(store.rows.get('cs:cs_1')).toMatchObject({ notificationStatus: 'failed', attempts: 1, lastError: 'resend_503' });
+    tick(MIN);
+    expect(await d.sweep(10)).toBe(1);
+    expect(store.rows.get('cs:cs_1')).toMatchObject({ notificationStatus: 'sent', providerMessageId: 're_ok' });
+    const keys = fetchMock.mock.calls.map((c) => ((c[1] as RequestInit).headers as Record<string, string>)['Idempotency-Key']);
+    expect(keys).toEqual(['sales-alert/cs:cs_1', 'sales-alert/cs:cs_1']);
   });
 });

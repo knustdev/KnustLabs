@@ -1,5 +1,12 @@
-import { describe, expect, it } from 'vitest';
-import { createMemorySalesAlertStore, nextRetryDelayMs, type SalesAlertInput, type SalesAlertRow } from './sales-alerts-store.js';
+import { describe, expect, it, vi } from 'vitest';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import {
+  createMemorySalesAlertStore,
+  createSupabaseSalesAlertStore,
+  nextRetryDelayMs,
+  type SalesAlertInput,
+  type SalesAlertRow,
+} from './sales-alerts-store.js';
 
 const alert = (over: Partial<SalesAlertInput> = {}): SalesAlertInput => ({
   alertKey: 'cs:cs_1',
@@ -123,5 +130,83 @@ describe('sales alert store (memory)', () => {
     await store.enqueue(alert());
     const keys = Object.keys(store.rows.get('cs:cs_1') as SalesAlertRow);
     expect(keys.filter((k) => /email|buyer|customer/i.test(k))).toEqual([]);
+  });
+});
+
+describe('sales alert store (supabase adapter)', () => {
+  const dbRow = {
+    id: 'uuid-1',
+    alert_key: 'cs:cs_1',
+    checkout_session_id: 'cs_1',
+    invoice_id: null,
+    payment_intent_id: 'pi_1',
+    event_type: 'checkout.session.completed',
+    livemode: true,
+    amount: '4900', // bigint comes back as a string from PostgREST
+    currency: 'brl',
+    product_name: 'Setup',
+    notification_status: 'sending',
+    attempts: 1,
+    next_retry_at: '2026-01-01T00:00:00Z',
+    lease_expires_at: '2026-01-01T00:02:00Z',
+    last_error: null,
+    provider_message_id: null,
+    sent_at: null,
+    created_at: '2026-01-01T00:00:00Z',
+  };
+
+  it('enqueue maps unique violation to false, other errors to a code-only throw', async () => {
+    const rpc = vi
+      .fn()
+      .mockResolvedValueOnce({ data: 'cs:cs_1', error: null })
+      .mockResolvedValueOnce({ data: null, error: { code: '23505', message: 'duplicate key cs:cs_1' } })
+      .mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'permission denied, row dono@example.com' } });
+    const store = createSupabaseSalesAlertStore({ rpc } as unknown as SupabaseClient);
+    expect(await store.enqueue(alert())).toBe(true);
+    expect(rpc).toHaveBeenNthCalledWith(1, 'enqueue_sales_alert', expect.objectContaining({ p_alert_key: 'cs:cs_1', p_amount: 4900 }));
+    expect(await store.enqueue(alert())).toBe(false);
+    const err = (await store.enqueue(alert()).catch((e: unknown) => e)) as Error;
+    expect(err.message).toBe('supabase enqueueSalesAlert failed (42501)');
+  });
+
+  it('claim returns null on empty result and maps the row, bigint amount included', async () => {
+    const rpc = vi
+      .fn()
+      .mockResolvedValueOnce({ data: [], error: null })
+      .mockResolvedValueOnce({ data: [dbRow], error: null })
+      .mockResolvedValueOnce({ data: [dbRow], error: null });
+    const store = createSupabaseSalesAlertStore({ rpc } as unknown as SupabaseClient);
+    expect(await store.claim('cs:cs_1', 120)).toBeNull();
+    expect(rpc).toHaveBeenNthCalledWith(1, 'claim_sales_alert', { p_alert_key: 'cs:cs_1', p_lease_seconds: 120 });
+    const row = await store.claim('cs:cs_1', 120);
+    expect(row).toMatchObject({ alertKey: 'cs:cs_1', amount: 4900, notificationStatus: 'sending', attempts: 1 });
+    expect(row?.leaseExpiresAt?.toISOString()).toBe('2026-01-01T00:02:00.000Z');
+    expect(await store.claimDue(5, 120)).toHaveLength(1);
+    expect(rpc).toHaveBeenNthCalledWith(3, 'claim_due_sales_alerts', { p_limit: 5, p_lease_seconds: 120 });
+  });
+
+  it('markFailed backs off by attempts, and goes dead at 5 attempts or when permanent', async () => {
+    const updates: Record<string, unknown>[] = [];
+    let attempts = 2;
+    const db = {
+      from: () => ({
+        select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { attempts }, error: null }) }) }),
+        update: (values: Record<string, unknown>) => {
+          updates.push(values);
+          return { eq: async () => ({ error: null }) };
+        },
+      }),
+    };
+    const store = createSupabaseSalesAlertStore(db as unknown as SupabaseClient, () => new Date('2026-01-01T00:00:00Z'));
+    await store.markFailed('cs:cs_1', 'resend_500', { permanent: false });
+    expect(updates[0]).toMatchObject({ notification_status: 'failed', last_error: 'resend_500', lease_expires_at: null });
+    expect(updates[0]!.next_retry_at).toBe(new Date('2026-01-01T00:05:00Z').toISOString());
+    attempts = 5;
+    await store.markFailed('cs:cs_1', 'resend_500', { permanent: false });
+    expect(updates[1]).toMatchObject({ notification_status: 'dead' });
+    expect(updates[1]).not.toHaveProperty('next_retry_at');
+    attempts = 1;
+    await store.markFailed('cs:cs_1', 'resend_403', { permanent: true });
+    expect(updates[2]).toMatchObject({ notification_status: 'dead', last_error: 'resend_403' });
   });
 });
