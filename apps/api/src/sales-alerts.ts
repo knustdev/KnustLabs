@@ -1,5 +1,8 @@
-import type { ServerEnv } from '@knust/validation';
-import type { SalesAlertRow, SalesAlertStore } from './billing/sales-alerts-store.js';
+import type Stripe from 'stripe';
+import { PLANS } from '@knust/shared';
+import { CHECKOUT_PLAN_IDS, type ServerEnv } from '@knust/validation';
+import type { SalesAlertInput, SalesAlertRow, SalesAlertStore } from './billing/sales-alerts-store.js';
+import { PRICE_ENV_BY_PLAN } from './checkout.js';
 
 const LEASE_SECONDS = 120;
 const RESEND_URL = 'https://api.resend.com/emails';
@@ -156,4 +159,56 @@ export function createSalesAlertDispatcher(deps: SalesAlertDispatcherDeps) {
       }
     },
   };
+}
+
+const modeAllowsEvent = (env: ServerEnv, livemode: boolean) =>
+  env.SALES_ALERT_MODE === 'all' || (env.SALES_ALERT_MODE === 'live') === livemode;
+
+const refId = (ref: string | { id: string } | null | undefined): string | undefined =>
+  (typeof ref === 'string' ? ref : ref?.id) || undefined;
+
+/**
+ * Maps a verified Stripe event to an alert, or null (never alerts). No buyer name/e-mail is read.
+ * First purchases alert via checkout (`cs:`); invoice.paid only alerts renewals (`in:`).
+ * Mode filtering happens here so out-of-mode events never create a row.
+ */
+export function alertFromEvent(event: Stripe.Event, env: ServerEnv): SalesAlertInput | null {
+  switch (event.type) {
+    case 'checkout.session.completed':
+    case 'checkout.session.async_payment_succeeded': {
+      const s = event.data.object;
+      if (s.payment_status !== 'paid' || !((s.amount_total ?? 0) > 0)) return null;
+      if (!modeAllowsEvent(env, event.livemode)) return null;
+      const plan = PLANS.find((p) => p.id === s.metadata?.plan_id);
+      return {
+        alertKey: `cs:${s.id}`,
+        checkoutSessionId: s.id,
+        paymentIntentId: refId(s.payment_intent),
+        eventType: event.type,
+        livemode: event.livemode,
+        amount: s.amount_total!,
+        currency: s.currency ?? 'brl',
+        productName: plan ? `Knust AI Setup ${plan.name}` : 'Knust AI Setup',
+      };
+    }
+    case 'invoice.paid': {
+      const inv = event.data.object;
+      if (inv.billing_reason !== 'subscription_cycle' || inv.status !== 'paid' || !(inv.amount_paid > 0)) return null;
+      if (!modeAllowsEvent(env, event.livemode)) return null;
+      const priceId = refId(inv.lines?.data?.[0]?.pricing?.price_details?.price);
+      const planId = CHECKOUT_PLAN_IDS.find((p) => priceId && env[PRICE_ENV_BY_PLAN[p]] === priceId);
+      const plan = PLANS.find((p) => p.id === planId);
+      return {
+        alertKey: `in:${inv.id}`,
+        invoiceId: inv.id,
+        eventType: event.type,
+        livemode: event.livemode,
+        amount: inv.amount_paid,
+        currency: inv.currency,
+        productName: plan ? `Knust AI Setup ${plan.name}` : 'Assinatura Knust AI Setup',
+      };
+    }
+    default:
+      return null;
+  }
 }

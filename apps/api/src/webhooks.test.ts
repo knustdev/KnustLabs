@@ -3,6 +3,8 @@ import Stripe from 'stripe';
 import { parseServerEnv } from '@knust/validation';
 import { buildApp } from './app.js';
 import { createMemoryStore, type BillingStore } from './billing/store.js';
+import { createMemorySalesAlertStore } from './billing/sales-alerts-store.js';
+import { createSalesAlertDispatcher, type OutgoingMail, type SendResult } from './sales-alerts.js';
 import { WEBHOOK_EVENTS } from './webhooks.js';
 
 const SECRET = 'whsec_test_secret';
@@ -71,6 +73,7 @@ describe('POST /webhooks/stripe', () => {
         'customer.subscription.created',
         'customer.subscription.deleted',
         'customer.subscription.updated',
+        'invoice.paid',
       ].sort(),
     );
   });
@@ -309,5 +312,191 @@ describe('POST /webhooks/stripe', () => {
     const res = await app.inject({ method: 'POST', url: '/checkout/sessions', payload: { plan: 'mensal' } });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ url: 'https://x.test/c' });
+  });
+});
+
+describe('sales alerts via webhook', () => {
+  const alertEnv = parseServerEnv({
+    ...baseEnv,
+    STRIPE_WEBHOOK_SECRET: SECRET,
+    RESEND_API_KEY: 're_test_key',
+    SALES_ALERT_EMAIL: 'owner@example.com',
+    SALES_ALERT_FROM: 'Alerts <alerts@example.com>',
+    SALES_ALERT_MODE: 'all',
+  });
+  const live = { livemode: true };
+  const paidSession = (over: Record<string, unknown> = {}) =>
+    session({ mode: 'subscription', payment_intent: 'pi_1', amount_total: 4990, currency: 'brl', metadata: { plan_id: 'mensal' }, ...over });
+  const invoice = (over: Record<string, unknown> = {}) => ({
+    id: 'in_1',
+    object: 'invoice',
+    billing_reason: 'subscription_cycle',
+    status: 'paid',
+    amount_paid: 4990,
+    currency: 'brl',
+    lines: { object: 'list', data: [{ pricing: { type: 'price_details', price_details: { price: 'price_test_m', product: 'prod_1' } } }] },
+    ...over,
+  });
+  const ev = (type: string, object: Record<string, unknown>, extra: Record<string, unknown> = live, id?: string) => ({
+    ...evt(type, object, id),
+    ...extra,
+  });
+
+  async function alertSetup(opts: { send?: (m: OutgoingMail) => Promise<SendResult>; e?: typeof alertEnv; clock?: () => Date } = {}) {
+    const alertStore = createMemorySalesAlertStore(opts.clock);
+    const sent: OutgoingMail[] = [];
+    const sendEmail = vi.fn(async (m: OutgoingMail): Promise<SendResult> => {
+      sent.push(m);
+      return opts.send ? opts.send(m) : { ok: true, id: `re_${sent.length}` };
+    });
+    const e = opts.e ?? alertEnv;
+    const dispatcher = createSalesAlertDispatcher({ store: alertStore, env: e, sendEmail, log: () => {} });
+    const store = createMemoryStore();
+    const app = await buildApp(e, { stripe, store, salesAlerts: { store: alertStore, dispatcher } });
+    return { app, store, alertStore, sent, sendEmail };
+  }
+
+  it('paid checkout sends one alert with the amount and no buyer e-mail', async () => {
+    const { app, sent, alertStore } = await alertSetup();
+    const res = await send(app, ev('checkout.session.completed', paidSession()));
+    expect(res.statusCode).toBe(200);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.subject).toContain('R$ 49,90');
+    expect(sent[0]!.text).not.toMatch(/buyer@example\.com/i);
+    expect(sent[0]!.to).toBe('owner@example.com');
+    expect(alertStore.rows.get('cs:cs_test_1')?.notificationStatus).toBe('sent');
+  });
+
+  it('names the product after the plan', async () => {
+    const { app, sent } = await alertSetup();
+    await send(app, ev('checkout.session.completed', paidSession()));
+    expect(sent[0]!.text).toContain('Mensal');
+  });
+
+  it('unpaid (Pix pending) checkout creates no row and sends nothing', async () => {
+    const { app, sent, alertStore } = await alertSetup();
+    await send(app, ev('checkout.session.completed', paidSession({ payment_status: 'unpaid' })));
+    expect(alertStore.rows.size).toBe(0);
+    expect(sent).toHaveLength(0);
+  });
+
+  it('async_payment_succeeded after completed of the same session sends once', async () => {
+    const { app, sent } = await alertSetup();
+    await send(app, ev('checkout.session.completed', paidSession({ payment_status: 'unpaid' })));
+    await send(app, ev('checkout.session.async_payment_succeeded', paidSession()));
+    await send(app, ev('checkout.session.completed', paidSession()));
+    expect(sent).toHaveLength(1);
+  });
+
+  it('async_payment_failed never alerts', async () => {
+    const { app, sent, alertStore } = await alertSetup();
+    await send(app, ev('checkout.session.async_payment_failed', paidSession()));
+    expect(alertStore.rows.size).toBe(0);
+    expect(sent).toHaveLength(0);
+  });
+
+  it('the same event id repeated sends once', async () => {
+    const { app, sent } = await alertSetup();
+    const event = ev('checkout.session.completed', paidSession(), live, 'evt_same');
+    await send(app, event);
+    expect((await send(app, event)).statusCode).toBe(200);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('bad signature returns 400 and creates no row', async () => {
+    const { app, alertStore, sent } = await alertSetup();
+    const res = await send(app, ev('checkout.session.completed', paidSession()), 'whsec_wrong');
+    expect(res.statusCode).toBe(400);
+    expect(alertStore.rows.size).toBe(0);
+    expect(sent).toHaveLength(0);
+  });
+
+  it('Resend 500 keeps the webhook 200, the purchase saved and the row failed', async () => {
+    const { app, store, alertStore } = await alertSetup({ send: async () => ({ ok: false, code: 'resend_500', permanent: false }) });
+    const res = await send(app, ev('checkout.session.completed', paidSession({ mode: 'payment', metadata: { plan_id: 'vitalicio' } })));
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ received: true });
+    expect(store.purchases.get('cs_test_1')?.paymentStatus).toBe('paid');
+    expect(alertStore.rows.get('cs:cs_test_1')).toMatchObject({ notificationStatus: 'failed', attempts: 1, lastError: 'resend_500' });
+  });
+
+  it('a throwing alert store still returns 200 and records the fulfillment', async () => {
+    const { app, store, alertStore } = await alertSetup();
+    vi.spyOn(alertStore, 'enqueue').mockRejectedValue(new Error('alerts db down'));
+    const res = await send(app, ev('checkout.session.completed', paidSession({ mode: 'payment', metadata: { plan_id: 'vitalicio' } }), live, 'evt_alert_down'));
+    expect(res.statusCode).toBe(200);
+    expect(store.purchases.get('cs_test_1')?.paymentStatus).toBe('paid');
+    expect(store.events.has('evt_alert_down')).toBe(true);
+  });
+
+  it('invoice.paid renewal sends one alert keyed by the invoice', async () => {
+    const { app, sent, alertStore } = await alertSetup();
+    const res = await send(app, ev('invoice.paid', invoice()));
+    expect(res.statusCode).toBe(200);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.idempotencyKey).toBe('sales-alert/in:in_1');
+    expect(sent[0]!.text).toContain('Renovação');
+    expect(alertStore.rows.get('in:in_1')).toMatchObject({ invoiceId: 'in_1', productName: 'Knust AI Setup Mensal' });
+  });
+
+  it('invoice.paid subscription_create after the same purchase checkout adds nothing', async () => {
+    const { app, sent } = await alertSetup();
+    await send(app, ev('checkout.session.completed', paidSession()));
+    await send(app, ev('invoice.paid', invoice({ billing_reason: 'subscription_create' })));
+    expect(sent).toHaveLength(1);
+  });
+
+  it('invoice.paid duplicated under another event id sends once', async () => {
+    const { app, sent } = await alertSetup();
+    await send(app, ev('invoice.paid', invoice()));
+    await send(app, ev('invoice.paid', invoice()));
+    expect(sent).toHaveLength(1);
+  });
+
+  it('invoice.paid with amount_paid 0 does nothing', async () => {
+    const { app, sent, alertStore } = await alertSetup();
+    await send(app, ev('invoice.paid', invoice({ amount_paid: 0 })));
+    expect(alertStore.rows.size).toBe(0);
+    expect(sent).toHaveLength(0);
+  });
+
+  it('live mode ignores livemode=false events without a row', async () => {
+    const e = parseServerEnv({ ...baseEnv, STRIPE_WEBHOOK_SECRET: SECRET, RESEND_API_KEY: 're_k', SALES_ALERT_EMAIL: 'o@example.com', SALES_ALERT_FROM: 'a@example.com', SALES_ALERT_MODE: 'live' });
+    const { app, alertStore, sent } = await alertSetup({ e });
+    await send(app, ev('checkout.session.completed', paidSession(), { livemode: false }));
+    expect(alertStore.rows.size).toBe(0);
+    expect(sent).toHaveLength(0);
+    await send(app, ev('checkout.session.completed', paidSession({ id: 'cs_live' }), { livemode: true }));
+    expect(sent).toHaveLength(1);
+  });
+
+  it('a duplicate event sweeps and resends a due failed alert without another Stripe call', async () => {
+    let now = Date.parse('2026-01-01T00:00:00Z');
+    let fail = true;
+    const { app, alertStore, sent } = await alertSetup({
+      clock: () => new Date(now),
+      send: async () => (fail ? { ok: false, code: 'resend_500', permanent: false } : { ok: true, id: 're_ok' }),
+    });
+    const event = ev('checkout.session.completed', paidSession(), live, 'evt_sweep');
+    await send(app, event);
+    expect(alertStore.rows.get('cs:cs_test_1')?.notificationStatus).toBe('failed');
+    fail = false;
+    now += 10 * 60_000;
+    const calls = stripe.checkout.sessions.create.mock.calls.length;
+    expect((await send(app, event)).statusCode).toBe(200);
+    expect(alertStore.rows.get('cs:cs_test_1')?.notificationStatus).toBe('sent');
+    expect(sent).toHaveLength(2);
+    expect(stripe.checkout.sessions.create.mock.calls.length).toBe(calls);
+  });
+
+  it('feature off: no alert row, no send, same response', async () => {
+    const off = parseServerEnv({ ...baseEnv, STRIPE_WEBHOOK_SECRET: SECRET });
+    const { app, store, alertStore, sent } = await alertSetup({ e: off });
+    const res = await send(app, ev('checkout.session.completed', paidSession({ mode: 'payment', metadata: { plan_id: 'vitalicio' } })));
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ received: true });
+    expect(store.purchases.size).toBe(1);
+    expect(alertStore.rows.size).toBe(0);
+    expect(sent).toHaveLength(0);
   });
 });

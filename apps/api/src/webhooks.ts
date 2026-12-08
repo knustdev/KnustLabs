@@ -7,7 +7,17 @@ import {
   type ServerEnv,
 } from "@knust/validation";
 import type { BillingStore } from "./billing/store.js";
+import type { SalesAlertStore } from "./billing/sales-alerts-store.js";
 import { PRICE_ENV_BY_PLAN } from "./checkout.js";
+import { alertFromEvent, type createSalesAlertDispatcher } from "./sales-alerts.js";
+
+export interface WebhookSalesAlerts {
+  store: SalesAlertStore;
+  dispatcher: ReturnType<typeof createSalesAlertDispatcher>;
+}
+
+// Vercel freezes the function after the response, so alert work is awaited within a budget.
+const ALERT_BUDGET_MS = 4000;
 
 export type StripeWebhookClient = {
   webhooks: {
@@ -29,6 +39,7 @@ export const WEBHOOK_EVENTS = [
   "customer.subscription.deleted",
   "charge.refunded",
   "charge.dispute.created",
+  "invoice.paid",
 ] as const;
 
 const UNAVAILABLE = {
@@ -154,6 +165,7 @@ export function registerWebhookRoutes(
     env: ServerEnv;
     stripe?: Partial<StripeWebhookClient>;
     store?: BillingStore;
+    salesAlerts?: WebhookSalesAlerts;
   },
 ): void {
   // Own scope: the raw-body JSON parser must not leak to other routes.
@@ -188,10 +200,53 @@ export function registerWebhookRoutes(
           return reply.status(400).send(BAD_REQUEST);
         }
 
+        // Alert work never changes the HTTP outcome: every failure is logged (ids only) and swallowed.
+        const alerts = deps.salesAlerts?.dispatcher.enabled
+          ? deps.salesAlerts
+          : undefined;
+        const isolated = async (
+          alertKey: string | undefined,
+          work: () => Promise<unknown>,
+        ) => {
+          let timer: NodeJS.Timeout | undefined;
+          try {
+            await Promise.race([
+              work(),
+              new Promise<never>((_, reject) => {
+                timer = setTimeout(
+                  () => reject(new Error("alert budget exceeded")),
+                  ALERT_BUDGET_MS,
+                );
+              }),
+            ]);
+          } catch {
+            req.log.error(
+              { eventId: event.id, alertKey },
+              "sales alert step failed",
+            );
+          } finally {
+            clearTimeout(timer);
+          }
+        };
+
+        let alertKey = undefined as string | undefined;
         try {
-          if (await store.hasEvent(event.id))
+          if (await store.hasEvent(event.id)) {
+            // Duplicate delivery: only opportunistic recovery of due alerts.
+            if (alerts) await isolated(undefined, () => alerts.dispatcher.sweep(2));
             return reply.send({ received: true });
+          }
           await handleEvent(store, deps.env, event);
+          // Enqueue before recordEvent: a crash in between is retried by Stripe (enqueue is idempotent),
+          // while enqueue after recordEvent could lose the alert. A failing enqueue is only logged.
+          if (alerts) {
+            await isolated(undefined, async () => {
+              const alert = alertFromEvent(event, deps.env);
+              if (!alert) return;
+              await alerts.store.enqueue(alert);
+              alertKey = alert.alertKey;
+            });
+          }
           await store.recordEvent(event.id, event.type);
         } catch (err) {
           // Nothing recorded: Stripe retries; handlers are idempotent.
@@ -200,6 +255,11 @@ export function registerWebhookRoutes(
             "webhook handler failed",
           );
           throw err;
+        }
+        if (alerts && alertKey) {
+          const key = alertKey;
+          await isolated(key, () => alerts.dispatcher.dispatch(key));
+          await isolated(key, () => alerts.dispatcher.sweep(2));
         }
         req.log.info(
           { eventId: event.id, eventType: event.type },

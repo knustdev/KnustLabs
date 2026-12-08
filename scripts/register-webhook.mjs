@@ -18,6 +18,7 @@ const EVENTS = [
   'customer.subscription.deleted',
   'charge.refunded',
   'charge.dispute.created',
+  'invoice.paid',
 ];
 const stripe = new Stripe(key);
 const existing = (await stripe.webhookEndpoints.list({ limit: 100 })).data.find((e) => e.url === url);
