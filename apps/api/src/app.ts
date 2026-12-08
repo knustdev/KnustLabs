@@ -2,19 +2,24 @@ import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import Fastify, { type FastifyInstance } from 'fastify';
+import { createClient } from '@supabase/supabase-js';
 import Stripe from 'stripe';
 import type { ServerEnv } from '@knust/validation';
 import { createSupabaseStore, createSupabaseTemplateSource, type BillingStore } from './billing/store.js';
 import { createSupabaseAuth, registerAccountRoutes, type AuthVerifier, type StripePortalClient } from './account.js';
 import type { TemplateSource } from './setup-copy.js';
 import { registerCheckoutRoutes, type StripeCheckoutClient } from './checkout.js';
-import { registerWebhookRoutes, type StripeWebhookClient } from './webhooks.js';
+import { registerWebhookRoutes, type StripeWebhookClient, type WebhookSalesAlerts } from './webhooks.js';
+import { createSupabaseSalesAlertStore } from './billing/sales-alerts-store.js';
+import { createSalesAlertDispatcher } from './sales-alerts.js';
+import { registerSalesAlertRoutes } from './sales-alerts-routes.js';
 
 export interface AppDeps {
   stripe?: StripeCheckoutClient & Partial<StripeWebhookClient> & Partial<StripePortalClient>;
   auth?: AuthVerifier;
   template?: TemplateSource;
   store?: BillingStore;
+  salesAlerts?: WebhookSalesAlerts;
 }
 
 export async function buildApp(env: ServerEnv, deps: AppDeps = {}): Promise<FastifyInstance> {
@@ -38,7 +43,15 @@ export async function buildApp(env: ServerEnv, deps: AppDeps = {}): Promise<Fast
     (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY
       ? createSupabaseStore(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY)
       : undefined);
-  registerWebhookRoutes(app, { env, stripe, store });
+  const alertStore =
+    env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY
+      ? createSupabaseSalesAlertStore(createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } }))
+      : undefined;
+  const salesAlerts =
+    deps.salesAlerts ??
+    (alertStore ? { store: alertStore, dispatcher: createSalesAlertDispatcher({ store: alertStore, env }) } : undefined);
+  registerWebhookRoutes(app, { env, stripe, store, salesAlerts });
+  registerSalesAlertRoutes(app, { env, dispatcher: salesAlerts?.dispatcher });
   const auth = deps.auth ?? (env.SUPABASE_URL && env.SUPABASE_ANON_KEY ? createSupabaseAuth(env.SUPABASE_URL, env.SUPABASE_ANON_KEY) : undefined);
   const template =
     deps.template ??
