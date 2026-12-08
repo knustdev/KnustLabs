@@ -4,6 +4,7 @@ Atualizado: 2026-12-07
 
 ## Fase atual
 FASE 02 — Landing comercial: **implementada e validada por typecheck, lint, testes e build**. Pendente: conferência visual (desktop, tablet, mobile) no navegador pelo dono; nenhuma ferramenta de navegador esteve disponível na sessão. Próxima: FASE 03 — Backend e banco.
+FASE 02.1 — Landing imersiva: **implementada, validação visual parcial**. Typecheck, lint, 94 testes e build passam no SHA `6de8b8a`. Não validado em navegador: animação, hover, scroll, intro, layout em 390 px e GPU real. Checklist manual em `docs/PHASE_02_1_IMPLEMENTATION.md`.
 
 ## Auditoria
 - Repositório `D:\Knust Labs` estava vazio; sem git, sem integrações existentes.
@@ -22,6 +23,7 @@ Fase 02: typecheck OK · lint OK · test 22/22 · build OK; rotas `/`, `/termos`
 |---|---|
 | 01 Fundação | concluída |
 | 02 Frontend comercial | implementada; validação visual pendente |
+| 02.1 Landing imersiva | implementada, validação visual parcial (ver `PHASE_02_1_IMPLEMENTATION.md`) |
 | 03 Backend e banco | pendente |
 | 04 Área do cliente | pendente |
 | 05 Stripe | pendente |
