@@ -73,11 +73,11 @@ export function Modal({ open, onClose, title, description, children, footer }: M
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="modal m-auto w-[min(100%-2rem,40rem)] max-h-[85vh] rounded-[var(--k-radius-xl)] border border-line bg-surface p-0 text-fg shadow-deep"
+      className="modal kn-modal"
     >
-      <div className="flex max-h-[85vh] flex-col gap-6 p-8">
+      <div className="kn-modal-inner">
         <div className="flex items-start justify-between gap-4">
-          <h2 id={`${id}-t`} className="font-serif text-2xl font-semibold">
+          <h2 id={`${id}-t`} className="kn-modal-title">
             {title}
           </h2>
           <button

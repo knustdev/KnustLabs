@@ -6,3 +6,6 @@ dist/
 *.log
 .vercel/
 coverage/
+
+# QA screenshots and browser profiles
+.qa-*/

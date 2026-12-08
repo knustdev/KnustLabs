@@ -14,14 +14,16 @@ export interface Quality {
   orbit: number;
   dprCap: number;
   fps: number;
+  /** Brightness/point-size gain: fewer points on low tiers need more light per point. Free: a uniform, no extra draw. */
+  exposure: number;
 }
 
-export const MAX_PARTICLES = 9000;
+export const MAX_PARTICLES = 6000;
 
 const TIERS: Record<Tier, Quality> = {
-  high: { tier: 'high', particles: 9000, orbit: 900, dprCap: 2, fps: 60 },
-  medium: { tier: 'medium', particles: 5000, orbit: 450, dprCap: 1.5, fps: 45 },
-  low: { tier: 'low', particles: 2200, orbit: 150, dprCap: 1.25, fps: 30 },
+  high: { tier: 'high', particles: 6000, orbit: 900, dprCap: 2, fps: 60, exposure: 1 },
+  medium: { tier: 'medium', particles: 3000, orbit: 450, dprCap: 1.5, fps: 45, exposure: 1.15 },
+  low: { tier: 'low', particles: 1200, orbit: 150, dprCap: 1.25, fps: 30, exposure: 1.55 },
 };
 
 export function qualityForTier(tier: Tier): Quality {

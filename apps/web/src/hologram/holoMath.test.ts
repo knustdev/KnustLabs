@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blinkAmount, blinkSchedule, dampStep, MAX_PITCH, MAX_YAW, pointerToRotation } from './holoMath';
+import { blinkAmount, blinkSchedule, dampStep, headRotationAt, MAX_PITCH, MAX_YAW, pointerToRotation } from './holoMath';
 
 describe('pointerToRotation', () => {
   it('clamps to limits', () => {
@@ -12,6 +12,29 @@ describe('pointerToRotation', () => {
   });
   it('is zero at center', () => {
     expect(pointerToRotation(0, 0)).toEqual({ yaw: 0, pitch: 0 });
+  });
+});
+
+describe('head turn limits', () => {
+  it('are 12 degrees', () => {
+    expect(MAX_YAW).toBeCloseTo((12 * Math.PI) / 180);
+    expect(MAX_PITCH).toBeCloseTo((12 * Math.PI) / 180);
+  });
+});
+
+describe('headRotationAt', () => {
+  it('keeps the idle head in motion without exceeding a subtle turn', () => {
+    expect(headRotationAt(0, 0, 0)).not.toEqual(headRotationAt(0, 0, 4));
+    for (let t = 0; t <= 30; t += 0.1) {
+      const { yaw, pitch } = headRotationAt(0, 0, t);
+      expect(Math.abs(yaw)).toBeLessThan(0.1);
+      expect(Math.abs(pitch)).toBeLessThan(0.06);
+    }
+  });
+
+  it('lets a strong pointer input take precedence over idle movement', () => {
+    expect(headRotationAt(-1, 0.6, 4)).toEqual(pointerToRotation(-1, 0.6));
+    expect(headRotationAt(5, -5, 4)).toEqual(pointerToRotation(5, -5));
   });
 });
 

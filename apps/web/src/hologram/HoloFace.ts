@@ -1,20 +1,41 @@
 import {
   AdditiveBlending,
+  NormalBlending,
   BufferAttribute,
   BufferGeometry,
+  FrontSide,
   Group,
+  Mesh,
   PerspectiveCamera,
   Points,
   Scene,
   ShaderMaterial,
+  SphereGeometry,
+  Vector2,
+  Vector3,
   WebGLRenderer,
 } from 'three';
-import { generateFacePoints } from './facePoints';
+import { MeshSurfaceSampler } from 'three/examples/jsm/math/MeshSurfaceSampler.js';
+import {
+  NECK_FADE,
+  clampGaze,
+  eyeAnchors,
+  sampleCount,
+} from './facePoints';
 import { faceParams, lerpParams, type FaceParams, type FaceState } from './faceState';
-import { blinkAmount, dampStep, pointerToRotation } from './holoMath';
+import { blinkAmount, dampStep, headRotationAt } from './holoMath';
 import { generateOrbitParticles } from './orbit';
 import { createFpsGovernor, lowerTier, qualityForTier, type FpsGovernor, type Quality, type Tier } from './quality';
-import { fragmentShader, vertexShader } from './shaders';
+import { mulberry32 } from './rng';
+import {
+  depthFragmentShader,
+  eyeFragmentShader,
+  eyeVertexShader,
+  headFragmentShader,
+  headVertexShader,
+  pointsFragmentShader,
+  pointsVertexShader,
+} from './shaders';
 
 export interface HoloLayout {
   scale: number;
@@ -27,43 +48,55 @@ const FACE_SEED = 1337;
 const ORBIT_SEED = 7331;
 const BLINK_SEED = 42;
 const STATE_TRANSITION_S = 0.7;
-const ORBIT_REGION = 5;
 
-function makeMaterial(): ShaderMaterial {
-  return new ShaderMaterial({
-    vertexShader,
-    fragmentShader,
-    transparent: true,
-    depthWrite: false,
-    blending: AdditiveBlending,
-    uniforms: {
-      uTime: { value: 0 },
-      uIntensity: { value: 0 },
-      uHue: { value: 0 },
-      uPointer: { value: [0, 0] },
-      uHover: { value: 0 },
-      uPixelRatio: { value: 1 },
-      uBreath: { value: 1 },
-      uScan: { value: 0 },
-      uBlink: { value: 0 },
-      uAssemble: { value: 1 },
-      uOpacity: { value: 1 },
-    },
-  });
+type Uniforms = ShaderMaterial['uniforms'];
+
+function makeShared(): Uniforms {
+  return {
+    uTime: { value: 0 },
+    uReveal: { value: 1 },
+    uYMin: { value: -1 },
+    uYMax: { value: 1 },
+    uIntensity: { value: 0 },
+    uHue: { value: 0 },
+    uHover: { value: 0 },
+    uBlink: { value: 0 },
+    uNeckFade: { value: new Vector2(NECK_FADE[0], NECK_FADE[1]) },
+    uOpacity: { value: 1 },
+    uScan: { value: 0 },
+    uExposure: { value: 1 },
+    uLight: { value: 0 },
+  };
 }
 
-function buildFaceGeometry(count: number): BufferGeometry {
-  const { positions, attrs } = generateFacePoints(count, FACE_SEED);
-  const n = positions.length / 3;
-  const region = new Float32Array(n);
-  const phase = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    region[i] = attrs[i * 2] ?? 0;
-    phase[i] = attrs[i * 2 + 1] ?? 0;
+/** Surface particles sampled over the front of the head. */
+function buildSampledGeometry(head: BufferGeometry, count: number): BufferGeometry {
+  // @types/three omits setRandomGenerator; it exists at runtime and keeps the sampling deterministic.
+  const sampler = new MeshSurfaceSampler(new Mesh(head)) as MeshSurfaceSampler & {
+    setRandomGenerator(fn: () => number): void;
+  };
+  sampler.setRandomGenerator(mulberry32(FACE_SEED));
+  sampler.build();
+  const rand = mulberry32(FACE_SEED + 1);
+  const positions = new Float32Array(count * 3);
+  const normals = new Float32Array(count * 3);
+  const phase = new Float32Array(count);
+  const p = new Vector3();
+  const n = new Vector3();
+  for (let i = 0; i < count; i++) {
+    // The back of the head is never visible (head turn is limited): resample those points.
+    for (let tries = 0; tries < 4; tries++) {
+      sampler.sample(p, n);
+      if (n.z > -0.3) break;
+    }
+    p.addScaledVector(n, 0.004 + rand() * 0.016);
+    positions.set([p.x, p.y, p.z], i * 3);
+    normals.set([n.x, n.y, n.z], i * 3);
+    phase[i] = rand();
   }
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(positions, 3));
-  g.setAttribute('aRegion', new BufferAttribute(region, 1));
+  g.setAttribute('normal', new BufferAttribute(normals, 3));
   g.setAttribute('aPhase', new BufferAttribute(phase, 1));
   return g;
 }
@@ -71,14 +104,28 @@ function buildFaceGeometry(count: number): BufferGeometry {
 function buildOrbitGeometry(count: number): BufferGeometry {
   const { positions } = generateOrbitParticles(count, ORBIT_SEED);
   const n = positions.length / 3;
-  const region = new Float32Array(n).fill(ORBIT_REGION);
   const phase = new Float32Array(n);
-  for (let i = 0; i < n; i++) phase[i] = (i * 0.6180339887) % 1;
+  const normals = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    phase[i] = (i * 0.6180339887) % 1;
+    normals[i * 3 + 2] = 1;
+  }
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(positions, 3));
-  g.setAttribute('aRegion', new BufferAttribute(region, 1));
+  g.setAttribute('normal', new BufferAttribute(normals, 3));
   g.setAttribute('aPhase', new BufferAttribute(phase, 1));
   return g;
+}
+
+function makePointsMaterial(shared: Uniforms, orbit: boolean): ShaderMaterial {
+  return new ShaderMaterial({
+    vertexShader: pointsVertexShader,
+    fragmentShader: pointsFragmentShader,
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+    uniforms: { ...shared, uPixelRatio: { value: 1 }, uOrbit: { value: orbit ? 1 : 0 } },
+  });
 }
 
 export class HoloFace {
@@ -89,8 +136,14 @@ export class HoloFace {
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(35, 1, 0.1, 50);
   private readonly root = new Group();
-  private readonly faceMat = makeMaterial();
-  private readonly orbitMat = makeMaterial();
+  private readonly headGroup = new Group();
+  private readonly shared = makeShared();
+  private readonly headGeo: BufferGeometry;
+  private readonly materials: ShaderMaterial[] = [];
+  private readonly eyeGaze = { value: [0, 0] as [number, number] };
+  private readonly pointsMat: ShaderMaterial;
+  private readonly orbitMat: ShaderMaterial;
+  private readonly yRange: [number, number];
   private faceGeo: BufferGeometry;
   private orbitGeo: BufferGeometry;
   private face: Points;
@@ -119,6 +172,7 @@ export class HoloFace {
   private pointer = { x: 0, y: 0 };
   private yaw = 0;
   private pitch = 0;
+  private pupil = { yaw: 0, pitch: 0 };
   private hoverTarget = 0;
   private hover = 0;
   private layout: HoloLayout = { scale: 1, offsetX: 0, offsetY: 0, opacity: 1 };
@@ -127,11 +181,13 @@ export class HoloFace {
   private introStart = 0;
   private introDuration = 0;
 
-  constructor(canvas: HTMLCanvasElement, quality: Quality) {
+  /** `head` is the normalized scan from loadHeadGeometry; the face owns and disposes it. */
+  constructor(canvas: HTMLCanvasElement, quality: Quality, head: BufferGeometry) {
     this.canvas = canvas;
     this.quality = quality;
     this.tierQuality = quality;
     this.dprLimit = quality.dprCap;
+    this.headGeo = head;
     this.renderer = new WebGLRenderer({
       canvas,
       antialias: false,
@@ -141,13 +197,61 @@ export class HoloFace {
     this.renderer.setClearColor(0x000000, 0);
     this.camera.position.set(0, 0, 4.2);
 
-    this.faceGeo = buildFaceGeometry(quality.particles);
+    const box = head.boundingBox ?? (head.computeBoundingBox(), head.boundingBox);
+    this.yRange = [box?.min.y ?? -1, box?.max.y ?? 1];
+
+    // Depth pre-pass: same vertex shader as the visible pass, writes depth only, so the inside of the head never shows.
+    const depthMat = new ShaderMaterial({
+      vertexShader: headVertexShader,
+      fragmentShader: depthFragmentShader,
+      colorWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
+      uniforms: this.shared,
+    });
+    const skinMat = new ShaderMaterial({
+      vertexShader: headVertexShader,
+      fragmentShader: headFragmentShader,
+      transparent: true,
+      depthWrite: false,
+      side: FrontSide,
+      uniforms: this.shared,
+    });
+    const depthMesh = new Mesh(head, depthMat);
+    const skin = new Mesh(head, skinMat);
+    depthMesh.renderOrder = -2;
+    skin.renderOrder = 1;
+    this.headGroup.add(depthMesh, skin);
+    this.materials.push(depthMat, skinMat);
+
+    const anchors = eyeAnchors();
+    for (const center of [anchors.left, anchors.right]) {
+      const material = new ShaderMaterial({
+        vertexShader: eyeVertexShader,
+        fragmentShader: eyeFragmentShader,
+        uniforms: { ...this.shared, uGaze: this.eyeGaze, uIris: { value: anchors.irisAngle } },
+      });
+      const ball = new Mesh(new SphereGeometry(anchors.radius, 32, 20), material);
+      ball.position.set(...center);
+      this.headGroup.add(ball);
+      this.materials.push(material);
+    }
+
+    this.pointsMat = makePointsMaterial(this.shared, false);
+    this.orbitMat = makePointsMaterial(this.shared, true);
+    this.materials.push(this.pointsMat, this.orbitMat);
+    this.faceGeo = buildSampledGeometry(head, sampleCount(quality.tier));
     this.orbitGeo = buildOrbitGeometry(quality.orbit);
-    this.face = new Points(this.faceGeo, this.faceMat);
+    this.face = new Points(this.faceGeo, this.pointsMat);
     this.orbit = new Points(this.orbitGeo, this.orbitMat);
     this.face.frustumCulled = false;
     this.orbit.frustumCulled = false;
-    this.root.add(this.face, this.orbit);
+    this.orbit.scale.setScalar(0.8);
+    this.face.renderOrder = 2;
+    this.orbit.renderOrder = 2;
+    this.headGroup.add(this.face);
+    this.root.add(this.headGroup, this.orbit);
     this.scene.add(this.root);
 
     this.params = faceParams('SYSTEM ONLINE');
@@ -166,6 +270,19 @@ export class HoloFace {
     if (this.disposed) return;
     this.wantRunning = true;
     this.schedule();
+  }
+
+  /** Reduced motion: draws one finished, static frame and runs no loop. */
+  renderStill(): void {
+    if (this.disposed || this.lost) return;
+    this.introDuration = 0;
+    this.assemble = 1;
+    try {
+      this.update(0, performance.now());
+      this.renderer.render(this.scene, this.camera);
+    } catch {
+      this.onContextLost?.();
+    }
   }
 
   stop(): void {
@@ -210,6 +327,7 @@ export class HoloFace {
   private applyTier(next: Quality): void {
     if (this.disposed) return;
     const rebuild = next.particles !== this.tierQuality.particles || next.orbit !== this.tierQuality.orbit;
+    const tier = next.tier;
     this.tierQuality = { ...next, dprCap: Math.min(next.dprCap, this.dprLimit) };
     this.quality = this.effectiveQuality();
     this.governor = this.makeGovernor();
@@ -217,7 +335,7 @@ export class HoloFace {
     if (rebuild) {
       this.faceGeo.dispose();
       this.orbitGeo.dispose();
-      this.faceGeo = buildFaceGeometry(next.particles);
+      this.faceGeo = buildSampledGeometry(this.headGeo, sampleCount(tier));
       this.orbitGeo = buildOrbitGeometry(next.orbit);
       this.face.geometry = this.faceGeo;
       this.orbit.geometry = this.orbitGeo;
@@ -253,8 +371,12 @@ export class HoloFace {
     document.removeEventListener('visibilitychange', this.handleVisibility);
     this.faceGeo.dispose();
     this.orbitGeo.dispose();
-    this.faceMat.dispose();
-    this.orbitMat.dispose();
+    this.headGeo.dispose();
+    for (const m of this.materials) m.dispose();
+    this.root.traverse((o) => {
+      const mesh = o as Mesh;
+      if (mesh.isMesh && mesh.geometry !== this.headGeo) mesh.geometry.dispose();
+    });
     this.renderer.dispose();
     // HoloStage creates a fresh canvas per boot, so releasing the context here is safe under StrictMode.
     this.renderer.forceContextLoss();
@@ -340,13 +462,24 @@ export class HoloFace {
     this.hover = dampStep(this.hover, this.hoverTarget, dt, 0.2);
     this.pointer.x = dampStep(this.pointer.x, this.pointerTarget.x, dt, 0.15);
     this.pointer.y = dampStep(this.pointer.y, this.pointerTarget.y, dt, 0.15);
-    const rot = pointerToRotation(this.pointerTarget.x, this.pointerTarget.y);
+    const rot = headRotationAt(this.pointerTarget.x, this.pointerTarget.y, this.time);
     this.yaw = dampStep(this.yaw, rot.yaw, dt, 0.15);
     this.pitch = dampStep(this.pitch, rot.pitch, dt, 0.15);
-    this.face.rotation.set(this.pitch, this.yaw, 0);
+    this.headGroup.rotation.set(this.pitch, this.yaw, 0);
 
-    const orbitBoost = 1 + 0.6 * this.hover;
-    this.orbit.rotation.y += dt * this.params.orbitSpeed * 0.3 * orbitBoost;
+    // Breathing: a very small scale and lift.
+    const breath = Math.sin(this.time * 1.2);
+    this.headGroup.scale.setScalar(1 + 0.008 * breath);
+    this.headGroup.position.y = 0.006 * breath;
+
+    const gaze = clampGaze(this.pointerTarget.x, this.pointerTarget.y).pupil;
+    this.pupil.yaw = dampStep(this.pupil.yaw, gaze.yaw, dt, 0.08);
+    this.pupil.pitch = dampStep(this.pupil.pitch, gaze.pitch, dt, 0.08);
+    this.eyeGaze.value = [this.pupil.yaw, this.pupil.pitch];
+
+    const blink = blinkAmount(this.time, BLINK_SEED);
+
+    this.orbit.rotation.y += dt * this.params.orbitSpeed * 0.3 * (1 + 0.6 * this.hover);
     // ~0.12 passes/s at scanSpeed 1: far below the 3 flashes/s limit
     this.scanPhase += dt * this.params.scanSpeed * 0.12;
 
@@ -355,24 +488,33 @@ export class HoloFace {
     this.root.position.x = offsetX;
     this.root.position.y = offsetY;
 
-    const light = this.assemble * this.assemble;
-    const intensity = this.params.intensity * (1 + 0.2 * this.hover) * light;
+    const u = this.shared;
+    const set = (k: string, v: number): void => {
+      const e = u[k];
+      if (e) e.value = v;
+    };
+    set('uTime', this.time);
+    set('uBlink', blink);
+    set('uReveal', this.assemble);
+    set('uYMin', offsetY + scale * this.yRange[0]);
+    set('uYMax', offsetY + scale * this.yRange[1]);
+    set('uIntensity', this.params.intensity * (1 + 0.2 * this.hover) * (0.35 + 0.65 * this.assemble));
+    set('uHue', this.params.hue);
+    set('uHover', this.hover);
+    set('uOpacity', opacity);
+    set('uScan', this.scanPhase);
+    set('uExposure', this.tierQuality.exposure);
+    const light = document.documentElement.dataset.theme === 'light';
+    set('uLight', light ? 1 : 0);
+    // Additive light vanishes on a pale page: use normal blending for the points in the light theme.
+    const blending = light ? NormalBlending : AdditiveBlending;
+    for (const m of [this.pointsMat, this.orbitMat]) {
+      if (m.blending !== blending) m.blending = blending;
+    }
     const dpr = this.renderer.getPixelRatio();
-    for (const m of [this.faceMat, this.orbitMat]) {
-      const set = (k: string, v: unknown): void => {
-        const e = m.uniforms[k];
-        if (e) e.value = v;
-      };
-      set('uTime', this.time);
-      set('uIntensity', intensity);
-      set('uHue', this.params.hue);
-      set('uPointer', [this.pointer.x, -this.pointer.y]);
-      set('uHover', this.hover);
-      set('uPixelRatio', dpr);
-      set('uScan', this.scanPhase);
-      set('uBlink', blinkAmount(this.time, BLINK_SEED));
-      set('uAssemble', this.assemble);
-      set('uOpacity', opacity);
+    for (const m of [this.pointsMat, this.orbitMat]) {
+      const e = m.uniforms.uPixelRatio;
+      if (e) e.value = dpr;
     }
   }
 }

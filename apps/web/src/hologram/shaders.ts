@@ -1,86 +1,244 @@
-export const vertexShader = /* glsl */ `
-uniform float uTime;
-uniform float uIntensity;
-uniform vec2 uPointer;
-uniform float uHover;
-uniform float uPixelRatio;
-uniform float uBreath;
-uniform float uBlink;
-uniform float uAssemble;
-attribute float aRegion;
-attribute float aPhase;
-varying float vAlpha;
-varying float vDepth;
-varying float vEye;
-varying float vBand;
-uniform float uScan;
+// ShaderMaterial prepends its own precision header: never declare `precision` here.
+// Palette: base #4B101D, rim #913246, wine #721C2D, white #F5F3F0 (accent only, never pink).
 
-float hash(vec3 p) {
-  return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-}
+const PALETTE = /* glsl */ `
+const vec3 BASE = vec3(0.294, 0.063, 0.114);
+const vec3 RIM = vec3(0.569, 0.196, 0.275);
+const vec3 WINE = vec3(0.447, 0.110, 0.176);
+const vec3 WHITE = vec3(0.961, 0.953, 0.941);
+`;
 
-void main() {
-  vec3 p = position;
-  bool isEye = aRegion > 0.5 && aRegion < 2.5;
-  bool isOrbit = aRegion > 4.5;
-
-  // breathing: subtle scale + y/z drift
-  float breath = sin(uTime * 1.2 + aPhase * 0.6) * uBreath;
-  p *= 1.0 + breath * 0.012;
-  p.y += breath * 0.01;
-  p.z += breath * 0.008;
-
-  // eyes follow pointer slightly
-  if (isEye) p.xy += uPointer * vec2(0.025, 0.018);
-
-  // intro: scattered start converges to target
-  vec3 h = vec3(hash(position), hash(position.yzx + 1.7), hash(position.zxy + 3.1)) - 0.5;
-  vec3 scattered = normalize(h + 1e-4) * (1.6 + aPhase * 1.8);
-  float a = clamp((uAssemble - aPhase * 0.35) / 0.65, 0.0, 1.0);
-  a = a * a * (3.0 - 2.0 * a);
-  p = mix(scattered, p, a);
-
-  vec4 mv = modelViewMatrix * vec4(p, 1.0);
-  gl_Position = projectionMatrix * mv;
-
-  float depth = clamp(-mv.z, 0.5, 20.0);
-  float size = isOrbit ? 1.6 : 2.2;
-  size *= (1.0 + 0.5 * uHover);
-  gl_PointSize = size * uPixelRatio * (4.0 / depth) * (0.8 + 0.4 * aPhase);
-
-  // horizontal sweep band along y (uScan is a slow phase, a few seconds per pass)
-  float bandY = fract(uScan) * 2.6 - 1.3;
-  vBand = exp(-pow((p.y - bandY) * 7.0, 2.0)) * 0.35;
-
-  float twinkle = 0.85 + 0.15 * sin(uTime * 2.0 + aPhase * 6.2831);
-  float eyeGlow = isEye ? 0.35 * (1.0 - uBlink) : 0.0;
-  float eyeDim = isEye ? (1.0 - 0.85 * uBlink) : 1.0;
-  vEye = eyeGlow;
-  vDepth = clamp(1.0 - (depth - 2.0) / 4.0, 0.25, 1.0);
-  vAlpha = (isOrbit ? 0.55 : 0.8) * twinkle * eyeDim * uIntensity * mix(0.2, 1.0, a);
+// Same formula as revealAt() in facePoints.ts; y01 is 0 at the bottom of the head, 1 at the top.
+const REVEAL = /* glsl */ `
+uniform float uReveal;
+uniform float uYMin;
+uniform float uYMax;
+float revealAt(float worldY) {
+  float fromTop = 1.0 - clamp((worldY - uYMin) / (uYMax - uYMin), 0.0, 1.0);
+  return clamp((uReveal * 1.18 - fromTop) / 0.18, 0.0, 1.0);
 }
 `;
 
-export const fragmentShader = /* glsl */ `
+// Uniforms and varyings of the head passes. The model has real, open eyelids: the procedural eyeball (eye
+// shaders below) sits in the skull socket and shows through the lid opening, so the skin needs no window cut.
+const HEAD_COMMON = /* glsl */ `
+uniform vec2 uNeckFade;
+varying vec3 vLocal;
+`;
+
+/** Shared by the depth pre-pass and the visible head so both rasterize identical depth. */
+export const headVertexShader = /* glsl */ `
+varying vec3 vWorldPos;
+varying vec3 vWorldNormal;
+varying vec3 vLocal;
+varying vec3 vWorldRight;
+varying vec3 vWorldUp;
+
+void main() {
+  vLocal = position;
+  vWorldRight = mat3(modelMatrix) * vec3(1.0, 0.0, 0.0);
+  vWorldUp = mat3(modelMatrix) * vec3(0.0, 1.0, 0.0);
+  vec4 world = modelMatrix * vec4(position, 1.0);
+  vWorldPos = world.xyz;
+  vWorldNormal = normalize(mat3(modelMatrix) * normal);
+  gl_Position = projectionMatrix * viewMatrix * world;
+}
+`;
+
+export const depthFragmentShader = /* glsl */ `
+varying vec3 vWorldPos;
+${REVEAL}
+${HEAD_COMMON}
+
+void main() {
+  if (revealAt(vWorldPos.y) <= 0.0) discard;
+  gl_FragColor = vec4(0.0);
+}
+`;
+
+export const headFragmentShader = /* glsl */ `
+uniform float uTime;
+uniform float uIntensity;
 uniform float uHue;
 uniform float uHover;
 uniform float uOpacity;
-varying float vAlpha;
-varying float vDepth;
-varying float vEye;
-varying float vBand;
+uniform float uScan;
+uniform float uExposure;
+uniform float uLight;
+varying vec3 vWorldPos;
+varying vec3 vWorldNormal;
+varying vec3 vWorldRight;
+varying vec3 vWorldUp;
+${PALETTE}
+${REVEAL}
+${HEAD_COMMON}
 
 void main() {
-  vec2 c = gl_PointCoord - 0.5;
-  float d = length(c) * 2.0;
-  if (d > 1.0) discard;
-  float disc = smoothstep(1.0, 0.0, d);
-  vec3 cyan = vec3(0.302, 0.890, 1.0);
-  vec3 blue = vec3(0.184, 0.420, 1.0);
-  vec3 col = mix(cyan, blue, clamp(uHue, 0.0, 1.0));
-  float glow = vEye + vBand + 0.25 * uHover;
-  col += glow * 0.6;
-  float alpha = disc * disc * (vAlpha * vDepth + vEye * 0.5 + vBand) * uOpacity;
+  float reveal = revealAt(vWorldPos.y);
+  if (reveal <= 0.0) discard;
+
+  vec3 n = normalize(vWorldNormal);
+  if (!gl_FrontFacing) n = -n;
+
+  vec3 v = normalize(cameraPosition - vWorldPos);
+  vec3 keyDir = normalize(vec3(-0.55, 0.62, 0.7));
+  vec3 rimDir = normalize(vec3(0.85, 0.15, -0.45));
+
+  float ndl = dot(n, keyDir);
+  float key = max(ndl, 0.0);
+  float wrap = max((ndl + 0.4) / 1.4, 0.0);
+  float fres = pow(1.0 - max(dot(n, v), 0.0), 2.3);
+
+  // Real facial relief (nose, lips, lids, jaw) needs contrast: dark shadow side, bright key side, no flat clamp.
+  vec3 col = BASE * (0.05 + 0.5 * wrap * wrap);
+  col += mix(BASE, WINE, 0.85 + 0.15 * uHue) * pow(key, 1.2) * 1.45;
+  col += mix(WINE, RIM, 0.3) * fres * (0.22 + 0.1 * uHover);
+  col += WINE * pow(max(dot(n, rimDir), 0.0), 2.0) * 0.2;
+  col = col / (1.0 + col * 0.9);
+  // Curvature edge light on lips, lids, nostrils and the jaw line (the geometry is native, no sculpt).
+  float curv = clamp(length(fwidth(n)) * 3.0, 0.0, 1.0);
+  col += mix(WINE, RIM, 0.5) * curv * 0.2;
+  col += WHITE * pow(max(dot(n, normalize(keyDir + v)), 0.0), 90.0) * 0.12;
+
+  float lines = pow(0.5 + 0.5 * sin(vWorldPos.y * 210.0 + uTime * 0.8), 3.0);
+  col *= 0.86 + 0.14 * lines;
+
+  float bandY = mix(uYMin, uYMax, 1.0 - fract(uScan));
+  float band = exp(-pow((vWorldPos.y - bandY) * 7.0, 2.0));
+  col += RIM * band * 0.5 + WHITE * band * 0.04;
+
+  float edge = reveal * (1.0 - reveal) * 4.0;
+  col += mix(RIM, WHITE, 0.4) * edge * 0.55;
+
+  float flicker = 1.0 - 0.02 * step(0.985, sin(uTime * 23.0) * sin(uTime * 4.1 + 1.3));
+  col *= flicker * clamp(uIntensity, 0.0, 1.25) * uExposure;
+
+  float shoulders = smoothstep(uNeckFade.x, uNeckFade.y, vLocal.y);
+  float base = clamp(0.62 + 0.3 * fres + 0.2 * key + 0.15 * band, 0.0, 0.95);
+  // Light theme: a translucent wine skin over a pale page washes out to rose. Denser and darker keeps it wine.
+  col *= 1.0 - 0.25 * uLight;
+  base = mix(base, min(base * 1.4 + 0.15, 0.99), uLight);
+  float alpha = base * reveal * uOpacity * shoulders;
+#ifdef OPAQUE
+  alpha = 1.0;
+#endif
   gl_FragColor = vec4(col, alpha);
+}
+`;
+
+export const eyeVertexShader = /* glsl */ `
+varying vec3 vWorldPos;
+varying vec3 vWorldNormal;
+varying vec3 vLocalDir;
+
+void main() {
+  vLocalDir = normalize(position);
+  vec4 world = modelMatrix * vec4(position, 1.0);
+  vWorldPos = world.xyz;
+  vWorldNormal = normalize(mat3(modelMatrix) * normal);
+  gl_Position = projectionMatrix * viewMatrix * world;
+}
+`;
+
+export const eyeFragmentShader = /* glsl */ `
+uniform float uIntensity;
+uniform float uOpacity;
+uniform float uExposure;
+uniform float uIris;
+uniform vec2 uGaze;
+uniform float uBlink;
+varying vec3 vWorldPos;
+varying vec3 vWorldNormal;
+varying vec3 vLocalDir;
+${PALETTE}
+${REVEAL}
+
+void main() {
+  float reveal = revealAt(vWorldPos.y);
+  if (reveal < 0.6) discard;
+  // The lid opening is low and narrow: the iris follows the gaze but not all the way, so it never rolls under a lid.
+  vec2 g = uGaze * vec2(0.8, 0.3);
+  vec3 gaze = vec3(sin(g.x) * cos(g.y), sin(g.y), cos(g.x) * cos(g.y));
+  float a = acos(clamp(dot(normalize(vLocalDir), gaze), -1.0, 1.0));
+  vec3 n = normalize(vWorldNormal);
+  vec3 v = normalize(cameraPosition - vWorldPos);
+
+  // Sclera: a dim neutral, never flat white; it darkens towards the lids and the corners.
+  vec3 col = mix(vec3(0.25, 0.21, 0.21), vec3(0.16, 0.13, 0.13), smoothstep(0.0, 0.9, a));
+  float iris = 1.0 - smoothstep(uIris * 0.92, uIris, a);
+  float ring = smoothstep(uIris * 0.5, uIris * 0.85, a) * iris;
+  vec3 irisCol = mix(vec3(0.06, 0.018, 0.026), WINE * 0.85, ring * 0.9 + 0.1 * (1.0 - smoothstep(uIris * 0.2, uIris * 0.55, a)));
+  irisCol = mix(irisCol, vec3(0.03, 0.008, 0.014), smoothstep(uIris * 0.8, uIris, a) * 0.8);
+  col = mix(col, irisCol, iris);
+  col = mix(col, vec3(0.012, 0.003, 0.006), 1.0 - smoothstep(uIris * 0.38, uIris * 0.46, a));
+
+  // The upper lid shades the top of the ball, the cheek lifts the bottom a little.
+  col *= mix(1.0, 0.4, smoothstep(0.0, 0.32, vLocalDir.y));
+  col *= 0.8 + 0.2 * smoothstep(-0.3, 0.0, vLocalDir.y);
+  col += RIM * pow(1.0 - max(dot(n, v), 0.0), 3.0) * 0.12;
+  vec3 keyDir = normalize(vec3(-0.55, 0.62, 0.7));
+  col += WHITE * pow(max(dot(n, normalize(keyDir + v)), 0.0), 220.0) * 0.8;
+  // Blink: the upper lid sweeps down over the ball (the skin behind it stays dark wine).
+  float lid = 0.75 - 1.5 * uBlink;
+  col = mix(col, BASE * 0.5, smoothstep(lid - 0.05, lid + 0.05, vLocalDir.y));
+  gl_FragColor = vec4(col * clamp(uIntensity, 0.0, 1.2) * uExposure, uOpacity);
+}
+`;
+
+export const pointsVertexShader = /* glsl */ `
+uniform float uTime;
+uniform float uIntensity;
+uniform float uHover;
+uniform float uPixelRatio;
+uniform float uExposure;
+uniform float uOrbit;
+uniform vec2 uNeckFade;
+attribute float aPhase;
+varying float vAlpha;
+varying float vWhite;
+varying float vOrbit;
+varying float vReveal;
+${REVEAL}
+
+void main() {
+  vec4 world = modelMatrix * vec4(position, 1.0);
+  vec4 mv = viewMatrix * world;
+  gl_Position = projectionMatrix * mv;
+  vReveal = revealAt(world.y) * mix(smoothstep(uNeckFade.x, uNeckFade.y, position.y), 1.0, uOrbit);
+
+  vec3 n = normalize(mat3(modelMatrix) * normal);
+  vec3 v = normalize(cameraPosition - world.xyz);
+  float fres = pow(1.0 - abs(dot(n, v)), 1.6);
+  float twinkle = 0.8 + 0.2 * sin(uTime * 1.7 + aPhase * 6.2831);
+  float depth = clamp(-mv.z, 0.5, 20.0);
+  float size = mix(3.4, 2.2, uOrbit) * (1.0 + 0.2 * uHover) * (0.8 + 0.5 * aPhase) * (1.0 + 0.5 * (uExposure - 1.0));
+  gl_PointSize = size * uPixelRatio * (4.2 / depth);
+  vWhite = step(0.93, aPhase) * (1.0 - uOrbit);
+  vOrbit = uOrbit;
+  float base = mix(0.35 + 0.65 * fres, 0.5, uOrbit);
+  vAlpha = base * twinkle * uIntensity * uExposure;
+}
+`;
+
+export const pointsFragmentShader = /* glsl */ `
+uniform float uOpacity;
+uniform float uLight;
+varying float vAlpha;
+varying float vWhite;
+varying float vOrbit;
+varying float vReveal;
+${PALETTE}
+
+void main() {
+  float d = length(gl_PointCoord - 0.5) * 2.0;
+  if (d > 1.0 || vReveal <= 0.0) discard;
+  float disc = 1.0 - smoothstep(0.1, 1.0, d);
+  // Additive points stack towards saturation: start from a wine/rim blend so dense areas stay wine, not rose.
+  vec3 col = mix(mix(WINE, RIM, 0.35), WINE, vOrbit * 0.6);
+  // Light theme: normal blending on a pale page, so points go deep wine and the sparkles turn dark, not white.
+  col = mix(col, mix(BASE, WINE, 0.4), uLight * 0.55);
+  col = mix(col, mix(WHITE, BASE, uLight), vWhite * 0.8);
+  float a = disc * vAlpha * vReveal * uOpacity;
+  gl_FragColor = vec4(col, min(a * (1.0 + 0.8 * uLight), 1.0));
 }
 `;

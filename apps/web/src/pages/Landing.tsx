@@ -1,291 +1,304 @@
+import { type CSSProperties, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Accordion } from '../components/Accordion';
 import { buttonClasses } from '../components/Button';
+import { Counter } from '../components/Counter';
+import { ExploreSetup } from '../components/ExploreSetup';
 import { HoloFallback } from '../components/HoloFallback';
 import { PlanCards } from '../components/PlanCards';
 import { Reveal } from '../components/Reveal';
 import { StatusBadge } from '../components/StatusBadge';
 import { StatusHud } from '../components/StatusHud';
-import { FAQ, FEATURES, HERO, PRODUCT, STEPS, TRUST } from '../content/landing';
+import { Timeline } from '../components/Timeline';
+import { FAQ, FEATURES, HERO, PROBLEMS, PRODUCT, PRODUCT_STATS, RESOURCE_CARDS, RESOURCES_SECTION, STEPS, TRUST } from '../content/landing';
+import { useCursorGlow } from '../hooks/useCursorGlow';
+import '../landing-redesign.css';
+import '../landing-sections.css';
 
-const H2 = 'mt-4 text-3xl font-semibold tracking-[-0.03em] text-fg md:text-4xl';
-
-/** "01 / PRODUTO" mono label + heading. */
-function SectionHead({
-  id,
-  index,
-  label,
-  title,
-  intro,
-  center = false,
-}: {
-  id: string;
-  index: string;
-  label: string;
-  title: string;
-  intro?: string;
-  center?: boolean;
-}) {
+function SectionHead({ id, label, title, intro }: { id: string; label: string; title: string; intro?: string }) {
   return (
-    <div className={`max-w-2xl ${center ? 'mx-auto text-center' : ''}`}>
-      <p className="k-label">
-        <span aria-hidden="true">{index} / </span>
-        {label}
-      </p>
-      <h2 id={id} className={H2}>
-        {title}
-      </h2>
-      {intro && <p className="mt-4 text-muted">{intro}</p>}
+    <div className="landing-section-head">
+      <p className="landing-kicker">{label}</p>
+      <h2 id={id} className="landing-display">{title}</h2>
+      {intro && <p className="landing-section-intro">{intro}</p>}
     </div>
   );
 }
 
-/** Illustrative layout of the package; not a live product screen. */
-function PackageMockup() {
+const ICON_PATHS = [
+  <>{/* agentes: tres nos ligados */}<circle cx="12" cy="6" r="2.5" /><circle cx="6" cy="17" r="2.5" /><circle cx="18" cy="17" r="2.5" /><path d="M10.8 8.2 7.2 14.8M13.2 8.2l3.6 6.6M8.5 17h7" /></>,
+  <>{/* skills: raio */}<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z" /></>,
+  <>{/* regras: lista marcada */}<path d="M9 6h11M9 12h11M9 18h11" /><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2" /></>,
+  <>{/* roteador: bifurcacao */}<circle cx="5" cy="12" r="2" /><circle cx="19" cy="6" r="2" /><circle cx="19" cy="18" r="2" /><path d="M7 12h3c3 0 3-6 7-6M10 12c4 0 4 6 7 6" /></>,
+  <>{/* memoria: cofre/livro */}<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z" /><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 8h6" /></>,
+  <>{/* monitor: medidor + ponte */}<path d="M4 16a8 8 0 1 1 16 0" /><path d="m12 16 4-5" /><path d="M3 20h4m10 0h4M7 20h10" /></>,
+] as const;
+
+function ResourceIcon({ index }: { index: number }) {
   return (
-    <figure className="parallax-y w-full">
-      <div className="k-hud overflow-hidden rounded-[var(--k-radius-lg)] border border-hairline bg-[#0c0c10] shadow-lift">
-        <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3" aria-hidden="true">
-          <span className="h-2 w-2 rounded-full bg-[#b7aeb0]/40" />
-          <span className="h-2 w-2 rounded-full bg-[#b7aeb0]/40" />
-          <span className="h-2 w-2 rounded-full bg-[#b7aeb0]/40" />
-        </div>
-        <pre className="overflow-x-auto p-5 font-mono text-[13px] leading-6 text-[#f5f2ef]">
-          <code>
-            {`$ node instalar.mjs ambos\n\n`}
-            <span className="text-[#b7aeb0]">{`~/.claude/agents/   `}</span>
-            {`8 agentes knust-*\n`}
-            <span className="text-[#b7aeb0]">{`~/.claude/skills/   `}</span>
-            {`8 skills knust-*\n`}
-            <span className="text-[#b7aeb0]">{`~/.setup-knust/     `}</span>
-            {`regras, rubricas, roteador\n`}
-            <span className="text-[#b7aeb0]">{`~/.segundo-cerebro/ `}</span>
-            {`memória de longo prazo\n`}
-            <span className="text-[#b7aeb0]">{`~/.codex/           `}</span>
-            {`agentes, hooks, monitor`}
-          </code>
-        </pre>
-      </div>
-      <figcaption className="mt-3 text-center text-xs text-muted">
-        Estrutura do pacote. Ilustração do que o instalador organiza.
-      </figcaption>
-    </figure>
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      {ICON_PATHS[index]}
+    </svg>
   );
 }
 
-export function Landing() {
-  const [lead, ...rest] = HERO.title.split('. ');
+const TRUST_ICONS = [
+  <>{/* backup: arquivo com seta de retorno */}<path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4M12 17v-5m0 0-2 2m2-2 2 2" /></>,
+  <>{/* titular: etiqueta */}<path d="M3 12V4h8l10 10-8 8z" /><circle cx="7.5" cy="8.5" r="1.2" /></>,
+  <>{/* segredos: cadeado */}<rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
+  <>{/* distribuicao: escudo */}<path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z" /><path d="m9 12 2 2 4-4" /></>,
+  <>{/* pagamentos: cartao */}<rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10h18M7 15h3" /></>,
+] as const;
+
+function TrustIcon({ index }: { index: number }) {
   return (
-    <>
-      <section id="hero" tabIndex={-1} aria-labelledby="hero-title" className="k-hero">
-        <div className="mx-auto grid min-h-[min(46rem,calc(100svh-4rem))] max-w-6xl items-center gap-8 px-6 pt-10 pb-20 lg:grid-cols-[1.05fr_0.95fr] lg:pt-16">
-          <div>
-            <p className="rise k-label">KNUST LABS</p>
-            <h1
-              id="hero-title"
-              className="rise rise-2 mt-5 text-4xl leading-[1.04] font-semibold tracking-[-0.04em] text-fg sm:text-5xl xl:text-[3.5rem]"
-            >
-              {rest.length > 0 ? (
-                <>
-                  {lead}. <span className="text-muted">{rest.join('. ')}</span>
-                </>
-              ) : (
-                HERO.title
-              )}
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      {TRUST_ICONS[index]}
+    </svg>
+  );
+}
+
+function Arrow({ down = false }: { down?: boolean }) {
+  return <span aria-hidden="true" className="landing-arrow">{down ? '↓' : '↗'}</span>;
+}
+
+export function Landing() {
+  const root = useRef<HTMLDivElement>(null);
+  useCursorGlow(root);
+  return (
+    <div className="landing" ref={root}>
+      <section id="hero" tabIndex={-1} aria-labelledby="hero-title" className="k-hero landing-hero">
+        <div className="landing-wrap landing-hero-grid">
+          <div className="landing-hero-copy">
+            <p className="landing-kicker rise">Knust Labs <span aria-hidden="true">/</span> Knust AI Setup</p>
+            <h1 id="hero-title" className="landing-display rise rise-2">
+              {HERO.title} <em>{HERO.emphasis}</em>
             </h1>
-            <p className="rise rise-2 mt-5 font-mono text-xs tracking-[0.16em] text-hud uppercase">{HERO.tagline}</p>
-            <p className="rise rise-3 mt-6 max-w-xl text-lg text-muted">
-              {HERO.brandNote} {HERO.subtitle}
-            </p>
-            <div className="rise rise-3 mt-8">
+            <p className="landing-hero-intro rise rise-3">{HERO.subtitle}</p>
+            <div className="landing-hero-actions rise rise-4">
+              <Link to={{ pathname: '/', hash: 'produto' }} className={buttonClasses({ size: 'lg' })}>
+                Conhecer o Knust AI Setup <Arrow />
+              </Link>
+              <Link to={{ pathname: '/', hash: 'recursos' }} className="landing-text-link">
+                Explorar recursos <Arrow down />
+              </Link>
+            </div>
+            <p className="landing-hero-note rise rise-4">{HERO.tagline}</p>
+          </div>
+          <div className="landing-hero-frame" aria-hidden="true">
+            <div className="landing-frame-top">
+              <span className="landing-frame-mono">Inteligência digital</span>
+              <span className="landing-frame-mark">K /</span>
+            </div>
+            <div id="hero-visual" className="landing-hero-visual">
+              <HoloFallback />
+            </div>
+            <div className="landing-frame-bottom">
+              <span className="landing-frame-mono">Knust Labs</span>
               <StatusHud />
             </div>
-            <div className="rise rise-4 mt-8 flex flex-wrap gap-4">
-              <Link to={{ pathname: '/', hash: 'produto' }} className={buttonClasses({ size: 'lg' })}>
-                Conhecer o Knust AI Setup
-              </Link>
-              <Link to={{ pathname: '/', hash: 'planos' }} className={buttonClasses({ variant: 'secondary', size: 'lg' })}>
-                Ver planos e assinaturas
-              </Link>
-            </div>
-          </div>
-          {/* The 3D canvas is anchored to this box (HoloStage); the poster shows until it runs. */}
-          <div id="hero-visual" aria-hidden="true" className="relative order-first min-h-72 lg:order-none lg:min-h-[32rem]">
-            <HoloFallback />
           </div>
         </div>
       </section>
 
-      <section id="produto" tabIndex={-1} aria-labelledby="produto-title" className="k-divider k-scrim">
-        <div className="mx-auto grid max-w-6xl gap-12 px-6 py-24 lg:grid-cols-2 lg:gap-16">
+      <section id="problema" tabIndex={-1} aria-labelledby="problema-title" className="landing-section landing-problem">
+        <div className="landing-wrap">
           <Reveal>
-            <p className="k-label">
-              <span aria-hidden="true">01 / </span>Produto
-            </p>
-            <h2 id="produto-title" className={H2}>
-              {PRODUCT.title}
-            </h2>
-            <div className="mt-6 space-y-4 text-muted">
-              {PRODUCT.paragraphs.map((p) => (
-                <p key={p}>{p}</p>
-              ))}
-            </div>
+            <SectionHead
+              id="problema-title"
+              label="O problema"
+              title="Uma boa ferramenta ainda precisa de estrutura."
+              intro="Quando cada projeto começa com instruções diferentes, organizar o ambiente vira parte do trabalho de novo."
+            />
           </Reveal>
-          <Reveal className="space-y-8">
-            <div className="k-glass k-hud rounded-[var(--k-radius-lg)] p-8">
-              <h3 className="text-xl font-semibold tracking-tight">Para quem foi desenvolvido</h3>
-              <ul className="mt-5 space-y-4">
-                {PRODUCT.audience.map((a) => (
-                  <li key={a} className="flex gap-3 text-muted">
-                    <span aria-hidden="true" className="mt-2.5 h-px w-4 shrink-0 bg-hud" />
-                    {a}
-                  </li>
+          <ul className="landing-problem-cols">
+            {PROBLEMS.map(({ title, description }, index) => (
+              <li key={title} className="landing-problem-slot" data-glow>
+                <Reveal className="landing-problem-item" style={{ '--i': index } as CSSProperties}>
+                  <span className="landing-problem-num" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                  <h3>{title}</h3>
+                  <p>{description}</p>
+                </Reveal>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section id="produto" tabIndex={-1} aria-labelledby="produto-title" className="landing-section landing-product">
+        <div className="landing-wrap">
+          <div className="landing-split landing-product-main">
+            <Reveal>
+              <SectionHead id="produto-title" label="O produto" title={PRODUCT.title} />
+              <div className="landing-prose">
+                {PRODUCT.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+              </div>
+              <dl className="landing-stats">
+                {PRODUCT_STATS.map(({ value, label }) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd><Counter value={value} /></dd>
+                  </div>
                 ))}
-              </ul>
-            </div>
-            <div className="hidden md:block">
-              <PackageMockup />
+              </dl>
+              <Link to={{ pathname: '/', hash: 'demonstracao' }} className="landing-text-link">
+                Ver como o pacote se organiza <Arrow down />
+              </Link>
+            </Reveal>
+            <Reveal style={{ '--i': 1 } as CSSProperties}>
+              <aside className="landing-pack" aria-label="Componentes do pacote" data-glow>
+                <div className="landing-pack-bar">
+                  <span>Pacote</span>
+                  <span>Knust AI Setup</span>
+                </div>
+                <ul>
+                  {FEATURES.map(({ title, status }, index) => (
+                    <li key={title} data-status={status}>
+                      <span className="landing-pack-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="landing-pack-name">{title}</span>
+                      <StatusBadge status={status} />
+                    </li>
+                  ))}
+                </ul>
+              </aside>
+            </Reveal>
+          </div>
+          <Reveal>
+            <div className="landing-audience">
+              <div>
+                <p className="landing-kicker">Para quem é</p>
+                <h3>Para quem constrói software com IA.</h3>
+              </div>
+              <ul>{PRODUCT.audience.map((item) => <li key={item}>{item}</li>)}</ul>
+              <div className="landing-tool-list" aria-label="Ferramentas compatíveis">
+                <span>Claude Code</span><span>Codex</span>
+              </div>
             </div>
           </Reveal>
         </div>
       </section>
 
-      <section id="recursos" tabIndex={-1} aria-labelledby="recursos-title" className="k-divider k-scrim-soft">
-        <div className="mx-auto max-w-6xl px-6 py-24">
+      <section id="recursos" tabIndex={-1} aria-labelledby="recursos-title" className="landing-section landing-features">
+        <div className="landing-wrap">
           <Reveal>
             <SectionHead
               id="recursos-title"
-              index="02"
-              label="Recursos"
-              title="O que o pacote contém"
-              intro="Os itens disponíveis existem no pacote atual. Os demais aparecem identificados como em desenvolvimento."
+              label={RESOURCES_SECTION.eyebrow}
+              title={RESOURCES_SECTION.title}
+              intro={RESOURCES_SECTION.description}
             />
           </Reveal>
-          <Reveal>
-            <ul className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {FEATURES.map((f, i) => (
-                <li
-                  key={f.title}
-                  className="k-glass flex flex-col rounded-[var(--k-radius-md)] p-6 transition-[border-color,transform] duration-[var(--k-duration-slow)] hover:-translate-y-0.5 hover:border-hud"
-                >
-                  <span className="font-mono text-xs text-hud">{String(i + 1).padStart(2, '0')}</span>
-                  <h3 className="mt-4 text-lg font-semibold tracking-tight">{f.title}</h3>
-                  <p className="mt-2 flex-1 text-sm text-muted">{f.description}</p>
-                  <div className="mt-5">
-                    <StatusBadge status={f.status} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </Reveal>
+          <div className="landing-resource-grid">
+            {RESOURCE_CARDS.map(({ title, description, benefit }, index) => (
+              <Reveal key={title} className="landing-resource-slot" style={{ '--i': index } as CSSProperties}>
+                <article className="landing-resource" data-glow>
+                  <span className="landing-resource-icon"><ResourceIcon index={index} /></span>
+                  <h3>{title}</h3>
+                  <p className="landing-resource-text">{description}</p>
+                  <p className="landing-resource-benefit">{benefit}</p>
+                  <span className="landing-resource-pulse" aria-hidden="true" />
+                </article>
+              </Reveal>
+            ))}
+          </div>
         </div>
       </section>
 
-      <section id="como-funciona" tabIndex={-1} aria-labelledby="como-title" className="k-divider k-scrim">
-        <div className="mx-auto max-w-6xl px-6 py-24">
+      <section id="demonstracao" tabIndex={-1} aria-labelledby="demonstracao-title" className="landing-section landing-demo">
+        <div className="landing-wrap landing-split landing-demo-split">
           <Reveal>
+            <SectionHead
+              id="demonstracao-title"
+              label="Explore o pacote"
+              title="Veja a estrutura por dentro."
+              intro="Escolha agentes, skills ou memória para ver exemplos de onde cada parte fica e como ela ajuda no dia a dia."
+            />
+          </Reveal>
+          <Reveal style={{ '--i': 1 } as CSSProperties}><ExploreSetup /></Reveal>
+        </div>
+      </section>
+
+      <section id="como-funciona" tabIndex={-1} aria-labelledby="como-title" className="landing-section landing-how">
+        <div className="landing-wrap landing-split landing-how-split">
+          <Reveal className="landing-how-head">
             <SectionHead
               id="como-title"
-              index="03"
               label="Como funciona"
-              title="Da contratação à instalação"
-              intro="A etapa de instalação já funciona. Contratação, conta e download dependem das próximas fases do produto."
+              title="Da escolha do plano à primeira instalação."
+              intro="O instalador já faz parte do pacote. A jornada de contratação, acesso e download pela plataforma ainda está em desenvolvimento."
             />
           </Reveal>
-          <Reveal>
-            <ol className="mt-14 grid md:grid-cols-5">
-              {STEPS.map((s, i) => (
-                <li key={s.title} className="k-step">
-                  <span className="font-mono text-sm text-hud">{String(i + 1).padStart(2, '0')}</span>
-                  <h3 className="mt-3 text-base font-semibold">{s.title}</h3>
-                  <p className="mt-2 text-sm text-muted">{s.description}</p>
-                  <div className="mt-4">
-                    <StatusBadge status={s.status} />
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </Reveal>
+          <Timeline steps={STEPS} />
         </div>
       </section>
 
-      <section id="planos" tabIndex={-1} aria-labelledby="planos-title" className="k-divider k-scrim-soft">
-        <div className="mx-auto max-w-5xl px-6 py-24">
-          <Reveal className="mb-14">
+      <section id="planos" tabIndex={-1} aria-labelledby="planos-title" className="landing-section landing-plans">
+        <div className="landing-wrap">
+          <Reveal className="landing-plan-heading">
             <SectionHead
               id="planos-title"
-              index="04"
               label="Planos"
-              title="Assinatura mensal ou anual"
-              intro="Duas modalidades de cobrança recorrente. Os valores serão divulgados na abertura das vendas."
-              center
+              title="Mensal, anual ou vitalício"
+              intro="Compare as três modalidades. O pagamento é processado pela Stripe."
             />
           </Reveal>
-          <Reveal>
-            <PlanCards />
-          </Reveal>
+          <Reveal><PlanCards /></Reveal>
         </div>
       </section>
 
-      <section id="seguranca" tabIndex={-1} aria-labelledby="seguranca-title" className="k-divider k-scrim">
-        <div className="mx-auto max-w-6xl px-6 py-24">
+      <section id="seguranca" tabIndex={-1} aria-labelledby="seguranca-title" className="landing-section landing-trust">
+        <div className="landing-wrap">
           <Reveal>
             <SectionHead
               id="seguranca-title"
-              index="05"
-              label="Segurança e confiança"
-              title="O que protege você e o produto"
-              intro="Descrevemos só o que existe hoje. Itens de plataforma, como licenças e distribuição controlada, estão em desenvolvimento."
+              label="Confiança e segurança"
+              title="Saiba o que o pacote já oferece."
+              intro="O instalador faz backup antes de alterar arquivos, e as regras do pacote orientam os agentes a proteger segredos."
             />
           </Reveal>
-          <Reveal>
-            <ul className="mt-14 grid gap-x-12 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
-              {TRUST.map((t) => (
-                <li key={t.title} className="k-rail py-1 pl-6">
-                  <h3 className="text-lg font-semibold tracking-tight">{t.title}</h3>
-                  <p className="mt-2 text-sm text-muted">{t.description}</p>
-                  <div className="mt-5">
-                    <StatusBadge status={t.status} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </Reveal>
+          <ul className="landing-trust-grid">
+            {TRUST.map(({ title, description, status }, index) => (
+              <li key={title} className="landing-trust-slot" data-glow>
+                <Reveal className="landing-trust-item" style={{ '--i': index } as CSSProperties}>
+                  <span className="landing-resource-icon"><TrustIcon index={index} /></span>
+                  <h3>{title}</h3>
+                  <p>{description}</p>
+                  {status === 'planejado' && <StatusBadge status={status} />}
+                </Reveal>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
-      <section id="faq" tabIndex={-1} aria-labelledby="faq-title" className="k-divider k-scrim-soft">
-        <div className="mx-auto grid max-w-6xl gap-12 px-6 py-24 lg:grid-cols-[1fr_1.8fr] lg:gap-16">
-          <Reveal>
-            <div className="lg:sticky lg:top-28">
-              <SectionHead id="faq-title" index="06" label="FAQ" title="Perguntas frequentes" />
-            </div>
-          </Reveal>
-          <Reveal>
-            <Accordion items={FAQ} />
-          </Reveal>
+      <section id="faq" tabIndex={-1} aria-labelledby="faq-title" className="landing-section landing-faq">
+        <div className="landing-wrap landing-split">
+          <Reveal className="landing-faq-head"><SectionHead id="faq-title" label="FAQ" title="Perguntas frequentes" /></Reveal>
+          <Reveal style={{ '--i': 1 } as CSSProperties}><Accordion items={FAQ} /></Reveal>
         </div>
       </section>
 
-      <section id="cta" tabIndex={-1} aria-labelledby="cta-title" className="k-divider k-scrim">
-        <div className="mx-auto max-w-4xl px-6 py-24">
+      <section id="cta" tabIndex={-1} aria-labelledby="cta-title" className="landing-section landing-close">
+        <div className="landing-wrap">
           <Reveal>
-            <div className="k-glass k-hud rounded-[var(--k-radius-xl)] px-8 py-16 text-center">
-              <h2 id="cta-title" className="text-3xl font-semibold tracking-[-0.03em] md:text-4xl">
-                Organize seu ambiente de desenvolvimento com IA
-              </h2>
-              <p className="mx-auto mt-4 max-w-xl text-muted">
-                Veja as modalidades de assinatura e acompanhe a abertura das vendas.
-              </p>
-              <div className="mt-10">
-                <Link to={{ pathname: '/', hash: 'planos' }} className={buttonClasses({ size: 'lg' })}>
-                  Ver planos e assinaturas
+            <div className="landing-close-inner">
+              <span className="landing-close-glow" aria-hidden="true" />
+              <span className="landing-close-orbit" aria-hidden="true" />
+              <p className="landing-kicker">Knust AI Setup</p>
+              <h2 id="cta-title" className="landing-display">Comece pela estrutura.</h2>
+              <p>Descubra como o Knust AI Setup organiza ferramentas, agentes e regras para desenvolver com IA.</p>
+              <div className="landing-close-actions">
+                <Link to={{ pathname: '/', hash: 'produto' }} className={buttonClasses({ size: 'lg' })}>
+                  Quero conhecer o Setup <Arrow />
+                </Link>
+                <Link to={{ pathname: '/', hash: 'planos' }} className="landing-text-link">
+                  Ver modalidades de assinatura <Arrow />
                 </Link>
               </div>
             </div>
           </Reveal>
         </div>
       </section>
-    </>
+    </div>
   );
 }

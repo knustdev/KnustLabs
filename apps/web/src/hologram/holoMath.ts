@@ -1,7 +1,7 @@
 import { mulberry32 } from './rng';
 
-export const MAX_YAW = 0.35;
-export const MAX_PITCH = 0.2;
+export const MAX_YAW = (12 * Math.PI) / 180;
+export const MAX_PITCH = (12 * Math.PI) / 180;
 const BLINK_SLOT = 6;
 const BLINK_SPREAD = 3;
 const BLINK_DURATION = 0.16;
@@ -13,6 +13,15 @@ export function pointerToRotation(nx: number, ny: number): { yaw: number; pitch:
   return {
     yaw: clamp(nx, -1, 1) * MAX_YAW,
     pitch: -clamp(ny, -1, 1) * MAX_PITCH || 0,
+  };
+}
+
+export function headRotationAt(nx: number, ny: number, time: number): { yaw: number; pitch: number } {
+  const pointer = pointerToRotation(nx, ny);
+  const idle = 1 - Math.min(1, Math.max(Math.abs(nx), Math.abs(ny)));
+  return {
+    yaw: pointer.yaw + Math.sin(time * 0.55) * 0.075 * idle,
+    pitch: pointer.pitch + Math.sin(time * 0.43) * 0.04 * idle,
   };
 }
 

@@ -15,8 +15,8 @@ describe('theme storage', () => {
     expect(readTheme({ getItem: () => 'light', setItem: () => {} })).toBe('light');
   });
 
-  it('falls back to dark when getItem throws', () => {
-    expect(readTheme(throwing)).toBe('dark');
+  it('falls back to light when getItem throws', () => {
+    expect(readTheme(throwing)).toBe('light');
   });
 
   it('does not throw when setItem throws', () => {
@@ -25,8 +25,8 @@ describe('theme storage', () => {
 });
 
 describe('resolveTheme', () => {
-  it('defaults to dark when nothing is saved', () => {
-    expect(resolveTheme(null)).toBe('dark');
+  it('defaults to light when nothing is saved', () => {
+    expect(resolveTheme(null)).toBe('light');
   });
 
   it('keeps a saved light theme', () => {
@@ -37,7 +37,7 @@ describe('resolveTheme', () => {
     expect(resolveTheme('dark')).toBe('dark');
   });
 
-  it('falls back to dark for invalid values', () => {
-    expect(resolveTheme('xyz')).toBe('dark');
+  it('falls back to light for invalid values', () => {
+    expect(resolveTheme('xyz')).toBe('light');
   });
 });

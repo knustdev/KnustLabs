@@ -16,18 +16,24 @@ export const NAV: readonly NavItem[] = [
 ];
 
 export const HERO = {
-  title: 'Seu ambiente de desenvolvimento com IA. Organizado, configurado e pronto para trabalhar.',
+  title: 'Desenvolva com IA',
+  emphasis: 'em um ambiente organizado.',
   subtitle:
-    'Uma estrutura integrada para organizar ferramentas, agentes, skills e configurações de desenvolvimento em um único setup.',
-  tagline: 'Inteligência, engenharia e tecnologia construindo o futuro.',
-  brandNote: 'A Knust Labs desenvolve sistemas, automações e soluções digitais.',
+    'O Knust AI Setup reúne agentes, skills e regras em um pacote para organizar como você trabalha com Claude Code e Codex.',
+  tagline: 'Desenvolvido para quem leva tecnologia a sério.',
 };
 
+export const PROBLEMS = [
+  { title: 'Configurações espalhadas', description: 'Regras e ferramentas ficam distribuídas entre pastas, projetos e sessões.' },
+  { title: 'Instruções repetidas', description: 'A cada projeto novo, você precisa explicar outra vez como o trabalho deve acontecer.' },
+  { title: 'Contexto que se perde', description: 'Decisões e aprendizados precisam acompanhar o projeto quando a sessão termina.' },
+] as const;
+
 export const PRODUCT = {
-  title: 'O que é o Knust AI Setup',
+  title: 'Uma estrutura que acompanha seu trabalho.',
   paragraphs: [
-    'O Knust AI Setup é um pacote de configuração para quem desenvolve software com Claude Code e Codex. Ele reúne agentes, skills, regras, memória de longo prazo e um instalador em uma estrutura única.',
-    'Sem um setup, cada projeto repete instruções, cada sessão recomeça do zero e cada ferramenta usa suas próprias convenções. O pacote padroniza esse ambiente para que o trabalho com IA siga o mesmo fluxo em todos os repositórios.',
+    'O Knust AI Setup é um pacote de configuração para desenvolver software com Claude Code, Codex ou ambos. O instalador organiza agentes, skills, regras e memória de longo prazo em uma estrutura comum.',
+    'Cada agente tem um papel definido. Cada projeto pode manter suas próprias regras. A memória ajuda a recuperar decisões e retomar o trabalho em uma nova sessão.',
   ],
   audience: [
     'Desenvolvedores que usam Claude Code, Codex ou ambos.',
@@ -36,9 +42,42 @@ export const PRODUCT = {
   ],
 };
 
+/** Counters shown in the product block; values come from the FEATURES copy below ("Oito agentes", "Oito skills") and the supported tools. */
+export const PRODUCT_STATS = [
+  { value: 8, label: 'Agentes por papel' },
+  { value: 8, label: 'Skills especializadas' },
+  { value: 2, label: 'Ferramentas compatíveis' },
+] as const;
+
+/** Illustrative excerpts from the documented structure of the package. */
+export const PACKAGE_VIEWS = [
+  {
+    id: 'agentes',
+    label: 'Agentes',
+    title: 'Papéis definidos da implementação à revisão.',
+    description: 'O pacote reúne agentes para organizar, implementar, revisar e validar entregas.',
+    entries: [['~/.claude/agents/', 'Agentes Knust'], ['~/.codex/', 'Configuração de agentes e hooks']],
+  },
+  {
+    id: 'skills',
+    label: 'Skills',
+    title: 'Processos reutilizáveis para tarefas recorrentes.',
+    description: 'As skills descrevem atividades como estruturar requisitos, organizar issues e revisar entregas.',
+    entries: [['~/.claude/skills/', 'Skills Knust'], ['~/.setup-knust/', 'Regras, rubricas e roteador']],
+  },
+  {
+    id: 'memoria',
+    label: 'Memória',
+    title: 'Contexto disponível ao retomar uma sessão.',
+    description: 'A estrutura do segundo cérebro usa um cofre Obsidian para recuperar decisões e registrar continuidade.',
+    entries: [['~/.segundo-cerebro/', 'Motor da memória e ponte'], ['Cofre Obsidian', 'Decisões, padrões e continuação']],
+  },
+] as const;
+
 export interface Feature {
   title: string;
   description: string;
+  benefit: string;
   status: Availability;
 }
 
@@ -48,48 +87,66 @@ export const FEATURES: readonly Feature[] = [
     title: 'Agentes por papel',
     description:
       'Oito agentes com funções separadas: organização, implementação, revisão de código, revisão de segurança, validação e promoção.',
+    benefit: 'Deixe explícito quem executa, quem revisa e quem valida.',
     status: 'disponivel',
   },
   {
     title: 'Skills especializadas',
     description:
       'Oito skills para entrega ponta a ponta, interrogatório de plano, PRD, quebra em issues, triagem, revisão em dois eixos e preparo do pipeline.',
+    benefit: 'Reaproveite instruções para tarefas que voltam a acontecer.',
     status: 'disponivel',
   },
   {
     title: 'Regras e rubricas',
     description:
       'Regras de código enxuto, segurança, ações externas, custo e banco de dados, com rubricas para fechar cada tarefa com nota.',
+    benefit: 'Use critérios claros para avaliar uma entrega.',
     status: 'disponivel',
   },
   {
     title: 'Roteador e modelos',
     description:
       'Escolhe a skill, o agente e o modelo de cada pedido, mantendo a sessão principal em um modelo econômico.',
+    benefit: 'Direcione cada pedido ao papel apropriado.',
     status: 'disponivel',
   },
   {
     title: 'Segundo cérebro',
     description: 'Memória de longo prazo em um cofre Obsidian, lida e gravada pela própria sessão.',
+    benefit: 'Recupere decisões e padrões ao voltar a um projeto.',
     status: 'disponivel',
   },
   {
     title: 'Monitor de limites e ponte',
     description: 'Monitor de limites de uso e ponte entre Codex e Claude Code.',
+    benefit: 'Registre o ponto de parada e passe o contexto entre sessões.',
     status: 'disponivel',
   },
   {
     title: 'Instalador',
     description:
       'Instala no Claude Code, no Codex ou nos dois, com backup antes de alterar arquivos e aceite de licença.',
+    benefit: 'Configure as ferramentas que você usa a partir do mesmo pacote.',
     status: 'disponivel',
   },
   {
     title: 'Distribuição e atualização pela plataforma',
     description: 'Download e atualizações pela área do cliente. Ainda em desenvolvimento.',
+    benefit: 'A área do cliente foi planejada como ponto de acesso ao pacote.',
     status: 'planejado',
   },
 ];
+
+export const RESOURCES_SECTION = {
+  eyebrow: 'Recursos',
+  title: 'Uma estrutura completa para desenvolver com IA.',
+  description:
+    'Ferramentas, agentes e recursos organizados para dar mais consistência ao seu ambiente de desenvolvimento.',
+} as const;
+
+/** The six cards of the Recursos grid: the first six FEATURES, in order. */
+export const RESOURCE_CARDS: readonly Feature[] = FEATURES.slice(0, 6);
 
 export interface Step {
   title: string;
@@ -98,8 +155,8 @@ export interface Step {
 }
 
 export const STEPS: readonly Step[] = [
-  { title: 'Escolha a modalidade', description: 'Mensal ou anual.', status: 'planejado' },
-  { title: 'Contrate', description: 'Pagamento recorrente processado pela Stripe.', status: 'planejado' },
+  { title: 'Escolha a modalidade', description: 'Mensal, anual ou vitalício.', status: 'planejado' },
+  { title: 'Contrate', description: 'Pagamento processado pela Stripe.', status: 'planejado' },
   { title: 'Receba o acesso', description: 'Conta e licença na área do cliente.', status: 'planejado' },
   { title: 'Baixe o pacote', description: 'Download pela plataforma, para assinantes ativos.', status: 'planejado' },
   {
@@ -166,7 +223,7 @@ export const FAQ: readonly FaqItem[] = [
     id: 'assinatura',
     question: 'Como funciona a assinatura?',
     answer:
-      'Haverá duas modalidades de cobrança recorrente, mensal e anual. Os valores e as condições ainda não foram definidos e a contratação ainda não está disponível.',
+      'Há três modalidades: mensal (R$ 69,90 por mês), anual (R$ 700,00 por ano) e vitalício (R$ 170,00, pagamento único). Valores em modo de teste. As condições e a política de cancelamento serão publicadas antes da abertura das vendas.',
   },
   {
     id: 'receber',
@@ -196,3 +253,20 @@ export const FOOTER_LINKS = [
   { to: '/termos', label: 'Termos de uso' },
   { to: '/privacidade', label: 'Política de privacidade' },
 ] as const;
+
+/** Checkout "Sobre o Setup": only facts already stated in the package copy above; anything undefined is "planejado". */
+export const SETUP_DETAILS = {
+  requirements: ['Node.js e Git instalados.', 'Claude Code, Codex ou ambos instalados.'],
+  install: [
+    'O instalador configura o Claude Code, o Codex ou os dois, a partir do mesmo pacote.',
+    'Antes de alterar arquivos, salva uma cópia de segurança e pede o aceite da licença.',
+    'O pacote inclui um tutorial de instalação e configuração.',
+  ],
+  planUnlocks: 'Hoje os três planos dão acesso ao mesmo pacote. A diferença é a forma de cobrança.',
+  policies: [
+    { title: 'Download e área do cliente', text: 'Liberação pela plataforma para assinantes ativos. Em desenvolvimento.', status: 'planejado' },
+    { title: 'Atualizações', text: 'Distribuição pela plataforma planejada. Política ainda não definida.', status: 'planejado' },
+    { title: 'Suporte', text: 'Canal e prazos ainda não definidos.', status: 'planejado' },
+    { title: 'Cancelamento e dispositivos', text: 'Regras ainda não definidas. Serão publicadas antes da abertura das vendas.', status: 'planejado' },
+  ],
+} as const;

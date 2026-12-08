@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_PARTICLES, chooseQuality, createFpsGovernor, lowerTier } from './quality';
+import { MAX_PARTICLES, chooseQuality, createFpsGovernor, lowerTier, qualityForTier } from './quality';
 
 describe('chooseQuality', () => {
   it('desktop with many cores is high', () => {
     const q = chooseQuality({ width: 1440, dpr: 2, cores: 12 });
     expect(q.tier).toBe('high');
-    expect(q.particles).toBeLessThanOrEqual(9000);
-    expect(q.particles).toBeGreaterThan(5000);
+    expect(q.particles).toBeLessThanOrEqual(6000);
+    expect(q.particles).toBe(6000);
   });
 
   it('desktop with unknown cores and no saveData is high', () => {
@@ -16,7 +16,7 @@ describe('chooseQuality', () => {
   it('tablet width is medium', () => {
     const q = chooseQuality({ width: 800, dpr: 2, cores: 8 });
     expect(q.tier).toBe('medium');
-    expect(q.particles).toBeLessThan(6000);
+    expect(q.particles).toBe(3000);
   });
 
   it('desktop with 4-7 cores is medium', () => {
@@ -32,7 +32,7 @@ describe('chooseQuality', () => {
       chooseQuality({ width: 1600, dpr: 2, cores: 12, memoryGB: 2 }),
     ]) {
       expect(q.tier).toBe('low');
-      expect(q.particles).toBeLessThanOrEqual(2200);
+      expect(q.particles).toBe(1200);
       expect(q.orbit).toBeLessThan(hi.orbit);
       expect(q.dprCap).toBeGreaterThanOrEqual(1);
       expect(q.dprCap).toBeLessThanOrEqual(1.5);
@@ -108,5 +108,13 @@ describe('createFpsGovernor', () => {
     const g = make();
     let t = 0;
     for (let i = 0; i < 30; i++) { t += i === 5 ? 200 : 16; expect(g.push(i === 5 ? 200 : 16, t)).toBe('none'); }
+  });
+});
+
+describe('tier exposure', () => {
+  it('lower tiers brighten, high stays neutral', () => {
+    expect(qualityForTier('high').exposure).toBe(1);
+    expect(qualityForTier('medium').exposure).toBeGreaterThan(1);
+    expect(qualityForTier('low').exposure).toBeGreaterThan(qualityForTier('medium').exposure);
   });
 });

@@ -9,14 +9,16 @@ export interface FaceParams {
   intensity: number;
   orbitSpeed: number;
   scanSpeed: number;
-  /** 0 cyan .. 1 blue */
+  /** 0 neutral light .. 1 wine accent */
   hue: number;
 }
 
 const SECTION_STATE: Record<string, FaceState> = {
   hero: 'SYSTEM ONLINE',
+  problema: 'EXPLORING SOLUTIONS',
   produto: 'EXPLORING SOLUTIONS',
   recursos: 'EXPLORING SOLUTIONS',
+  demonstracao: 'EXPLORING SOLUTIONS',
   'como-funciona': 'EXPLORING SOLUTIONS',
   planos: 'ACCESSING PRODUCTS',
   seguranca: 'READY TO BUILD',

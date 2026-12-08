@@ -1,93 +1,84 @@
 import { describe, expect, it } from 'vitest';
-import { generateFacePoints } from './facePoints';
+import { MAX_PITCH, MAX_YAW } from './holoMath';
+import { MAX_PUPIL, NECK_FADE, clampGaze, eyeAnchors, revealAt, sampleCount } from './facePoints';
 
-const at = (a: Float32Array, i: number): number => a[i] ?? 0;
+describe('sampleCount', () => {
+  it('maps each tier to its particle budget', () => {
+    expect(sampleCount('high')).toBe(6000);
+    expect(sampleCount('medium')).toBe(3000);
+    expect(sampleCount('low')).toBe(1200);
+  });
+});
 
-describe('generateFacePoints', () => {
-  const N = 6000;
-  const f = generateFacePoints(N, 11);
-
-  it('returns exactly count points with matching buffers', () => {
-    expect(f.positions.length).toBe(N * 3);
-    expect(f.attrs.length).toBe(N * 2);
-    expect(generateFacePoints(1234, 3).positions.length).toBe(1234 * 3);
+describe('eyeAnchors', () => {
+  it('places two level, symmetric eyes in front of the face', () => {
+    const { left, right, radius } = eyeAnchors();
+    expect(radius).toBeGreaterThan(0);
+    expect(left[0]).toBeLessThan(0);
+    expect(right[0]).toBeCloseTo(-left[0], 9);
+    expect(left[1]).toBe(right[1]);
+    expect(left[2]).toBe(right[2]);
+    expect(left[2]).toBeGreaterThan(0);
   });
 
-  it('is deterministic per seed and differs across seeds', () => {
-    const a = generateFacePoints(500, 5);
-    const b = generateFacePoints(500, 5);
-    const c = generateFacePoints(500, 6);
-    expect(Array.from(a.positions)).toEqual(Array.from(b.positions));
-    expect(Array.from(a.attrs)).toEqual(Array.from(b.attrs));
-    expect(Array.from(a.positions)).not.toEqual(Array.from(c.positions));
+  it('keeps human eye proportion: ~1/5 of the face width apart, iris ~0.49 of the eyeball diameter', () => {
+    const { left, right, radius, irisAngle } = eyeAnchors();
+    // Eyeball diameter ~24 mm; the interocular centre distance ~ 2.6 eyeball diameters (63 mm).
+    expect((right[0] - left[0]) / (radius * 2)).toBeGreaterThan(2.4);
+    expect((right[0] - left[0]) / (radius * 2)).toBeLessThan(3);
+    expect((Math.sin(irisAngle) * radius * 2) / (radius * 2)).toBeCloseTo(5.85 / 12, 5);
+  });
+});
+
+describe('neck fade', () => {
+  it('fades from transparent (low) to opaque (high) below the chin', () => {
+    expect(NECK_FADE[0]).toBeLessThan(NECK_FADE[1]);
+    expect(NECK_FADE[1]).toBeLessThan(eyeAnchors().left[1]);
+  });
+});
+
+describe('clampGaze', () => {
+  it('is zero at the centre', () => {
+    expect(clampGaze(0, 0)).toEqual({ head: { yaw: 0, pitch: 0 }, pupil: { yaw: 0, pitch: 0 } });
   });
 
-  it('has no NaN and stays within normalized bounds', () => {
-    for (let i = 0; i < N; i++) {
-      const x = at(f.positions, i * 3);
-      const y = at(f.positions, i * 3 + 1);
-      const z = at(f.positions, i * 3 + 2);
-      expect(Number.isFinite(x + y + z)).toBe(true);
-      expect(Math.abs(x)).toBeLessThanOrEqual(1.05);
-      expect(Math.abs(y)).toBeLessThanOrEqual(1.25);
-      expect(Math.abs(z)).toBeLessThanOrEqual(1.25);
+  it('limits the head to 12 degrees and the pupils to 20 degrees', () => {
+    const g = clampGaze(9, -9);
+    expect(g.head.yaw).toBeCloseTo((12 * Math.PI) / 180);
+    expect(g.head.pitch).toBeCloseTo((12 * Math.PI) / 180);
+    expect(g.pupil.yaw).toBeCloseTo((20 * Math.PI) / 180);
+    expect(g.pupil.pitch).toBeCloseTo(MAX_PUPIL);
+    expect(g.head.yaw).toBeCloseTo(MAX_YAW);
+    expect(g.head.pitch).toBeCloseTo(MAX_PITCH);
+  });
+
+  it('looks down when the pointer is below centre and tolerates NaN', () => {
+    expect(clampGaze(0, 1).pupil.pitch).toBeLessThan(0);
+    expect(clampGaze(Number.NaN, Number.NaN).head).toEqual({ yaw: 0, pitch: 0 });
+  });
+});
+
+describe('revealAt', () => {
+  it('starts hidden and ends fully shown', () => {
+    for (const h of [0, 0.5, 1]) {
+      expect(revealAt(0, h)).toBe(0);
+      expect(revealAt(1, h)).toBeCloseTo(1, 9);
     }
-    for (const v of f.attrs) expect(Number.isFinite(v)).toBe(true);
   });
 
-  it('is roughly symmetric in x', () => {
-    let pos = 0, posN = 0, neg = 0, negN = 0;
-    for (let i = 0; i < N; i++) {
-      const x = at(f.positions, i * 3);
-      if (x > 0) { pos += x; posN++; } else if (x < 0) { neg += -x; negN++; }
+  it('sweeps from the top of the head downwards', () => {
+    expect(revealAt(0.4, 0.95)).toBeGreaterThan(revealAt(0.4, 0.5));
+    expect(revealAt(0.4, 0.1)).toBe(0);
+  });
+
+  it('is monotonic in progress and clamps its inputs', () => {
+    let prev = 0;
+    for (let p = 0; p <= 1; p += 0.05) {
+      const v = revealAt(p, 0.6);
+      expect(v).toBeGreaterThanOrEqual(prev);
+      prev = v;
     }
-    expect(Math.abs(pos / posN - neg / negN)).toBeLessThan(0.05);
-    expect(Math.abs(posN - negN) / N).toBeLessThan(0.06);
-  });
-
-  it('is denser at the front than the back', () => {
-    let front = 0;
-    for (let i = 0; i < N; i++) if (at(f.positions, i * 3 + 2) > 0) front++;
-    expect(front / N).toBeGreaterThan(0.6);
-  });
-
-  it('places eyes at y>0, left x<0 and right x>0, with a marked cluster', () => {
-    expect(f.eyes.left[1]).toBeGreaterThan(0);
-    expect(f.eyes.right[1]).toBeGreaterThan(0);
-    expect(f.eyes.left[0]).toBeLessThan(0);
-    expect(f.eyes.right[0]).toBeGreaterThan(0);
-    let l = 0, r = 0;
-    for (let i = 0; i < N; i++) {
-      if (at(f.attrs, i * 2) === 1) l++;
-      if (at(f.attrs, i * 2) === 2) r++;
-    }
-    expect(l / N).toBeGreaterThan(0.025);
-    expect(r / N).toBeGreaterThan(0.025);
-    expect(l / N).toBeLessThan(0.08);
-    expect(r / N).toBeLessThan(0.08);
-  });
-
-  it('uses valid regions and jitter in [0,1)', () => {
-    const seen = new Set<number>();
-    for (let i = 0; i < N; i++) {
-      const region = at(f.attrs, i * 2);
-      seen.add(region);
-      expect([0, 1, 2, 3, 4]).toContain(region);
-      const j = at(f.attrs, i * 2 + 1);
-      expect(j).toBeGreaterThanOrEqual(0);
-      expect(j).toBeLessThan(1);
-    }
-    expect(seen.has(0)).toBe(true);
-    expect(seen.has(4)).toBe(true);
-  });
-
-  it('puts points on a surface (not filling the volume)', () => {
-    // Normalized ellipsoid radius must hug 1 (thin shell), not fill the volume.
-    let inner = 0;
-    for (let i = 0; i < N; i++) {
-      const x = at(f.positions, i * 3), y = at(f.positions, i * 3 + 1), z = at(f.positions, i * 3 + 2);
-      if (Math.hypot(x / 0.75, y / 1.1, z / 0.85) < 0.5) inner++;
-    }
-    expect(inner / N).toBeLessThan(0.03);
+    expect(revealAt(5, 2)).toBe(1);
+    expect(revealAt(-1, -1)).toBe(0);
   });
 });

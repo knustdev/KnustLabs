@@ -1,7 +1,7 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 
 /** Revela os filhos ao entrar na tela (uma vez). O efeito oculto é só CSS, com html.js e sem reduced-motion. */
-export function Reveal({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function Reveal({ children, className = '', style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 
@@ -25,7 +25,7 @@ export function Reveal({ children, className = '' }: { children: ReactNode; clas
   }, []);
 
   return (
-    <div ref={ref} className={`reveal ${visible ? 'is-visible' : ''} ${className}`.trim()}>
+    <div ref={ref} style={style} className={`reveal ${visible ? 'is-visible' : ''} ${className}`.trim()}>
       {children}
     </div>
   );

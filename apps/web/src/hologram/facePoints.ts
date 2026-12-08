@@ -1,113 +1,62 @@
-import { mulberry32 } from './rng';
+import { MAX_PITCH, MAX_YAW } from './holoMath';
+import type { Tier } from './quality';
 
-export interface FacePoints {
-  /** x,y,z per point, roughly in [-1,1] (height y ~ +-1.1). */
-  positions: Float32Array;
-  /** Per point: region (0 skin, 1 left eye, 2 right eye, 3 mouth, 4 contour), random phase in [0,1). */
-  attrs: Float32Array;
-  eyes: { left: [number, number, number]; right: [number, number, number] };
+/** Surface particles sampled from the head mesh, per quality tier. */
+const SAMPLE_COUNT: Record<Tier, number> = { high: 6000, medium: 3000, low: 1200 };
+
+export function sampleCount(tier: Tier): number {
+  return SAMPLE_COUNT[tier];
 }
 
-const WX = 0.75;
-const WY = 1.1;
-const WZ = 0.85;
-const EYE_X = 0.28;
-const EYE_Y = 0.2;
-const EYE_FRACTION = 0.03;
-const EYE_RADIUS = 0.075;
-const BACK_KEEP = 0.35;
+/**
+ * head.glb is the CC0 "Human Base Meshes" male realistic head (Blender Studio, Dan Ulrich), cut at the neck and baked
+ * to scene units by the export script in docs/ASSETS.md: the face looks toward +z, the top of the head is +y, the
+ * eye midpoint sits at (0, 0.016, 0.41). The mesh is used as exported: no runtime scaling, slimming or sculpting.
+ */
+/** The neck fades out between these heights so the shoulders do not spill past the hero card (chin is at ~ -0.56). */
+export const NECK_FADE: readonly [number, number] = [-1.05, -0.66];
 
-interface Bump { x: number; y: number; amp: number; sx: number; sy: number }
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-// Front relief: positive pushes the surface forward (+z), negative digs it in.
-const BUMPS: readonly Bump[] = [
-  { x: 0, y: 0.38, amp: 0.06, sx: 0.55, sy: 0.07 }, // brow ridge
-  { x: 0, y: 0.7, amp: 0.04, sx: 0.4, sy: 0.18 }, // forehead
-  { x: 0, y: 0.1, amp: 0.1, sx: 0.07, sy: 0.3 }, // nose bridge
-  { x: 0, y: -0.15, amp: 0.17, sx: 0.12, sy: 0.1 }, // nose tip
-  { x: -EYE_X, y: EYE_Y, amp: -0.08, sx: 0.14, sy: 0.09 }, // left orbit
-  { x: EYE_X, y: EYE_Y, amp: -0.08, sx: 0.14, sy: 0.09 }, // right orbit
-  { x: -0.5, y: -0.05, amp: 0.07, sx: 0.16, sy: 0.14 }, // left cheekbone
-  { x: 0.5, y: -0.05, amp: 0.07, sx: 0.16, sy: 0.14 }, // right cheekbone
-  { x: 0, y: -0.5, amp: 0.06, sx: 0.22, sy: 0.05 }, // lips
-  { x: 0, y: -0.95, amp: 0.05, sx: 0.15, sy: 0.08 }, // chin
-];
+/**
+ * Eyeballs of the model (its sclera spheres, baked with the face), in scene units. The model has open lids, so the
+ * procedural eyeball sits exactly where the skull socket is and shows through the lid opening.
+ * Iris diameter ~11.7 mm on a ~24 mm eyeball: angular radius asin(5.85 / 12).
+ */
+const EYE_MODEL = { x: 0.1548, y: 0.016, z: 0.41, radius: 0.055 } as const;
+const IRIS_ANGLE = Math.asin(5.85 / 12);
 
-function relief(x: number, y: number): number {
-  let z = 0;
-  for (const b of BUMPS) {
-    const dx = (x - b.x) / b.sx;
-    const dy = (y - b.y) / b.sy;
-    z += b.amp * Math.exp(-(dx * dx + dy * dy));
-  }
-  return z;
-}
+type Vec3 = [number, number, number];
 
-/** Jaw/chin narrowing: 1 above the cheeks, shrinking toward the chin. */
-function jawScale(y: number): number {
-  const t = Math.min(1, Math.max(0, (-y - 0.2) / 0.9));
-  return 1 - 0.38 * t * t * (3 - 2 * t);
-}
-
-function frontZ(x: number, y: number): number {
-  const wx = WX * jawScale(y);
-  const r = 1 - (x / wx) ** 2 - (y / WY) ** 2;
-  return WZ * Math.sqrt(Math.max(0, r)) + relief(x, y);
-}
-
-function regionOf(x: number, y: number, z: number, dz: number): number {
-  if (z > 0.2) {
-    const ey = (y - EYE_Y) / 0.09;
-    if (((x + EYE_X) / 0.14) ** 2 + ey * ey < 1) return 1;
-    if (((x - EYE_X) / 0.14) ** 2 + ey * ey < 1) return 2;
-    if (Math.abs(x) < 0.26 && Math.abs(y + 0.5) < 0.07) return 3;
-  }
-  if (Math.abs(dz) < 0.18) return 4;
-  return 0;
-}
-
-export function generateFacePoints(count: number, seed: number): FacePoints {
-  const rand = mulberry32(seed);
-  const n = Math.max(0, Math.floor(count));
-  const positions = new Float32Array(n * 3);
-  const attrs = new Float32Array(n * 2);
-  const eyeN = Math.min(Math.floor(n * EYE_FRACTION), Math.floor(n / 2));
-  let i = 0;
-
-  const put = (x: number, y: number, z: number, region: number) => {
-    positions[i * 3] = x;
-    positions[i * 3 + 1] = y;
-    positions[i * 3 + 2] = z;
-    attrs[i * 2] = region;
-    attrs[i * 2 + 1] = rand();
-    i++;
+/** Eyeball centres and radius in scene units; left/right are the viewer's left/right. `irisAngle` is the iris angular radius on the ball. */
+export function eyeAnchors(): { left: Vec3; right: Vec3; radius: number; irisAngle: number } {
+  return {
+    left: [-EYE_MODEL.x, EYE_MODEL.y, EYE_MODEL.z],
+    right: [EYE_MODEL.x, EYE_MODEL.y, EYE_MODEL.z],
+    radius: EYE_MODEL.radius,
+    irisAngle: IRIS_ANGLE,
   };
+}
 
-  for (const [side, region] of [[-1, 1], [1, 2]] as const) {
-    for (let k = 0; k < eyeN; k++) {
-      const a = rand() * Math.PI * 2;
-      const r = EYE_RADIUS * Math.sqrt(rand());
-      const x = side * EYE_X + Math.cos(a) * r * 1.3;
-      const y = EYE_Y + Math.sin(a) * r;
-      put(x, y, frontZ(x, y) + 0.02, region);
-    }
-  }
+export const MAX_PUPIL = (20 * Math.PI) / 180;
 
-  while (i < n) {
-    const dz = rand() * 2 - 1;
-    const keep = dz >= 0 || rand() < BACK_KEEP;
-    const phi = rand() * Math.PI * 2;
-    if (!keep) continue;
-    const s = Math.sqrt(1 - dz * dz);
-    const dx = s * Math.cos(phi);
-    const dy = s * Math.sin(phi);
-    const y = dy * WY;
-    const x = dx * WX * jawScale(y);
-    let z = dz * WZ;
-    if (dz > 0) z = frontZ(x, y);
-    put(x, y, z, regionOf(x, y, z, dz));
-  }
+/** Pointer in [-1,1]: head turn up to 12 deg, pupil turn up to 20 deg (radians, pitch positive looks up). */
+export function clampGaze(nx: number, ny: number): { head: { yaw: number; pitch: number }; pupil: { yaw: number; pitch: number } } {
+  const x = clamp(Number.isFinite(nx) ? nx : 0, -1, 1);
+  const y = clamp(Number.isFinite(ny) ? ny : 0, -1, 1);
+  return {
+    head: { yaw: x * MAX_YAW, pitch: -y * MAX_PITCH || 0 },
+    pupil: { yaw: x * MAX_PUPIL, pitch: -y * MAX_PUPIL || 0 },
+  };
+}
 
-  const eyeZ = (x: number, y: number): [number, number, number] => [x, y, frontZ(x, y) + 0.02];
-  return { positions, attrs, eyes: { left: eyeZ(-EYE_X, EYE_Y), right: eyeZ(EYE_X, EYE_Y) } };
+const REVEAL_EDGE = 0.18;
+
+/**
+ * Scan reveal, top to bottom. `progress` 0..1, `height01` 0 (bottom) .. 1 (top) of the point.
+ * 0 hidden, 1 shown; the same formula runs in the shaders.
+ */
+export function revealAt(progress: number, height01: number): number {
+  const fromTop = 1 - clamp(height01, 0, 1);
+  return clamp((clamp(progress, 0, 1) * (1 + REVEAL_EDGE) - fromTop) / REVEAL_EDGE, 0, 1);
 }

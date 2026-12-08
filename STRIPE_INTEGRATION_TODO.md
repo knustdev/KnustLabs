@@ -44,7 +44,7 @@ Nunca grave valores reais de chaves, price ids ou segredos neste arquivo nem no 
    - Vitalício: R$ 170,00, pagamento único, BRL.
 2. No Dashboard, habilite Pix e cartão em Settings > Payment methods.
 3. Preencha as variáveis no `.env` local, a partir do `.env.example`.
-4. Suba a API: `npm run dev:api`.
+4. Suba a API: `npm run dev:api` (lê `.env` da raiz via `--env-file-if-exists`). Front: `VITE_API_URL=http://localhost:3001` precisa estar em `apps/web/.env.local` (Vite não lê o `.env` da raiz).
 5. Teste a criação da sessão:
 
 ```bash
@@ -108,8 +108,8 @@ Resposta esperada: `{"url": "..."}`.
 - [x] (escrito, não aplicado) Tabelas no Supabase: `stripe_customers` (por e-mail), `subscriptions`, `purchases`, `stripe_events` (processados).
 - [ ] Customer Portal para gestão de assinatura.
 - [ ] `customer_creation` no modo `payment`.
-- [ ] Ligar `PlanCards` do `apps/web` ao endpoint de checkout.
-- [ ] Incluir `vitalicio` em `PLANS`.
+- [x] Ligar `PlanCards` do `apps/web` ao endpoint de checkout (feito; sessão do front pode ter refeito).
+- [x] Incluir `vitalicio` em `PLANS`.
 - [ ] Emissão de NF-e por provedor brasileiro.
 - [ ] Checklist de go-live: https://docs.stripe.com/get-started/checklist/go-live
 

@@ -1,6 +1,6 @@
 export type Theme = 'light' | 'dark';
 
-export const DEFAULT_THEME: Theme = 'dark';
+export const DEFAULT_THEME: Theme = 'light';
 
 const KEY = 'theme';
 

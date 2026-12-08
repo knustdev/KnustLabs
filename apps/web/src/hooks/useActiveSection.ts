@@ -4,7 +4,7 @@ import { getActiveSection, setActiveSection, subscribeActiveSection } from '../l
 import { type SectionEntry, pickActiveSection } from '../lib/scroll';
 import { NAV } from '../content/landing';
 
-const EXTRA_IDS = ['hero', 'cta'];
+const EXTRA_IDS = ['hero', 'problema', 'demonstracao', 'cta'];
 
 /** Observa as seções da landing e grava a mais visível no store. Retorna o id ativo. */
 export function useActiveSection(): string | null {

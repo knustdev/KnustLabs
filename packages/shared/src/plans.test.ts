@@ -1,21 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { PLANS, formatPrice, planCheckoutState, type Plan } from './plans.js';
+import { PLANS, formatPrice, monthlyEquivalentCents, planCheckoutState, savingsCents, type Plan } from './plans.js';
 
 describe('PLANS catalog', () => {
-  it('has one monthly and one yearly plan with unique ids', () => {
-    expect(PLANS.map((p) => p.interval).sort()).toEqual(['month', 'year']);
+  it('has monthly, yearly and lifetime plans with unique ids', () => {
+    expect(PLANS.map((p) => p.id)).toEqual(['mensal', 'anual', 'vitalicio']);
+    expect(PLANS.map((p) => p.interval).sort()).toEqual(['month', 'once', 'year']);
     expect(new Set(PLANS.map((p) => p.id)).size).toBe(PLANS.length);
   });
 
-  it('publishes no invented prices or Stripe ids', () => {
+  it('publishes the agreed prices and no Stripe ids', () => {
+    expect(PLANS.map((p) => p.priceCents)).toEqual([6990, 70000, 17000]);
     for (const p of PLANS) {
-      expect(p.priceCents).toBeNull();
-      expect(p.stripePriceId).toBeNull();
+      expect(p).not.toHaveProperty('stripePriceId');
+      expect(planCheckoutState(p)).toBe('ready');
     }
-  });
-
-  it('is unavailable for checkout while pricing is pending', () => {
-    for (const p of PLANS) expect(planCheckoutState(p)).toBe('unavailable');
   });
 });
 
@@ -26,15 +24,13 @@ describe('planCheckoutState', () => {
     name: 'X',
     priceCents: 1000,
     currency: 'BRL',
-    stripePriceId: 'price_test',
     benefits: [],
     terms: [],
   };
 
-  it('is ready only with both price and Stripe price id', () => {
+  it('is ready only with a price', () => {
     expect(planCheckoutState(base)).toBe('ready');
     expect(planCheckoutState({ ...base, priceCents: null })).toBe('unavailable');
-    expect(planCheckoutState({ ...base, stripePriceId: null })).toBe('unavailable');
   });
 
   it('rejects non-positive prices', () => {
@@ -49,5 +45,21 @@ describe('formatPrice', () => {
 
   it('formats cents in pt-BR', () => {
     expect(formatPrice(4990, 'BRL')).toMatch(/49,90/);
+  });
+});
+
+describe('annual promotion', () => {
+  const annual = PLANS.find((p) => p.id === 'anual')!;
+  const monthly = PLANS.find((p) => p.id === 'mensal')!;
+
+  it('compares the yearly price with twelve monthly payments', () => {
+    expect(annual.compareAtCents).toBe(monthly.priceCents! * 12);
+    expect(savingsCents(annual)).toBe(83880 - 70000);
+    expect(monthlyEquivalentCents(annual)).toBe(5833);
+  });
+
+  it('has no promotion on the other plans', () => {
+    expect(savingsCents(monthly)).toBe(0);
+    expect(monthlyEquivalentCents(monthly)).toBeNull();
   });
 });

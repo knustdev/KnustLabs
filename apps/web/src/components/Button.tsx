@@ -13,11 +13,11 @@ interface ButtonClassOptions {
 const BASE =
   'inline-flex items-center justify-center gap-2 rounded-full font-medium transition-[background-color,border-color,color,opacity,transform,box-shadow] duration-[var(--k-duration)] disabled:cursor-not-allowed disabled:opacity-45 active:scale-[0.98]';
 
-// Hover text uses accent-hover: accent (#c46a8c) on dark surface is 4.37:1, below 4.5.
+// Fills use accent (wine) with off-white text. Hover text uses accent-text: wine light on black is 2.6:1, so on dark it is off-white.
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: 'bg-accent text-accent-fg hover:bg-accent-hover',
-  secondary: 'border border-line bg-surface text-fg hover:border-accent hover:text-accent-hover',
-  ghost: 'text-fg hover:text-accent-hover',
+  secondary: 'border border-line bg-surface text-fg hover:border-accent hover:text-accent-text',
+  ghost: 'text-fg hover:text-accent-text',
 };
 
 const SIZES: Record<ButtonSize, string> = {

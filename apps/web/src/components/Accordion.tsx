@@ -4,11 +4,11 @@ import type { FaqItem } from '../content/landing';
 export function Accordion({ items }: { items: readonly FaqItem[] }) {
   const [openId, setOpenId] = useState<string | null>(null);
   return (
-    <div className="k-glass k-hud divide-y divide-hairline rounded-[var(--k-radius-lg)]">
-      {items.map((item) => {
+    <div className="kn-faq">
+      {items.map((item, index) => {
         const open = openId === item.id;
         return (
-          <div key={item.id}>
+          <div key={item.id} data-open={open}>
             <h3>
               <button
                 type="button"
@@ -16,32 +16,24 @@ export function Accordion({ items }: { items: readonly FaqItem[] }) {
                 aria-expanded={open}
                 aria-controls={`faq-panel-${item.id}`}
                 onClick={() => setOpenId(open ? null : item.id)}
-                className="flex w-full items-center justify-between gap-6 px-6 py-5 text-left text-base font-medium text-fg transition-colors duration-[var(--k-duration)] hover:text-hud"
+                className="kn-faq-trigger"
               >
-                {item.question}
-                <svg
-                  viewBox="0 0 24 24"
-                  width="18"
-                  height="18"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  aria-hidden="true"
-                  className={`shrink-0 transition-transform duration-[var(--k-duration-slow)] ${open ? 'rotate-45 text-hud' : ''}`}
-                >
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
+                <span className="kn-faq-num" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                <span className="kn-faq-q">{item.question}</span>
+                <span className="kn-faq-icon" aria-hidden="true"><i /><i /></span>
               </button>
             </h3>
             <div
               id={`faq-panel-${item.id}`}
               role="region"
               aria-labelledby={`faq-btn-${item.id}`}
+              aria-hidden={!open || undefined}
+              inert={!open}
               data-open={open}
               className="k-acc"
             >
               <div>
-                <p className="px-6 pb-6 text-muted">{item.answer}</p>
+                <p className="kn-faq-answer">{item.answer}</p>
               </div>
             </div>
           </div>

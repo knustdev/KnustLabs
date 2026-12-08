@@ -13,7 +13,7 @@ export function Legal({ kind }: { kind: keyof typeof DOCS }) {
       <p className="mt-6 text-muted">
         {doc} do Knust AI Setup ainda estão em preparação e serão publicados antes da abertura das vendas.
       </p>
-      <Link to="/" className="mt-10 inline-block text-sm text-accent underline underline-offset-4">
+      <Link to="/" className="mt-10 inline-block text-sm text-accent-text underline underline-offset-4">
         Voltar ao início
       </Link>
     </article>

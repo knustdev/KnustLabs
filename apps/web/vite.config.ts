@@ -13,6 +13,8 @@ const previewHeaders = Object.fromEntries(
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Dev: the checkout API runs on :3001 (npm run dev:api); same-origin fetch avoids CORS and needs no .env edit.
+  server: { proxy: { '/checkout/sessions': 'http://localhost:3001' } },
   preview: { headers: previewHeaders },
   build: {
     // ponytail: the 3D chunk (three) is lazy-loaded, so it does not block first paint; raise the limit to silence the warning. Revisit if the main chunk grows.

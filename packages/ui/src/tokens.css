@@ -1,26 +1,32 @@
-/* Knust design tokens. Brand: wine #702C43, black #171719, off-white #F5F2EF, silver #B7AEB0, white #FFFFFF */
+/* Knust design tokens. Official palette: black #090909, secondary #121212, off-white #F5F3F0, silver #D0CDCA, wine #721C2D, deep wine #4B101D, light wine #913246, border #302B2C. Wine is for fills, borders, glow; text on dark uses off-white/silver (light wine on black is 2.6:1). */
 :root {
-  --k-wine: #702c43;
-  --k-black: #171719;
-  --k-offwhite: #f5f2ef;
-  --k-silver: #b7aeb0;
+  --k-wine: #721c2d;
+  --k-wine-deep: #4b101d;
+  --k-wine-light: #913246;
+  --k-black: #090909;
+  --k-black-2: #121212;
+  --k-offwhite: #f5f3f0;
+  --k-silver: #d0cdca;
+  --k-line: #302b2c;
   --k-white: #ffffff;
 
   --k-bg: var(--k-offwhite);
   --k-surface: var(--k-white);
-  --k-surface-2: #faf8f6;
+  --k-surface-2: #faf9f7;
   --k-text: var(--k-black);
-  --k-text-muted: #5d5659;
-  --k-border: #e0dad7;
+  --k-text-muted: #5a5654;
+  --k-border: #dedad6;
   --k-accent: var(--k-wine);
-  --k-accent-hover: #5c2437;
-  --k-accent-contrast: var(--k-white);
+  --k-accent-hover: var(--k-wine-deep);
+  --k-accent-text: var(--k-wine);
+  --k-accent-contrast: var(--k-offwhite);
   --k-focus: var(--k-wine);
-  --k-void: #07070a;
-  --k-holo-cyan: #4de3ff;
-  --k-holo-blue: #2f6bff;
-  --k-glow: rgb(77 227 255 / 0.35);
-  --k-overlay: rgb(23 23 25 / 0.5);
+  --k-void: var(--k-black);
+  --k-holo-cyan: var(--k-wine-light);
+  --k-holo-blue: var(--k-wine);
+  --k-hud-text: var(--k-wine);
+  --k-glow: rgb(114 28 45 / 0.35);
+  --k-overlay: rgb(9 9 9 / 0.5);
   --k-success: #2f6b4f;
   --k-warning: #8a5a14;
   --k-danger: #a12a2a;
@@ -42,9 +48,9 @@
   --k-radius-lg: 16px;
   --k-radius-xl: 24px;
 
-  --k-shadow-sm: 0 1px 2px rgb(23 23 25 / 0.06);
-  --k-shadow-md: 0 4px 16px rgb(23 23 25 / 0.08);
-  --k-shadow-lg: 0 16px 48px rgb(23 23 25 / 0.16);
+  --k-shadow-sm: 0 1px 2px rgb(9 9 9 / 0.06);
+  --k-shadow-md: 0 4px 16px rgb(9 9 9 / 0.08);
+  --k-shadow-lg: 0 16px 48px rgb(9 9 9 / 0.16);
 
   --k-ease: cubic-bezier(0.2, 0, 0, 1);
   --k-duration: 160ms;
@@ -61,16 +67,19 @@
 
 [data-theme='dark'] {
   --k-bg: var(--k-black);
-  --k-surface: #222225;
-  --k-surface-2: #2a2a2e;
+  --k-surface: var(--k-black-2);
+  --k-surface-2: #181818;
   --k-text: var(--k-offwhite);
   --k-text-muted: var(--k-silver);
-  --k-border: #34343a;
-  --k-accent: #c46a8c; /* lightened wine: 4.93:1 vs #171719 (AA text), 4.37:1 on #222225 surface */
-  --k-accent-hover: #d28aa8;
-  --k-accent-contrast: var(--k-black);
-  --k-focus: #d28aa8;
-  --k-overlay: rgb(10 10 12 / 0.72);
+  --k-border: var(--k-line);
+  --k-accent: var(--k-wine); /* fill: #F5F3F0 text on it is 9.9:1 */
+  --k-accent-hover: var(--k-wine-light); /* fill hover: #F5F3F0 text 6.9:1 */
+  --k-accent-text: var(--k-offwhite); /* wine as text on black fails AA, so text accents are off-white */
+  --k-accent-contrast: var(--k-offwhite);
+  --k-focus: var(--k-offwhite);
+  --k-hud-text: var(--k-silver);
+  --k-glow: rgb(145 50 70 / 0.35);
+  --k-overlay: rgb(9 9 9 / 0.76);
   --k-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
   --k-shadow-md: 0 4px 16px rgb(0 0 0 / 0.5);
   --k-shadow-lg: 0 16px 48px rgb(0 0 0 / 0.6);
