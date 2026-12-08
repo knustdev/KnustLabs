@@ -39,3 +39,7 @@ Vendedor: pessoa física (sem CNPJ). Sem NF-e por enquanto; a decisão fiscal e 
 3. Atualizar no Vercel (`vercel env update`): `STRIPE_SECRET_KEY`, `STRIPE_PRICE_*`, `STRIPE_WEBHOOK_SECRET`; reimplantar a API; avisar a e2 para tirar "modo de teste" e reimplantar o front.
 4. Compra real de valor baixo (o próprio dono, reembolsar depois), conferir `purchases`/`subscriptions` e `/conta`.
 5. Rollback: voltar as variáveis `STRIPE_*` para as de teste e reimplantar.
+
+## E. Stripe Sales Alerts
+
+E-mail a cada venda aprovada (compra e renovação). Documentação completa, checklist de publicação e testes em [`docs/SALES_ALERTS.md`](SALES_ALERTS.md). Antes da virada: migração `20261208140000_sales_alerts.sql`, variáveis do Resend e `invoice.paid` no endpoint live.
