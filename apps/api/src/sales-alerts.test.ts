@@ -58,7 +58,7 @@ function setup() {
 describe('formatAlert', () => {
   it('builds pt-BR subject and body without buyer data', () => {
     const { subject, text } = formatAlert(row());
-    expect(subject).toBe('💰 Nova venda aprovada — R$ 49,90');
+    expect(subject).toBe('💰 NOVA VENDA APROVADA | R$ 49,90');
     expect(text).toContain('NOVA VENDA APROVADA');
     expect(text).toContain('Valor: R$ 49,90');
     expect(text).toContain('Produto: Setup');

@@ -20,7 +20,7 @@ export function formatAlert(row: SalesAlertRow): { subject: string; text: string
     : row.invoiceId
       ? `${base}invoices/${row.invoiceId}`
       : `${base}search?query=${encodeURIComponent(id)}`;
-  const subject = `${row.livemode ? '' : '[TESTE] '}💰 Nova venda aprovada — ${amount}`;
+  const subject = `${row.livemode ? '' : '[TESTE] '}💰 NOVA VENDA APROVADA | ${amount}`;
   const text = [
     'NOVA VENDA APROVADA',
     `Valor: ${amount}`,
