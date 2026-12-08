@@ -46,6 +46,40 @@ body { background: var(--k-bg); color: var(--k-text); font-family: var(--k-font-
 }
 .skip-link:focus { top: 1rem; }
 
+/* Button: pointer-follow light, depth, focus ring. */
+.k-btn { position: relative; overflow: hidden; isolation: isolate; }
+.k-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(120px circle at var(--mx, 50%) var(--my, 50%), rgb(77 227 255 / 0.18), transparent 70%);
+  transition: opacity var(--k-duration) var(--k-ease);
+}
+.k-btn:hover:not(:disabled)::before { opacity: 1; }
+.k-btn:hover:not(:disabled) { box-shadow: var(--k-shadow-md); }
+.k-btn:focus-visible { outline: 2px solid var(--k-focus); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .k-spinner { animation: k-spin 800ms linear infinite; }
+}
+@keyframes k-spin { to { transform: rotate(360deg); } }
+
+/* Modal: native dialog, fade+scale in/out. */
+.modal { z-index: var(--k-z-modal); }
+.modal::backdrop { background: var(--k-overlay); backdrop-filter: blur(8px); }
+@media (prefers-reduced-motion: no-preference) {
+  .modal[open] { animation: modal-in var(--k-duration-slow) var(--k-ease) both; }
+  .modal[open]::backdrop { animation: modal-fade-in var(--k-duration-slow) var(--k-ease) both; }
+  .modal.closing { animation: modal-out var(--k-duration-slow) var(--k-ease) both; }
+  .modal.closing::backdrop { animation: modal-fade-out var(--k-duration-slow) var(--k-ease) both; }
+}
+@keyframes modal-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes modal-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.96); } }
+@keyframes modal-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-fade-out { from { opacity: 1; } to { opacity: 0; } }
+
 /* Entrance: opt-in per element, disabled under reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
   .rise { animation: rise 640ms var(--k-ease) both; }
