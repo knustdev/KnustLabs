@@ -9,6 +9,26 @@
       "destination": "https://knust-api.vercel.app/me/entitlement"
     },
     {
+      "source": "/account/claim",
+      "destination": "https://knust-api.vercel.app/account/claim"
+    },
+    {
+      "source": "/me/download",
+      "destination": "https://knust-api.vercel.app/me/download"
+    },
+    {
+      "source": "/me/downloads",
+      "destination": "https://knust-api.vercel.app/me/downloads"
+    },
+    {
+      "source": "/me/payments",
+      "destination": "https://knust-api.vercel.app/me/payments"
+    },
+    {
+      "source": "/me/license",
+      "destination": "https://knust-api.vercel.app/me/license"
+    },
+    {
       "source": "/billing/portal",
       "destination": "https://knust-api.vercel.app/billing/portal"
     },

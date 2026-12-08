@@ -70,6 +70,11 @@ export function Header() {
           ))}
         </nav>
         <div className="kn-header-tools">
+          <span className="hidden lg:block">
+            <Link to="/entrar" className="k-nav-link kn-header-link">
+              Entrar
+            </Link>
+          </span>
           <Link to={{ pathname: '/', hash: 'planos' }} className={buttonClasses({ variant: 'secondary', className: 'kn-header-cta max-sm:hidden whitespace-nowrap' })}>
             Ver planos
           </Link>
@@ -115,6 +120,11 @@ export function Header() {
                 </Link>
               </li>
             ))}
+            <li>
+              <Link to="/entrar" onClick={() => setMenu('closing')} className="kn-header-menu-link">
+                Entrar / Minha conta
+              </Link>
+            </li>
             <li className="pt-3">
               <Link
                 to={{ pathname: '/', hash: 'planos' }}

@@ -3,15 +3,37 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider, createBrowserRouter } from 'react-router-dom';
 import './styles.css';
 import { Layout } from './components/Layout';
-import { Account } from './pages/Account';
 import { Checkout } from './pages/Checkout';
 import { CheckoutCancel, CheckoutSuccess } from './pages/CheckoutResult';
 import { Landing } from './pages/Landing';
 import { Legal } from './pages/Legal';
 import { Login } from './pages/Login';
 import { NotFound } from './pages/NotFound';
+import { PortalShell } from './portal/PortalShell';
+import { Billing } from './portal/pages/Billing';
+import { Downloads } from './portal/pages/Downloads';
+import { License } from './portal/pages/License';
+import { Overview } from './portal/pages/Overview';
+import { Product } from './portal/pages/Product';
+import { Settings } from './portal/pages/Settings';
+import { Support } from './portal/pages/Support';
+import { Tutorials } from './portal/pages/Tutorials';
 
 const router = createBrowserRouter([
+  {
+    path: '/conta',
+    element: <PortalShell />,
+    children: [
+      { index: true, element: <Overview /> },
+      { path: 'produto', element: <Product /> },
+      { path: 'downloads', element: <Downloads /> },
+      { path: 'tutoriais', element: <Tutorials /> },
+      { path: 'licenca', element: <License /> },
+      { path: 'assinatura', element: <Billing /> },
+      { path: 'suporte', element: <Support /> },
+      { path: 'configuracoes', element: <Settings /> },
+    ],
+  },
   {
     element: <Layout />,
     children: [
@@ -20,9 +42,10 @@ const router = createBrowserRouter([
       { path: '/checkout/sucesso', element: <CheckoutSuccess /> },
       { path: '/checkout/cancelado', element: <CheckoutCancel /> },
       { path: '/entrar', element: <Login /> },
-      { path: '/conta', element: <Account /> },
       { path: '/termos', element: <Legal kind="termos" /> },
       { path: '/privacidade', element: <Legal kind="privacidade" /> },
+      { path: '/cancelamento', element: <Legal kind="cancelamento" /> },
+      { path: '/reembolso', element: <Legal kind="reembolso" /> },
       { path: '*', element: <NotFound /> },
     ],
   },

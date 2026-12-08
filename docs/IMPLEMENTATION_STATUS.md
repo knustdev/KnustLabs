@@ -10,6 +10,39 @@ Landing v3 (2026-12-08): layout de todas as seções refeito (problema, produto 
 
 O teste de regressão do cabeçalho usa Edge/Chromium e é opt-in: no PowerShell, `$env:KNUST_BROWSER_TEST='1'; npm.cmd test -- apps/web/src/components/Header.browser.test.ts`. `EDGE_PATH` pode apontar para outro executável Chromium. O teste cria build, preview e perfil temporários próprios. As capturas desta investigação estão em `.qa-browser-fEebtz/` na cópia local; foram feitas no servidor de desenvolvimento já existente, com Edge headless e SwiftShader, e não validam dispositivo físico. As imagens do cabeçalho usam movimento reduzido e exibem o poster SVG; as de Planos e FAQ incluem movimento normal e reduzido.
 
+## Fase 03 — Área do cliente (portal `/conta`)
+
+Estado: **front implementado e não commitado; sem deploy**. Documentação: `docs/CUSTOMER_PORTAL_DESIGN.md`, `docs/CUSTOMER_PORTAL_ROUTES.md`, `docs/CUSTOMER_PORTAL_COMPONENTS.md`, `docs/CUSTOMER_PORTAL_BACKEND_CONTRACTS.md`.
+
+Nota de numeração: a tabela de fases abaixo lista "03 Backend e banco" e "04 Área do cliente". Esta seção segue o nome pedido pelo dono. Confirmar a numeração antes de atualizar a tabela.
+
+Checkpoints:
+
+| Checkpoint | Estado | Observação |
+|---|---|---|
+| CP1 | feito | informado pelo dono; escopo não registrado em `docs/` |
+| CP2 | feito | idem |
+| CP3 | feito | idem |
+| CP4 | feito | idem |
+| CP5 | feito | idem |
+| CP6 | feito | idem |
+
+Entregue no código (`apps/web/src/portal/**`, `apps/web/src/lib/account.ts`, `apps/web/src/lib/auth.ts`, `apps/api/src/account.ts`, `apps/api/src/claim.ts`):
+- shell `/conta` com sidebar, gaveta mobile (corte em 899 px), skip link e foco em troca de rota;
+- guarda de sessão e leitura única de `/me/entitlement`;
+- páginas com dados reais: Visão geral, Meu produto (parcial), Downloads (download ZIP e lista de cópias), Minha licença (detalhes), Assinatura e cobrança (histórico e portal da Stripe);
+- API: `/me/entitlement`, `/me/download`, `/me/downloads`, `/me/payments`, `/me/license`, `/billing/portal`, `/account/claim`.
+
+Pendências:
+- **Validação em navegador não feita.** Nenhuma verificação visual ou de interação do portal em navegador real. Os testes são unitários (Vitest, `*.test.tsx` ao lado de cada componente).
+- **Sem backend para** tutoriais (conteúdo e progresso), suporte (tickets), notificações (painel não montado), dispositivos de licença e metadados de download (versão, sha256, changelog). Ver `docs/CUSTOMER_PORTAL_BACKEND_CONTRACTS.md`, seção B, "pendente de decisão de produto".
+- Perfil (e-mail em Configurações), troca de senha, preferências e sessões ativas: sem endpoint.
+- **Migração `account_claims`** (`supabase/migrations/20261208130000_account_claims.sql`): o dono precisa aplicar no Supabase antes do deploy da rota `/account/claim`.
+- **Deploy da API pendente**: rotas `/me/*`, `/billing/portal` e `/account/claim` existem só localmente.
+- `vercel.json` e `vite.config.ts` com rewrites e proxies do portal modificados, não commitados.
+- Achados de design: título do portal usa `var(--k-font-serif)`, que não existe (cai em `serif`); gaveta mobile sem armadilha de foco nem `role="dialog"`; estado `error` do `PortalState` sem uso.
+- Sem commit e sem push desta fase.
+
 ## Auditoria
 
 **Redesign corretivo da landing (2026-12-08).** Paleta preto, branco e vinho (sem rosa). Rosto 3D a partir de `apps/web/public/models/head.glb` (Human Base Meshes v1.4.1, Blender Studio, Dan Ulrich, CC0, modificado; ver `docs/ASSETS.md`; crédito de cortesia no rodapé): pele com pré-passada de profundidade, olhos procedurais atrás de janela recortada, partículas por `MeshSurfaceSampler`, orçamento 6000/3000/1200, chunks lazy. Seção Recursos em grade de 6 cards com altura igual. `#913246` não é usado como texto (2,61:1 sobre `#090909`). Detalhes, arquivos e medições em `docs/PHASE_02_1_IMPLEMENTATION.md` e `docs/PHASE_02_1_DESIGN_SYSTEM.md`.

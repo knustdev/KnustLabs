@@ -95,3 +95,64 @@ export async function verifyCode(
     return bad;
   }
 }
+
+const LOGIN_FAIL = 'E-mail ou senha incorretos.';
+
+/** Signs in with e-mail + password via Supabase Auth. Raw provider messages are never shown. */
+export async function signInWithPassword(
+  email: string,
+  password: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ ok: true; session: Session } | { ok: false; message: string }> {
+  const base = import.meta.env.VITE_SUPABASE_URL ?? '';
+  const anon = import.meta.env.VITE_SUPABASE_ANON_KEY ?? '';
+  if (!base || !anon) return { ok: false, message: 'Login indisponível no momento. Tente novamente mais tarde.' };
+  try {
+    const res = await fetchImpl(`${base}/auth/v1/token?grant_type=password`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', apikey: anon },
+      body: JSON.stringify({ email, password }),
+    });
+    if (res.status === 429) return { ok: false, message: 'Muitas tentativas. Aguarde alguns minutos.' };
+    if (!res.ok) return { ok: false, message: LOGIN_FAIL };
+    const j = (await res.json()) as { access_token?: string; expires_in?: number };
+    return j.access_token && j.expires_in
+      ? { ok: true, session: { token: j.access_token, expiresAt: Date.now() + j.expires_in * 1000 } }
+      : { ok: false, message: LOGIN_FAIL };
+  } catch {
+    return { ok: false, message: 'Sem conexão. Tente novamente.' };
+  }
+}
+
+export const MIN_PASSWORD = 8;
+
+/** Creates the account after payment: POST /account/claim {sessionId, password}. */
+export async function claimAccount(
+  sessionId: string,
+  password: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  const api = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
+  try {
+    const res = await fetchImpl(`${api}/account/claim`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ sessionId, password }),
+    });
+    if (res.ok) return { ok: true };
+    if (res.status === 409) {
+      const code = ((await res.json().catch(() => ({}))) as { error?: { code?: string } }).error?.code;
+      if (code === 'already_claimed') return { ok: false, message: 'Conta já criada. Entre com a sua senha.' };
+      if (code === 'account_exists') return { ok: false, message: 'Já existe uma conta com esse e-mail. Entre com a sua senha.' };
+      if (code === 'session_expired') return { ok: false, message: 'Este link de pagamento expirou. Entre com o e-mail da compra.' };
+      return { ok: false, message: 'Pagamento ainda não confirmado. Aguarde um instante e tente de novo.' };
+    }
+    if (res.status === 404) return { ok: false, message: 'Sessão de pagamento inválida ou sem e-mail. Use o link da página de pagamento.' };
+    if (res.status === 400) return { ok: false, message: 'Senha inválida. Use ao menos 8 caracteres.' };
+    if (res.status === 429) return { ok: false, message: 'Muitas tentativas. Aguarde um minuto.' };
+    if (res.status === 503) return { ok: false, message: 'Serviço indisponível no momento. Tente novamente em instantes.' };
+    return { ok: false, message: 'Não foi possível criar a conta. Tente novamente.' };
+  } catch {
+    return { ok: false, message: 'Sem conexão. Tente novamente.' };
+  }
+}

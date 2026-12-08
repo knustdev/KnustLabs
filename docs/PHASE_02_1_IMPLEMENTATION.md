@@ -193,5 +193,5 @@ Outras verificações: 0 elementos rosados por `getComputedStyle` em todas as la
 - Sem seções escuras: CTA final off-white com botão vinho; véu da intro, nó da linha "Como funciona" e botão de pular da intro claros; header branco translúcido com sombra suave ao rolar.
 - Copy: hero "Desenvolva com inteligência. Trabalhe com estrutura." e CTA final novo (`content/landing.ts`, `pages/Landing.tsx`).
 - Holograma preservado: `git diff` vazio em `hologram/**`, `HoloStage`, `HoloFallback`, `HoloErrorBoundary`, `Hologram.css` e `public/models`. Efeito indireto: `Hologram.css` lê `--k-bg` (`#F5F3F0` para `#F7F6F3`), só um tom no fundo externo.
-- Mantidos: três planos, promoção anual (R$ 700 vs 12 x R$ 69,90) e o rewrite de `/checkout/sessions` no `vercel.json`.
+- Preços finais (docs/GO_LIVE.md): mensal R$ 49,90, anual R$ 598,80 (12 x 49,90, sem desconto: promoção removida), vitalício R$ 170,00. Páginas legais de cancelamento e reembolso marcadas como pendentes; links "Entrar" no header e no rodapé.
 - Validado: typecheck, lint, build, 208 testes, teste de navegador do Header (390/639/640/641/1440) e capturas em 360 a 1920 px sem overflow horizontal (`.qa-redesign/white-*.png`).

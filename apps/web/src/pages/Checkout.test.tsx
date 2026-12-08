@@ -10,12 +10,11 @@ const at = (url: string) =>
     </MemoryRouter>,
   );
 
-test('annual plan shows the promotion and the 700 total', () => {
+test('annual plan shows the 12 x monthly price and no promotion', () => {
   const h = at('/checkout?plano=anual');
-  expect(h).toMatch(/700,00/);
-  expect(h).toMatch(/838,80/);
-  expect(h).toMatch(/138,80/);
-  expect(h).toContain('Promoção anual');
+  expect(h).toMatch(/598,80/);
+  expect(h).not.toContain('Promoção anual');
+  expect(h).not.toMatch(/838,80|138,80/);
 });
 
 test('lifetime plan has no promotion line', () => {

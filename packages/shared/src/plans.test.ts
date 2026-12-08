@@ -9,7 +9,7 @@ describe('PLANS catalog', () => {
   });
 
   it('publishes the agreed prices and no Stripe ids', () => {
-    expect(PLANS.map((p) => p.priceCents)).toEqual([6990, 70000, 17000]);
+    expect(PLANS.map((p) => p.priceCents)).toEqual([4990, 59880, 17000]);
     for (const p of PLANS) {
       expect(p).not.toHaveProperty('stripePriceId');
       expect(planCheckoutState(p)).toBe('ready');
@@ -48,14 +48,16 @@ describe('formatPrice', () => {
   });
 });
 
-describe('annual promotion', () => {
+describe('annual plan', () => {
   const annual = PLANS.find((p) => p.id === 'anual')!;
   const monthly = PLANS.find((p) => p.id === 'mensal')!;
 
-  it('compares the yearly price with twelve monthly payments', () => {
-    expect(annual.compareAtCents).toBe(monthly.priceCents! * 12);
-    expect(savingsCents(annual)).toBe(83880 - 70000);
-    expect(monthlyEquivalentCents(annual)).toBe(5833);
+  it('is twelve monthly payments: no discount is advertised', () => {
+    expect(annual.priceCents).toBe(monthly.priceCents! * 12);
+    expect(annual.compareAtCents).toBeUndefined();
+    expect(annual.badge).toBeUndefined();
+    expect(savingsCents(annual)).toBe(0);
+    expect(monthlyEquivalentCents(annual)).toBe(monthly.priceCents);
   });
 
   it('has no promotion on the other plans', () => {
