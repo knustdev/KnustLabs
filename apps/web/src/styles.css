@@ -90,3 +90,42 @@ body { background: var(--k-bg); color: var(--k-text); font-family: var(--k-font-
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: none; }
 }
+
+/* Scroll progress: JS writes --progress, CSS only scales. */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: var(--k-z-header);
+  pointer-events: none;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--progress, 0));
+  background: linear-gradient(90deg, var(--k-holo-cyan), var(--k-holo-blue));
+}
+
+/* Reveal: hidden only with JS and motion allowed. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .reveal {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity var(--k-duration-slow) var(--k-ease), transform var(--k-duration-slow) var(--k-ease);
+  }
+  html.js .reveal.is-visible { opacity: 1; transform: none; }
+}
+
+/* Parallax: view-timeline drift, only where supported and motion allowed. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .parallax-y {
+      animation: parallax-y linear both;
+      animation-timeline: view();
+      animation-range: cover;
+    }
+  }
+}
+@keyframes parallax-y {
+  from { transform: translateY(-24px); }
+  to { transform: translateY(24px); }
+}

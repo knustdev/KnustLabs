@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { useActiveSection } from '../hooks/useActiveSection';
 import { Footer } from './Footer';
 import { Header } from './Header';
+import { ScrollProgress } from './ScrollProgress';
 
 /** Scrolls to the hash target, or to the top on route change. Motion follows CSS reduced-motion rules. */
 function useScrollToHash() {
@@ -25,11 +27,13 @@ function useScrollToHash() {
 
 export function Layout() {
   useScrollToHash();
+  useActiveSection();
   return (
     <>
       <a href="#conteudo" className="skip-link">
         Ir para o conteúdo
       </a>
+      <ScrollProgress />
       <Header />
       <main id="conteudo" tabIndex={-1}>
         <Outlet />
