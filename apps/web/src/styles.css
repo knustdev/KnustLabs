@@ -88,6 +88,7 @@ body { background: var(--k-bg); color: var(--k-text); font-family: var(--k-font-
   .rise { animation: rise 640ms var(--k-ease) both; }
   .rise-2 { animation-delay: 80ms; }
   .rise-3 { animation-delay: 160ms; }
+  .rise-4 { animation-delay: 240ms; }
 }
 @keyframes rise {
   from { opacity: 0; transform: translateY(12px); }
@@ -321,3 +322,102 @@ body { background: var(--k-bg); color: var(--k-text); font-family: var(--k-font-
 /* Row/tile hover rail. */
 .k-rail { border-left: 1px solid var(--k-hairline); transition: border-color var(--k-duration) var(--k-ease); }
 .k-rail:hover { border-left-color: var(--k-hud); }
+
+/* 3D stage: fixed canvas behind the content layer. Never intercepts input. */
+.holo-canvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  z-index: var(--k-z-canvas);
+  pointer-events: none;
+  transition: opacity 400ms var(--k-ease);
+}
+.holo-canvas.is-paused { opacity: 0; }
+
+/* Poster: static fallback face inside #hero-visual. */
+.holo-poster {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--k-holo-cyan);
+  filter: drop-shadow(0 0 10px rgb(77 227 255 / 0.45));
+  transition: opacity 500ms var(--k-ease);
+}
+.holo-poster svg { height: 100%; max-height: 28rem; width: auto; opacity: 0.8; }
+.holo-poster.is-hidden { opacity: 0; }
+
+/* Status chip text swap. */
+@media (prefers-reduced-motion: no-preference) {
+  .k-chip-text { animation: chip-swap 240ms var(--k-ease) both; }
+}
+@keyframes chip-swap {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* System intro: decorative overlay, input passes through except the Skip button. */
+.k-intro {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--k-z-skip) - 5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transition: opacity 250ms var(--k-ease);
+}
+.k-intro.is-out { opacity: 0; }
+.k-intro-veil {
+  position: absolute;
+  inset: 0;
+  background: var(--k-void);
+  animation: intro-veil 2000ms ease-in forwards;
+}
+@keyframes intro-veil {
+  0% { opacity: 0.97; }
+  55% { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+.k-intro-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--k-holo-cyan), transparent);
+  box-shadow: 0 0 12px rgb(77 227 255 / 0.5);
+  animation: intro-scan 1600ms var(--k-ease) forwards;
+}
+@keyframes intro-scan {
+  from { transform: translateY(0); opacity: 0.9; }
+  to { transform: translateY(100vh); opacity: 0; }
+}
+.k-intro-text {
+  position: relative;
+  font-family: var(--k-font-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.3em;
+  color: var(--k-holo-cyan);
+  animation: chip-swap 300ms var(--k-ease) both;
+}
+.k-intro-skip {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  pointer-events: auto;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--k-hairline-strong);
+  border-radius: 999px;
+  background: var(--k-void);
+  color: #f5f2ef;
+  font-family: var(--k-font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+}

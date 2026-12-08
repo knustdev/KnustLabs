@@ -1,9 +1,13 @@
 import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useActiveSection } from '../hooks/useActiveSection';
+import { useFaceStateSync } from '../hooks/useFaceStateSync';
 import { Footer } from './Footer';
 import { Header } from './Header';
+import { HoloErrorBoundary } from './HoloErrorBoundary';
+import { HoloStage } from './HoloStage';
 import { ScrollProgress } from './ScrollProgress';
+import { SystemIntro } from './SystemIntro';
 
 /** Scrolls to the hash target, or to the top on route change. Motion follows CSS reduced-motion rules. */
 function useScrollToHash() {
@@ -28,11 +32,19 @@ function useScrollToHash() {
 export function Layout() {
   useScrollToHash();
   useActiveSection();
+  useFaceStateSync();
+  const isHome = useLocation().pathname === '/';
   return (
     <>
       <a href="#conteudo" className="skip-link">
         Ir para o conteúdo
       </a>
+      {isHome && <SystemIntro />}
+      {isHome && (
+        <HoloErrorBoundary>
+          <HoloStage />
+        </HoloErrorBoundary>
+      )}
       <ScrollProgress />
       <Header />
       <main id="conteudo" tabIndex={-1} className="k-layer">

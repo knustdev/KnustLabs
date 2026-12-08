@@ -19,6 +19,7 @@ import { fragmentShader, vertexShader } from './shaders';
 export interface HoloLayout {
   scale: number;
   offsetX: number;
+  offsetY?: number;
   opacity: number;
 }
 
@@ -116,7 +117,7 @@ export class HoloFace {
   private pitch = 0;
   private hoverTarget = 0;
   private hover = 0;
-  private layout: HoloLayout = { scale: 1, offsetX: 0, opacity: 1 };
+  private layout: HoloLayout = { scale: 1, offsetX: 0, offsetY: 0, opacity: 1 };
 
   private assemble = 1;
   private introStart = 0;
@@ -316,9 +317,10 @@ export class HoloFace {
     // ~0.12 passes/s at scanSpeed 1: far below the 3 flashes/s limit
     this.scanPhase += dt * this.params.scanSpeed * 0.12;
 
-    const { scale, offsetX, opacity } = this.layout;
+    const { scale, offsetX, offsetY = 0, opacity } = this.layout;
     this.root.scale.setScalar(scale);
     this.root.position.x = offsetX;
+    this.root.position.y = offsetY;
 
     const light = this.assemble * this.assemble;
     const intensity = this.params.intensity * (1 + 0.2 * this.hover) * light;

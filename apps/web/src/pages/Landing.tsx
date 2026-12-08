@@ -1,9 +1,11 @@
 import { Link } from 'react-router-dom';
 import { Accordion } from '../components/Accordion';
 import { buttonClasses } from '../components/Button';
+import { HoloFallback } from '../components/HoloFallback';
 import { PlanCards } from '../components/PlanCards';
 import { Reveal } from '../components/Reveal';
 import { StatusBadge } from '../components/StatusBadge';
+import { StatusHud } from '../components/StatusHud';
 import { FAQ, FEATURES, HERO, PRODUCT, STEPS, TRUST } from '../content/landing';
 
 const H2 = 'mt-4 text-3xl font-semibold tracking-[-0.03em] text-fg md:text-4xl';
@@ -96,12 +98,9 @@ export function Landing() {
               {HERO.brandNote} {HERO.subtitle}
             </p>
             <div className="rise rise-3 mt-8">
-              <span className="k-chip">
-                <span aria-hidden="true" className="k-chip-dot" />
-                SYSTEM ONLINE
-              </span>
+              <StatusHud />
             </div>
-            <div className="rise rise-3 mt-8 flex flex-wrap gap-4">
+            <div className="rise rise-4 mt-8 flex flex-wrap gap-4">
               <Link to={{ pathname: '/', hash: 'produto' }} className={buttonClasses({ size: 'lg' })}>
                 Conhecer o Knust AI Setup
               </Link>
@@ -110,8 +109,10 @@ export function Landing() {
               </Link>
             </div>
           </div>
-          {/* Reserved for the 3D face (slice S8). Empty on purpose. */}
-          <div id="hero-visual" aria-hidden="true" className="order-first min-h-72 lg:order-none lg:min-h-[32rem]" />
+          {/* The 3D canvas is anchored to this box (HoloStage); the poster shows until it runs. */}
+          <div id="hero-visual" aria-hidden="true" className="relative order-first min-h-72 lg:order-none lg:min-h-[32rem]">
+            <HoloFallback />
+          </div>
         </div>
       </section>
 
