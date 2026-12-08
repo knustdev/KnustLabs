@@ -8,17 +8,24 @@
 
   --k-bg: var(--k-offwhite);
   --k-surface: var(--k-white);
+  --k-surface-2: #faf8f6;
   --k-text: var(--k-black);
   --k-text-muted: #5d5659;
   --k-border: #e0dad7;
   --k-accent: var(--k-wine);
+  --k-accent-hover: #5c2437;
   --k-accent-contrast: var(--k-white);
   --k-focus: var(--k-wine);
+  --k-void: #07070a;
+  --k-holo-cyan: #4de3ff;
+  --k-holo-blue: #2f6bff;
+  --k-glow: rgb(77 227 255 / 0.35);
+  --k-overlay: rgb(23 23 25 / 0.5);
   --k-success: #2f6b4f;
   --k-warning: #8a5a14;
   --k-danger: #a12a2a;
 
-  --k-font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --k-font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --k-font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace;
 
   --k-space-1: 0.25rem;
@@ -33,27 +40,43 @@
   --k-radius-sm: 6px;
   --k-radius-md: 10px;
   --k-radius-lg: 16px;
+  --k-radius-xl: 24px;
 
   --k-shadow-sm: 0 1px 2px rgb(23 23 25 / 0.06);
   --k-shadow-md: 0 4px 16px rgb(23 23 25 / 0.08);
+  --k-shadow-lg: 0 16px 48px rgb(23 23 25 / 0.16);
 
   --k-ease: cubic-bezier(0.2, 0, 0, 1);
   --k-duration: 160ms;
+  --k-duration-slow: 320ms;
+
+  --k-z-canvas: 0;
+  --k-z-content: 10;
+  --k-z-header: 50;
+  --k-z-skip: 60;
+  --k-z-modal: 70;
+
+  color-scheme: light;
 }
 
 [data-theme='dark'] {
   --k-bg: var(--k-black);
   --k-surface: #222225;
+  --k-surface-2: #2a2a2e;
   --k-text: var(--k-offwhite);
   --k-text-muted: var(--k-silver);
   --k-border: #34343a;
-  --k-accent: #b0587a; /* lightened wine for contrast on dark */
+  --k-accent: #c46a8c; /* lightened wine: 4.93:1 vs #171719 (AA text), 4.37:1 on #222225 surface */
+  --k-accent-hover: #d28aa8;
   --k-accent-contrast: var(--k-black);
   --k-focus: #d28aa8;
+  --k-overlay: rgb(10 10 12 / 0.72);
   --k-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
   --k-shadow-md: 0 4px 16px rgb(0 0 0 / 0.5);
+  --k-shadow-lg: 0 16px 48px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root { --k-duration: 0ms; }
+  :root { --k-duration: 0ms; --k-duration-slow: 0ms; }
 }

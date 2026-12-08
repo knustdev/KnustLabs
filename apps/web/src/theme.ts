@@ -1,9 +1,13 @@
 export type Theme = 'light' | 'dark';
 
+export const DEFAULT_THEME: Theme = 'dark';
+
+export function resolveTheme(saved: string | null): Theme {
+  return saved === 'light' || saved === 'dark' ? saved : DEFAULT_THEME;
+}
+
 export function initialTheme(): Theme {
-  const saved = localStorage.getItem('theme');
-  if (saved === 'light' || saved === 'dark') return saved;
-  return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return resolveTheme(localStorage.getItem('theme'));
 }
 
 export function applyTheme(theme: Theme): void {

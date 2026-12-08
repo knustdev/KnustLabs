@@ -4,18 +4,25 @@
 @theme inline {
   --color-bg: var(--k-bg);
   --color-surface: var(--k-surface);
+  --color-surface-2: var(--k-surface-2);
   --color-fg: var(--k-text);
   --color-muted: var(--k-text-muted);
   --color-line: var(--k-border);
   --color-accent: var(--k-accent);
+  --color-accent-hover: var(--k-accent-hover);
   --color-accent-fg: var(--k-accent-contrast);
   --color-silver: var(--k-silver);
   --color-success: var(--k-success);
+  --color-overlay: var(--k-overlay);
+  --color-void: var(--k-void);
+  --color-holo-cyan: var(--k-holo-cyan);
+  --color-holo-blue: var(--k-holo-blue);
   --font-sans: var(--k-font-sans);
   --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
   --font-mono: var(--k-font-mono);
   --shadow-soft: var(--k-shadow-sm);
   --shadow-lift: var(--k-shadow-md);
+  --shadow-deep: var(--k-shadow-lg);
 }
 
 html { scroll-padding-top: 5rem; }
@@ -31,7 +38,7 @@ body { background: var(--k-bg); color: var(--k-text); font-family: var(--k-font-
   position: absolute;
   left: 1rem;
   top: -4rem;
-  z-index: 60;
+  z-index: var(--k-z-skip);
   padding: 0.5rem 1rem;
   border-radius: var(--k-radius-sm);
   background: var(--k-accent);
