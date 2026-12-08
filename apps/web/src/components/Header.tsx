@@ -34,7 +34,7 @@ export function Header() {
   }, [open]);
 
   const linkClass =
-    'k-nav-link text-sm text-muted transition-colors duration-[var(--k-duration)] hover:text-fg focus-visible:text-fg';
+    'k-nav-link whitespace-nowrap text-sm text-muted transition-colors duration-[var(--k-duration)] hover:text-fg focus-visible:text-fg';
 
   return (
     <header
@@ -44,7 +44,7 @@ export function Header() {
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
         <Wordmark />
-        <nav aria-label="Principal" className="hidden items-center gap-8 md:flex">
+        <nav aria-label="Principal" className="hidden items-center gap-6 lg:flex xl:gap-8">
           {NAV.map((n) => (
             <Link
               key={n.id}
@@ -56,15 +56,15 @@ export function Header() {
             </Link>
           ))}
         </nav>
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-3">
           <ThemeToggle />
-          <Link to={{ pathname: '/', hash: 'planos' }} className={buttonClasses({ className: 'hidden sm:inline-flex' })}>
+          <Link to={{ pathname: '/', hash: 'planos' }} className={buttonClasses({ className: 'hidden whitespace-nowrap sm:inline-flex' })}>
             Ver planos
           </Link>
           <button
             ref={toggleRef}
             type="button"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-glass transition-[border-color,transform] duration-[var(--k-duration)] hover:border-hud active:scale-95 md:hidden"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-glass transition-[border-color,transform] duration-[var(--k-duration)] hover:border-hud active:scale-95 lg:hidden"
             aria-expanded={open}
             aria-controls="menu-mobile"
             aria-label={open ? 'Fechar menu' : 'Abrir menu'}
@@ -77,7 +77,7 @@ export function Header() {
         </div>
       </div>
       {open && (
-        <nav id="menu-mobile" aria-label="Principal (mobile)" className="border-t border-hairline px-6 py-4 md:hidden">
+        <nav id="menu-mobile" aria-label="Principal (mobile)" className="border-t border-hairline px-6 py-4 lg:hidden">
           <ul className="flex flex-col">
             {NAV.map((n) => (
               <li key={n.id}>
