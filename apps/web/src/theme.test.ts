@@ -1,5 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { resolveTheme } from './theme';
+import { readTheme, resolveTheme, saveTheme } from './theme';
+
+const throwing = {
+  getItem: (): string | null => {
+    throw new Error('blocked');
+  },
+  setItem: (): void => {
+    throw new Error('blocked');
+  },
+};
+
+describe('theme storage', () => {
+  it('reads a saved theme', () => {
+    expect(readTheme({ getItem: () => 'light', setItem: () => {} })).toBe('light');
+  });
+
+  it('falls back to dark when getItem throws', () => {
+    expect(readTheme(throwing)).toBe('dark');
+  });
+
+  it('does not throw when setItem throws', () => {
+    expect(() => saveTheme(throwing, 'light')).not.toThrow();
+  });
+});
 
 describe('resolveTheme', () => {
   it('defaults to dark when nothing is saved', () => {

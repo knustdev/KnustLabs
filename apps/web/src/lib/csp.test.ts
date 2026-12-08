@@ -10,12 +10,17 @@ const vercel = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8')) as {
 };
 const headers = Object.fromEntries(vercel.headers.flatMap((r) => r.headers.map((h) => [h.key, h.value])));
 
-test('CSP exists with strict script-src', () => {
+test('CSP exists with strict script-src and style-src', () => {
   const csp = headers['Content-Security-Policy'];
   assert.ok(csp, 'CSP header missing');
-  const script = csp.split(';').map((d) => d.trim()).find((d) => d.startsWith('script-src'));
+  const directive = (name: string) => csp.split(';').map((d) => d.trim()).find((d) => d.startsWith(`${name} `));
+  const script = directive('script-src');
+  const style = directive('style-src');
   assert.ok(script?.includes("'self'"));
   assert.ok(!script?.includes("'unsafe-inline'"));
+  assert.ok(!script?.includes("'unsafe-eval'"));
+  assert.ok(style, 'style-src missing');
+  assert.ok(!style.includes("'unsafe-inline'"));
 });
 
 const files = (dir: string): string[] =>
