@@ -180,7 +180,7 @@ Outras verificações: 0 elementos rosados por `getComputedStyle` em todas as la
 
 ## Tema claro, checkout e holograma (2026-12-08)
 
-- Tema padrão: claro (branco + vinho). `theme.ts`, `index.html` e `theme-init.js` só persistem `dark`. Terminal da demo claro; CTA final vinho.
+- Site só claro (branco + vinho): tema escuro, botão de tema e `theme.ts` removidos. Fundo em camadas claro (faixas branco/off-white alternadas, brilhos vinho, grade fina). Terminal da demo claro; CTA final vinho.
 - Holograma no claro: pontos com `NormalBlending` e `uLight` no shader de pontos. Com `prefers-reduced-motion` o 3D continua, como quadro estático (`HoloFace.renderStill`); antes caía no SVG.
 - Checkout: rota `/checkout?plano=mensal|anual|vitalicio` (`pages/Checkout.tsx`): escolha do plano, resumo, aceite dos termos, botão para a Stripe. Cards e modal apontam para ela.
 - Promoção anual: R$ 700,00 no ano no lugar de 12 x R$ 69,90 (R$ 838,80); economia R$ 138,80; equivale a R$ 58,33/mês (`compareAtCents`, `savingsCents`, `monthlyEquivalentCents` em `packages/shared/src/plans.ts`).

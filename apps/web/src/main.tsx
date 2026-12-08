@@ -8,9 +8,6 @@ import { CheckoutCancel, CheckoutSuccess } from './pages/CheckoutResult';
 import { Landing } from './pages/Landing';
 import { Legal } from './pages/Legal';
 import { NotFound } from './pages/NotFound';
-import { applyTheme, initialTheme } from './theme';
-
-applyTheme(initialTheme());
 
 const router = createBrowserRouter([
   {

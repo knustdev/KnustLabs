@@ -1,0 +1,21 @@
+/* Detalhes do Setup: fundo em camadas e cards legíveis nos dois temas (tokens --k-*). */
+.landing-details {
+  background:
+    radial-gradient(48rem 22rem at 50% 0%, color-mix(in srgb, var(--k-wine) 8%, transparent), transparent 70%),
+    var(--k-surface-2);
+}
+.landing-details-grid { display: grid; gap: 1rem; margin-top: 2rem; }
+.landing-details-card {
+  background: var(--k-surface);
+  border: 1px solid var(--k-border);
+  border-radius: var(--k-radius-lg);
+  box-shadow: var(--k-shadow-sm);
+  padding: 1.5rem;
+  transition: border-color var(--k-duration) var(--k-ease), box-shadow var(--k-duration) var(--k-ease), transform var(--k-duration) var(--k-ease);
+}
+.landing-details-card:hover, .landing-details-card:focus-within { border-color: var(--k-wine); box-shadow: var(--k-shadow-md); transform: translateY(-2px); }
+.landing-details-card h3 { font-size: 1.05rem; font-weight: 600; color: var(--k-text); }
+.landing-details-card ul { margin-top: 1rem; display: grid; gap: .75rem; font-size: .92rem; line-height: 1.55; color: var(--k-text-muted); }
+.landing-details-card strong { color: var(--k-text); }
+@media (min-width: 64rem) { .landing-details-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .landing-details-card:hover { transform: none; } }

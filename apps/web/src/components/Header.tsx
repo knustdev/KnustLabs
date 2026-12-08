@@ -3,7 +3,6 @@ import { Link, useLocation } from 'react-router-dom';
 import { NAV } from '../content/landing';
 import { getActiveSection, subscribeActiveSection } from '../lib/activeSection';
 import { buttonClasses } from './Button';
-import { ThemeToggle } from './ThemeToggle';
 import { Wordmark } from './Wordmark';
 import './commercial-redesign.css';
 
@@ -71,7 +70,6 @@ export function Header() {
           ))}
         </nav>
         <div className="kn-header-tools">
-          <ThemeToggle />
           <Link to={{ pathname: '/', hash: 'planos' }} className={buttonClasses({ variant: 'secondary', className: 'kn-header-cta max-sm:hidden whitespace-nowrap' })}>
             Ver planos
           </Link>

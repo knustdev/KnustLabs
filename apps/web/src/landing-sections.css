@@ -269,16 +269,6 @@
   background: var(--landing-contrast);
 }
 
-[data-theme='dark'] .landing-term {
-  --t-bg: #0c0c0c;
-  --t-bg-2: #121212;
-  --t-ink: #f5f3f0;
-  --t-muted: #d0cdca;
-  --t-line: #302b2c;
-  --landing-glow: rgb(145 50 70 / 0.2);
-  --k-focus: #f5f3f0;
-}
-
 .landing-term {
   --t-bg: #ffffff;
   --t-bg-2: #faf9f7;
@@ -742,15 +732,6 @@
   --k-focus: #f5f3f0;
 }
 
-[data-theme='dark'] .landing-close {
-  --landing-surface: #090909;
-  --landing-contrast: #121212;
-  --landing-muted: #d0cdca;
-  --landing-line: #302b2c;
-  --landing-accent-text: #d0cdca;
-  --landing-glow: rgb(145 50 70 / 0.38);
-}
-
 .landing-close {
   position: relative;
   overflow: hidden;
@@ -821,13 +802,13 @@
 }
 
 /* Painel vinho (tema claro): botão off-white com texto vinho. */
-:root:not([data-theme='dark']) .landing-close-inner .k-btn {
+.landing-close-inner .k-btn {
   --k-accent: #f5f3f0;
   --k-accent-hover: #ffffff;
   --k-accent-contrast: #4b101d;
   border-color: #f5f3f0;
 }
-:root:not([data-theme='dark']) .landing-close-glow {
+.landing-close-glow {
   background: radial-gradient(ellipse at 50% 100%, rgb(145 50 70 / 0.7), transparent 72%);
 }
 
@@ -865,15 +846,27 @@
 }
 
 /* Fundos em camadas nas seções e contraste dos cards (tokens nos dois temas) */
-.landing-section:not(.landing-demo):not(.landing-close):nth-of-type(even) {
-  background:
-    radial-gradient(52rem 24rem at 100% 0%, color-mix(in srgb, var(--k-wine) 9%, transparent), transparent 70%),
-    var(--landing-surface);
+/* Light-only layered background: white and warm off-white bands, wine washes, a faint wine grid. */
+.landing-section:not(.landing-demo):not(.landing-close) {
+  --grid: rgb(114 28 45 / 0.05);
 }
 .landing-section:not(.landing-demo):not(.landing-close):nth-of-type(odd) {
   background:
-    radial-gradient(52rem 24rem at 0% 0%, color-mix(in srgb, var(--k-wine-light) 7%, transparent), transparent 70%),
-    var(--landing-surface);
+    radial-gradient(56rem 22rem at 0% 0%, rgb(114 28 45 / 0.07), transparent 70%),
+    radial-gradient(40rem 20rem at 100% 100%, rgb(145 50 70 / 0.05), transparent 70%),
+    #ffffff;
+}
+.landing-section:not(.landing-demo):not(.landing-close):nth-of-type(even) {
+  background:
+    radial-gradient(56rem 22rem at 100% 0%, rgb(114 28 45 / 0.08), transparent 70%),
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 72px 72px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 72px 72px,
+    #f5f3f0;
+}
+.landing-demo {
+  background:
+    radial-gradient(48rem 20rem at 50% 0%, rgb(114 28 45 / 0.1), transparent 70%),
+    #efeae6;
 }
 .landing-resource { box-shadow: var(--k-shadow-sm); transition: border-color var(--k-duration) var(--k-ease), box-shadow var(--k-duration) var(--k-ease), transform var(--k-duration) var(--k-ease); }
 .landing-resource:hover, .landing-resource:focus-within { border-color: var(--k-wine); box-shadow: var(--k-shadow-md); transform: translateY(-2px); }

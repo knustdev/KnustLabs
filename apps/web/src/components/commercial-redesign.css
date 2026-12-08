@@ -348,4 +348,3 @@
 .kn-plan-badge { padding: .15rem .55rem; border-radius: 999px; background: var(--k-wine); color: var(--k-accent-contrast); font: 600 .62rem/1.4 var(--k-font-mono); letter-spacing: .1em; text-transform: uppercase; }
 .kn-plan-promo { margin-top: 1rem; padding: .75rem .9rem; border: 1px dashed var(--k-wine-light); border-radius: 4px; background: color-mix(in srgb, var(--k-wine) 7%, transparent); font-size: .8rem; line-height: 1.5; color: var(--k-text-muted); }
 .kn-plan-promo strong { color: var(--k-success); }
-[data-theme='dark'] .kn-plan-promo strong { color: #8fd1ae; }

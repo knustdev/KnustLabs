@@ -135,7 +135,7 @@ body { background: var(--k-bg); color: var(--k-text); font-family: var(--k-font-
   to { transform: translateY(24px); }
 }
 
-/* ---- Visual system: HUD / glass. Dark is the default theme; light keeps the same structure. ---- */
+/* ---- Visual system: HUD / glass. The site is light only (white + wine). ---- */
 :root {
   --k-hairline: rgb(90 86 84 / 0.28);
   --k-hairline-strong: rgb(114 28 45 / 0.5);
@@ -146,17 +146,14 @@ body { background: var(--k-bg); color: var(--k-text); font-family: var(--k-font-
   --k-hud: var(--k-wine);
   --k-badge-ok: var(--k-wine);
 }
-[data-theme='dark'] {
-  --k-hairline: rgb(208 205 202 / 0.14);
-  --k-hairline-strong: rgb(145 50 70 / 0.7);
-  --k-glass: rgb(18 18 18 / 0.58);
-  --k-scrim: rgb(9 9 9 / 0.84);
-  --k-scrim-soft: rgb(9 9 9 / 0.62);
-  --k-header-bg: rgb(9 9 9 / 0.72);
-  --k-hud: var(--k-wine-light);
-  --k-badge-ok: var(--k-silver);
+/* Page background (light only): warm off-white with fixed wine glows behind the content. */
+body {
+  background-color: var(--k-bg);
+  background-image:
+    radial-gradient(70rem 42rem at 88% -8%, rgb(114 28 45 / 0.09), transparent 70%),
+    radial-gradient(60rem 38rem at -12% 45%, rgb(145 50 70 / 0.06), transparent 70%);
+  background-attachment: fixed;
 }
-[data-theme='dark'] body { background: var(--k-void); }
 
 /* Content layer above the fixed canvas (z-canvas). */
 .k-layer { position: relative; z-index: var(--k-z-content); }

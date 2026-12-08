@@ -1,4 +1,4 @@
-/* Knust design tokens. Official palette: black #090909, secondary #121212, off-white #F5F3F0, silver #D0CDCA, wine #721C2D, deep wine #4B101D, light wine #913246, border #302B2C. Wine is for fills, borders, glow; text on dark uses off-white/silver (light wine on black is 2.6:1). */
+/* Knust design tokens (light only). Palette: black #090909, off-white #F5F3F0, silver #D0CDCA, wine #721C2D, deep wine #4B101D, light wine #913246. */
 :root {
   --k-wine: #721c2d;
   --k-wine-deep: #4b101d;
@@ -63,27 +63,6 @@
   --k-z-modal: 70;
 
   color-scheme: light;
-}
-
-[data-theme='dark'] {
-  --k-bg: var(--k-black);
-  --k-surface: var(--k-black-2);
-  --k-surface-2: #181818;
-  --k-text: var(--k-offwhite);
-  --k-text-muted: var(--k-silver);
-  --k-border: var(--k-line);
-  --k-accent: var(--k-wine); /* fill: #F5F3F0 text on it is 9.9:1 */
-  --k-accent-hover: var(--k-wine-light); /* fill hover: #F5F3F0 text 6.9:1 */
-  --k-accent-text: var(--k-offwhite); /* wine as text on black fails AA, so text accents are off-white */
-  --k-accent-contrast: var(--k-offwhite);
-  --k-focus: var(--k-offwhite);
-  --k-hud-text: var(--k-silver);
-  --k-glow: rgb(145 50 70 / 0.35);
-  --k-overlay: rgb(9 9 9 / 0.76);
-  --k-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
-  --k-shadow-md: 0 4px 16px rgb(0 0 0 / 0.5);
-  --k-shadow-lg: 0 16px 48px rgb(0 0 0 / 0.6);
-  color-scheme: dark;
 }
 
 @media (prefers-reduced-motion: reduce) {

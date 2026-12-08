@@ -1,5 +1,4 @@
 import {
-  AdditiveBlending,
   NormalBlending,
   BufferAttribute,
   BufferGeometry,
@@ -65,7 +64,8 @@ function makeShared(): Uniforms {
     uOpacity: { value: 1 },
     uScan: { value: 0 },
     uExposure: { value: 1 },
-    uLight: { value: 0 },
+    // Light-only site: the shaders always take the light-page branch (additive light vanishes on a pale page).
+    uLight: { value: 1 },
   };
 }
 
@@ -123,7 +123,7 @@ function makePointsMaterial(shared: Uniforms, orbit: boolean): ShaderMaterial {
     fragmentShader: pointsFragmentShader,
     transparent: true,
     depthWrite: false,
-    blending: AdditiveBlending,
+    blending: NormalBlending,
     uniforms: { ...shared, uPixelRatio: { value: 1 }, uOrbit: { value: orbit ? 1 : 0 } },
   });
 }
@@ -504,13 +504,6 @@ export class HoloFace {
     set('uOpacity', opacity);
     set('uScan', this.scanPhase);
     set('uExposure', this.tierQuality.exposure);
-    const light = document.documentElement.dataset.theme === 'light';
-    set('uLight', light ? 1 : 0);
-    // Additive light vanishes on a pale page: use normal blending for the points in the light theme.
-    const blending = light ? NormalBlending : AdditiveBlending;
-    for (const m of [this.pointsMat, this.orbitMat]) {
-      if (m.blending !== blending) m.blending = blending;
-    }
     const dpr = this.renderer.getPixelRatio();
     for (const m of [this.pointsMat, this.orbitMat]) {
       const e = m.uniforms.uPixelRatio;

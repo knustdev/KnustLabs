@@ -11,17 +11,6 @@
   --landing-gutter: clamp(1.25rem, 4.5vw, 4.75rem);
 }
 
-[data-theme='dark'] .landing {
-  --landing-surface: var(--k-black);
-  --landing-contrast: var(--k-black-2);
-  --landing-ink: var(--k-offwhite);
-  --landing-muted: var(--k-silver);
-  --landing-line: var(--k-line);
-  --landing-accent: var(--k-wine-light);
-  --landing-accent-text: var(--k-silver);
-  --landing-glow: rgb(145 50 70 / 0.16);
-}
-
 .landing-wrap {
   width: min(100%, 90rem);
   margin-inline: auto;
@@ -288,17 +277,6 @@
   --landing-accent-text: var(--k-wine);
   --k-focus: var(--landing-accent);
 }
-
-[data-theme='dark'] .landing .landing-product {
-  --landing-surface: #f5f3f0;
-  --landing-contrast: #fff;
-  --landing-ink: #090909;
-  --landing-muted: #5a5654;
-  --landing-line: rgb(9 9 9 / 0.18);
-  --landing-accent: var(--k-wine);
-  --landing-accent-text: var(--k-wine);
-}
-
 
 /* Recursos: uniform grid, equal-height cards. */
 .landing-resource-grid {

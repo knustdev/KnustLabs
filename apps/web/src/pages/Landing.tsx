@@ -10,10 +10,11 @@ import { Reveal } from '../components/Reveal';
 import { StatusBadge } from '../components/StatusBadge';
 import { StatusHud } from '../components/StatusHud';
 import { Timeline } from '../components/Timeline';
-import { FAQ, FEATURES, HERO, PROBLEMS, PRODUCT, PRODUCT_STATS, RESOURCE_CARDS, RESOURCES_SECTION, STEPS, TRUST } from '../content/landing';
+import { FAQ, FEATURES, HERO, PROBLEMS, PRODUCT, PRODUCT_STATS, RESOURCE_CARDS, RESOURCES_SECTION, SETUP_DETAILS, STEPS, TRUST } from '../content/landing';
 import { useCursorGlow } from '../hooks/useCursorGlow';
 import '../landing-redesign.css';
 import '../landing-sections.css';
+import '../landing-details.css';
 
 function SectionHead({ id, label, title, intro }: { id: string; label: string; title: string; intro?: string }) {
   return (
@@ -229,6 +230,41 @@ export function Landing() {
             />
           </Reveal>
           <Timeline steps={STEPS} />
+        </div>
+      </section>
+
+      <section id="detalhes" tabIndex={-1} aria-labelledby="detalhes-title" className="landing-section landing-details">
+        <div className="landing-wrap">
+          <Reveal>
+            <SectionHead
+              id="detalhes-title"
+              label="Detalhes do Setup"
+              title="O que você precisa saber antes de contratar."
+              intro={SETUP_DETAILS.planUnlocks}
+            />
+          </Reveal>
+          <Reveal>
+            <div className="landing-details-grid">
+              <article className="landing-details-card">
+                <h3>Requisitos</h3>
+                <ul>{SETUP_DETAILS.requirements.map((r) => <li key={r}>{r}</li>)}</ul>
+              </article>
+              <article className="landing-details-card">
+                <h3>Como funciona a instalação</h3>
+                <ul>{SETUP_DETAILS.install.map((r) => <li key={r}>{r}</li>)}</ul>
+              </article>
+              <article className="landing-details-card">
+                <h3>Ainda em definição</h3>
+                <ul>
+                  {SETUP_DETAILS.policies.map((p) => (
+                    <li key={p.title}>
+                      <strong>{p.title}.</strong> {p.text}
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            </div>
+          </Reveal>
         </div>
       </section>
 
