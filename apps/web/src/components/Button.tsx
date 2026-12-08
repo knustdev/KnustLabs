@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, PointerEvent } from 'react';
+import type { ButtonHTMLAttributes } from 'react';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
 export type ButtonSize = 'md' | 'lg';
@@ -11,13 +11,13 @@ interface ButtonClassOptions {
 }
 
 const BASE =
-  'inline-flex items-center justify-center gap-2 rounded-full font-medium transition-[background-color,border-color,color,opacity,transform,box-shadow] duration-[var(--k-duration)] disabled:cursor-not-allowed disabled:opacity-45 active:scale-[0.98]';
+  'inline-flex items-center justify-center gap-2 rounded-[var(--radius-2)] font-medium transition-[background-color,border-color,color,opacity] duration-[var(--duration-fast)] disabled:cursor-not-allowed disabled:opacity-45';
 
-// Fills use accent (wine) with off-white text. Hover text uses accent-text: wine light on black is 2.6:1, so on dark it is off-white.
+// Wine fill only on the primary CTA (hover #4B101D). Secondary and ghost stay neutral.
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: 'bg-accent text-accent-fg hover:bg-accent-hover',
-  secondary: 'border border-line bg-surface text-fg hover:border-accent hover:text-accent-text',
-  ghost: 'text-fg hover:text-accent-text',
+  secondary: 'border border-line bg-bg text-fg hover:border-fg',
+  ghost: 'text-fg hover:bg-surface-2',
 };
 
 const SIZES: Record<ButtonSize, string> = {
@@ -31,7 +31,7 @@ export function buttonClasses({
   fullWidth = false,
   className = '',
 }: ButtonClassOptions = {}): string {
-  return [BASE, 'k-btn', VARIANTS[variant], SIZES[size], fullWidth ? 'w-full' : '', className]
+  return [BASE, 'k-btn ui-btn', VARIANTS[variant], SIZES[size], fullWidth ? 'w-full' : '', className]
     .filter(Boolean)
     .join(' ');
 }
@@ -57,23 +57,14 @@ export function Button({
   className,
   disabled,
   children,
-  onPointerMove,
   ...rest
 }: ButtonProps) {
-  const handlePointerMove = (e: PointerEvent<HTMLButtonElement>) => {
-    const el = e.currentTarget;
-    const r = el.getBoundingClientRect();
-    el.style.setProperty('--mx', `${e.clientX - r.left}px`);
-    el.style.setProperty('--my', `${e.clientY - r.top}px`);
-    onPointerMove?.(e);
-  };
   return (
     <button
       {...rest}
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      onPointerMove={handlePointerMove}
       className={buttonClasses({ variant, size, fullWidth, className })}
     >
       <span className={labelClasses(loading)}>

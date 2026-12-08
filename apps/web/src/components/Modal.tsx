@@ -73,18 +73,18 @@ export function Modal({ open, onClose, title, description, children, footer }: M
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="modal kn-modal"
+      className="modal ui-modal"
     >
-      <div className="kn-modal-inner">
+      <div className="ui-modal-inner">
         <div className="flex items-start justify-between gap-4">
-          <h2 id={`${id}-t`} className="kn-modal-title">
+          <h2 id={`${id}-t`} className="ui-modal-title">
             {title}
           </h2>
           <button
             type="button"
             aria-label="Fechar"
             onClick={onClose}
-            className="shrink-0 rounded-full p-1.5 text-muted transition-colors duration-[var(--k-duration)] hover:text-fg"
+            className="ui-modal-close"
           >
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" />
@@ -92,7 +92,7 @@ export function Modal({ open, onClose, title, description, children, footer }: M
           </button>
         </div>
         {description && (
-          <p id={`${id}-d`} className="text-sm text-muted">
+          <p id={`${id}-d`} className="ui-modal-desc">
             {description}
           </p>
         )}
