@@ -19,6 +19,8 @@ export const HERO = {
   title: 'Seu ambiente de desenvolvimento com IA. Organizado, configurado e pronto para trabalhar.',
   subtitle:
     'Uma estrutura integrada para organizar ferramentas, agentes, skills e configurações de desenvolvimento em um único setup.',
+  tagline: 'Inteligência, engenharia e tecnologia construindo o futuro.',
+  brandNote: 'A Knust Labs desenvolve sistemas, automações e soluções digitais.',
 };
 
 export const PRODUCT = {

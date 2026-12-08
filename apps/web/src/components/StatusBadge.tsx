@@ -4,11 +4,11 @@ export function StatusBadge({ status }: { status: Availability }) {
   const available = status === 'disponivel';
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium tracking-wide uppercase ${
-        available ? 'border-success/40 text-success' : 'border-line text-muted'
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium tracking-[0.12em] uppercase ${
+        available ? 'border-success/50 text-[color:var(--k-badge-ok)]' : 'border-hairline text-muted'
       }`}
     >
-      <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${available ? 'bg-success' : 'bg-silver'}`} />
+      <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${available ? 'bg-[color:var(--k-badge-ok)]' : 'bg-silver'}`} />
       {available ? 'Disponível' : 'Em desenvolvimento'}
     </span>
   );

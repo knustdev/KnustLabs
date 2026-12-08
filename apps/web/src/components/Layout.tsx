@@ -35,7 +35,7 @@ export function Layout() {
       </a>
       <ScrollProgress />
       <Header />
-      <main id="conteudo" tabIndex={-1}>
+      <main id="conteudo" tabIndex={-1} className="k-layer">
         <Outlet />
       </main>
       <Footer />

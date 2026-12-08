@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { NAV } from '../content/landing';
+import { getActiveSection, subscribeActiveSection } from '../lib/activeSection';
+import { buttonClasses } from './Button';
 import { ThemeToggle } from './ThemeToggle';
 import { Wordmark } from './Wordmark';
 
@@ -9,6 +11,7 @@ export function Header() {
   const [scrolled, setScrolled] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const { key } = useLocation();
+  const active = useSyncExternalStore(subscribeActiveSection, getActiveSection);
 
   useEffect(() => setOpen(false), [key]);
 
@@ -31,35 +34,37 @@ export function Header() {
   }, [open]);
 
   const linkClass =
-    'text-sm text-muted transition-colors duration-[var(--k-duration)] hover:text-fg focus-visible:text-fg';
+    'k-nav-link text-sm text-muted transition-colors duration-[var(--k-duration)] hover:text-fg focus-visible:text-fg';
 
   return (
     <header
-      className={`sticky top-0 z-50 border-b backdrop-blur transition-[background-color,border-color,box-shadow] duration-[var(--k-duration)] ${
-        scrolled || open ? 'border-line bg-bg/90 shadow-soft' : 'border-transparent bg-bg/60'
+      className={`k-header sticky top-0 z-50 border-b transition-[border-color,box-shadow] duration-[var(--k-duration)] ${
+        scrolled || open ? 'border-hairline shadow-soft' : 'border-transparent'
       }`}
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
         <Wordmark />
         <nav aria-label="Principal" className="hidden items-center gap-8 md:flex">
           {NAV.map((n) => (
-            <Link key={n.id} to={{ pathname: '/', hash: n.id }} className={linkClass}>
+            <Link
+              key={n.id}
+              to={{ pathname: '/', hash: n.id }}
+              aria-current={active === n.id ? 'true' : undefined}
+              className={linkClass}
+            >
               {n.label}
             </Link>
           ))}
         </nav>
         <div className="flex items-center gap-3">
           <ThemeToggle />
-          <Link
-            to={{ pathname: '/', hash: 'planos' }}
-            className="hidden rounded-full bg-accent px-5 py-2 text-sm font-medium text-accent-fg transition-opacity duration-[var(--k-duration)] hover:opacity-90 sm:inline-block"
-          >
+          <Link to={{ pathname: '/', hash: 'planos' }} className={buttonClasses({ className: 'hidden sm:inline-flex' })}>
             Ver planos
           </Link>
           <button
             ref={toggleRef}
             type="button"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line md:hidden"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-glass transition-[border-color,transform] duration-[var(--k-duration)] hover:border-hud active:scale-95 md:hidden"
             aria-expanded={open}
             aria-controls="menu-mobile"
             aria-label={open ? 'Fechar menu' : 'Abrir menu'}
@@ -72,14 +77,15 @@ export function Header() {
         </div>
       </div>
       {open && (
-        <nav id="menu-mobile" aria-label="Principal (mobile)" className="border-t border-line px-6 py-4 md:hidden">
+        <nav id="menu-mobile" aria-label="Principal (mobile)" className="border-t border-hairline px-6 py-4 md:hidden">
           <ul className="flex flex-col">
             {NAV.map((n) => (
               <li key={n.id}>
                 <Link
                   to={{ pathname: '/', hash: n.id }}
                   onClick={() => setOpen(false)}
-                  className="block py-3 text-base text-fg"
+                  aria-current={active === n.id ? 'true' : undefined}
+                  className="block border-l border-transparent py-3 pl-4 text-base text-fg transition-colors aria-[current=true]:border-hud aria-[current=true]:text-hud"
                 >
                   {n.label}
                 </Link>
@@ -89,7 +95,7 @@ export function Header() {
               <Link
                 to={{ pathname: '/', hash: 'planos' }}
                 onClick={() => setOpen(false)}
-                className="block rounded-full bg-accent px-5 py-3 text-center text-sm font-medium text-accent-fg"
+                className={buttonClasses({ size: 'lg', fullWidth: true })}
               >
                 Ver planos
               </Link>

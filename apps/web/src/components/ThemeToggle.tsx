@@ -12,7 +12,7 @@ export function ThemeToggle() {
         setTheme(next);
       }}
       aria-label={`Ativar tema ${next === 'dark' ? 'escuro' : 'claro'}`}
-      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line text-fg transition-colors duration-[var(--k-duration)] hover:border-accent hover:text-accent"
+      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-glass text-fg transition-[border-color,color,transform] duration-[var(--k-duration)] hover:border-hud hover:text-hud active:scale-95"
     >
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
         {theme === 'dark' ? (

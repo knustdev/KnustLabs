@@ -17,6 +17,9 @@
   --color-void: var(--k-void);
   --color-holo-cyan: var(--k-holo-cyan);
   --color-holo-blue: var(--k-holo-blue);
+  --color-hairline: var(--k-hairline);
+  --color-glass: var(--k-glass);
+  --color-hud: var(--k-hud);
   --font-sans: var(--k-font-sans);
   --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
   --font-mono: var(--k-font-mono);
@@ -129,3 +132,192 @@ body { background: var(--k-bg); color: var(--k-text); font-family: var(--k-font-
   from { transform: translateY(-24px); }
   to { transform: translateY(24px); }
 }
+
+/* ---- Visual system: HUD / glass. Dark is the default theme; light keeps the same structure. ---- */
+:root {
+  --k-hairline: rgb(93 86 89 / 0.28);
+  --k-hairline-strong: rgb(112 44 67 / 0.45);
+  --k-glass: rgb(255 255 255 / 0.62);
+  --k-scrim: rgb(245 242 239 / 0.82);
+  --k-scrim-soft: rgb(245 242 239 / 0.6);
+  --k-header-bg: rgb(245 242 239 / 0.82);
+  --k-hud: var(--k-wine);
+  --k-badge-ok: var(--k-success);
+}
+[data-theme='dark'] {
+  --k-hairline: rgb(183 174 176 / 0.16);
+  --k-hairline-strong: rgb(77 227 255 / 0.4);
+  --k-glass: rgb(18 18 24 / 0.58);
+  --k-scrim: rgb(7 7 10 / 0.84);
+  --k-scrim-soft: rgb(7 7 10 / 0.62);
+  --k-header-bg: rgb(7 7 10 / 0.72);
+  --k-hud: var(--k-holo-cyan);
+  --k-badge-ok: #6fd1a0; /* success green lightened for AA on void */
+}
+[data-theme='dark'] body { background: var(--k-void); }
+
+/* Content layer above the fixed canvas (z-canvas). */
+.k-layer { position: relative; z-index: var(--k-z-content); }
+.k-scrim { background: var(--k-scrim); }
+.k-scrim-soft { background: var(--k-scrim-soft); }
+
+/* Thin gradient divider on the top edge of a section. */
+.k-divider { position: relative; }
+.k-divider::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--k-hairline-strong) 18%, var(--k-hairline) 60%, transparent);
+}
+
+/* Mono section label: "01 / PRODUTO". */
+.k-label {
+  font-family: var(--k-font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--k-hud);
+}
+[data-theme='dark'] .k-label { color: var(--k-holo-cyan); }
+
+/* Glass surface. Blur only from md up (cheap on mobile). */
+.k-glass {
+  position: relative;
+  background: var(--k-glass);
+  border: 1px solid var(--k-hairline);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), var(--k-shadow-md);
+}
+@media (min-width: 768px) {
+  .k-glass { backdrop-filter: blur(10px); }
+}
+
+/* Discreet HUD corners (top-left, bottom-right). */
+.k-hud { position: relative; }
+.k-hud::before,
+.k-hud::after {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+  border-color: var(--k-hud);
+  opacity: 0.7;
+}
+.k-hud::before { top: -1px; left: -1px; border-top: 1px solid; border-left: 1px solid; }
+.k-hud::after { bottom: -1px; right: -1px; border-bottom: 1px solid; border-right: 1px solid; }
+
+/* Hero: scrim keeps text AA over the canvas; the right side stays open for the face. */
+.k-hero { position: relative; overflow: clip; }
+.k-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 0%, var(--k-scrim-soft) 38%, var(--k-scrim) 100%);
+}
+@media (min-width: 1024px) {
+  .k-hero::before {
+    background:
+      linear-gradient(90deg, var(--k-scrim) 0%, var(--k-scrim-soft) 48%, transparent 78%),
+      linear-gradient(180deg, transparent 70%, var(--k-scrim) 100%);
+  }
+  .k-hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.5;
+    background-image:
+      linear-gradient(var(--k-hairline) 1px, transparent 1px),
+      linear-gradient(90deg, var(--k-hairline) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: radial-gradient(ellipse 70% 60% at 30% 40%, #000, transparent 75%);
+  }
+}
+.k-hero > * { position: relative; z-index: 1; }
+
+/* Status chip. */
+.k-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--k-hairline);
+  border-radius: 999px;
+  background: var(--k-glass);
+  font-family: var(--k-font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--k-text);
+}
+.k-chip-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--k-holo-cyan); box-shadow: 0 0 8px var(--k-holo-cyan); }
+
+/* Header nav link: active underline. */
+.k-nav-link { position: relative; padding-block: 0.35rem; }
+.k-nav-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--k-holo-cyan), var(--k-holo-blue));
+  transition: transform var(--k-duration-slow) var(--k-ease);
+}
+.k-nav-link:hover::after,
+.k-nav-link[aria-current='true']::after { transform: scaleX(1); }
+.k-nav-link[aria-current='true'] { color: var(--k-text); }
+.k-header { background: var(--k-header-bg); backdrop-filter: blur(12px); }
+
+/* Steps: vertical line on mobile, horizontal rail from md. */
+.k-step { position: relative; padding-left: 1.75rem; padding-bottom: 2rem; }
+.k-step::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 0.4rem;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(180deg, var(--k-hairline-strong), var(--k-hairline));
+}
+.k-step::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.4rem;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  border: 1px solid var(--k-hud);
+  background: var(--k-void);
+}
+@media (min-width: 768px) {
+  .k-step { padding-left: 0; padding-top: 2rem; padding-bottom: 0; padding-right: 1rem; }
+  .k-step::before { left: 0; right: 0; top: 4px; bottom: auto; width: auto; height: 1px; background: linear-gradient(90deg, var(--k-hairline-strong), var(--k-hairline)); }
+  .k-step::after { top: 0; }
+}
+
+/* Accordion panel: grid-template-rows 0fr -> 1fr. Closed content is not focusable (visibility). */
+.k-acc {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows var(--k-duration-slow) var(--k-ease), visibility 0s linear var(--k-duration-slow);
+}
+.k-acc[data-open='true'] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition: grid-template-rows var(--k-duration-slow) var(--k-ease), visibility 0s;
+}
+.k-acc > div { min-height: 0; overflow: hidden; }
+
+/* Row/tile hover rail. */
+.k-rail { border-left: 1px solid var(--k-hairline); transition: border-color var(--k-duration) var(--k-ease); }
+.k-rail:hover { border-left-color: var(--k-hud); }
