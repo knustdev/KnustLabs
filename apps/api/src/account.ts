@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { hasActiveEntitlement, hasPurchaseEntitlement, mapStripeStatus } from '@knust/shared';
 import type { ServerEnv } from '@knust/validation';
 import type { BillingStore } from './billing/store.js';
+import { buildZip, newCopyId, personalize, type TemplateSource } from './setup-copy.js';
 
 /** Resolves a bearer token to a verified email, or null. */
 export type AuthVerifier = (token: string) => Promise<{ email: string } | null>;
@@ -56,7 +57,13 @@ export async function resolveEntitlement(store: BillingStore, email: string, now
 
 export function registerAccountRoutes(
   app: FastifyInstance,
-  deps: { env: ServerEnv; stripe?: Partial<StripePortalClient>; store?: BillingStore; auth?: AuthVerifier },
+  deps: {
+    env: ServerEnv;
+    stripe?: Partial<StripePortalClient>;
+    store?: BillingStore;
+    auth?: AuthVerifier;
+    template?: TemplateSource;
+  },
 ): void {
   async function authenticate(req: FastifyRequest, reply: FastifyReply): Promise<string | null> {
     if (!deps.auth || !deps.store) {
@@ -78,6 +85,29 @@ export function registerAccountRoutes(
     const email = await authenticate(req, reply);
     if (!email) return reply;
     return reply.send(await resolveEntitlement(deps.store!, email));
+  });
+
+  // Personalized, traceable copy of the Setup for buyers with active access. Every download is a new copy ID.
+  const COPIES_PER_DAY = 5;
+  app.get('/me/download', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const email = await authenticate(req, reply);
+    if (!email) return reply;
+    if (!deps.template) return reply.status(503).send(UNAVAILABLE);
+    const ent = await resolveEntitlement(deps.store!, email);
+    if (!ent.active) return reply.status(403).send({ error: { code: 'no_access', message: 'No active access' } });
+    if ((await deps.store!.countCopiesSince(email, new Date(Date.now() - 86_400_000))) >= COPIES_PER_DAY) {
+      return reply.status(429).send({ error: { code: 'download_limit', message: 'Daily download limit reached' } });
+    }
+    const bundle = await deps.template();
+    if (!bundle) return reply.status(503).send(UNAVAILABLE);
+    const id = newCopyId();
+    const files = personalize(bundle.files, { id, licensee: email, date: new Date().toISOString().slice(0, 10) });
+    await deps.store!.recordCopy({ id, email, planId: ent.planId });
+    return reply
+      .header('content-type', 'application/zip')
+      .header('content-disposition', `attachment; filename="Setup-Knust-${id}.zip"`)
+      .header('cache-control', 'no-store')
+      .send(buildZip(files));
   });
 
   // Customer Portal for subscribers. Lifetime purchases have no Stripe customer to manage.

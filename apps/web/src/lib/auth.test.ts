@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { parseAuthHash, sendMagicLink } from './auth';
+import { magicLinkError, parseAuthHash, sendMagicLink } from './auth';
 
 describe('parseAuthHash', () => {
   it('reads token and expiry from the magic-link fragment', () => {
@@ -18,5 +18,14 @@ describe('sendMagicLink', () => {
     const f = vi.fn().mockResolvedValue({ ok: false, status: 500 }) as unknown as typeof fetch;
     const r = await sendMagicLink('a@b.co', 'https://x/conta', f);
     expect(r.ok).toBe(false);
+  });
+});
+
+describe('magicLinkError', () => {
+  it('maps known Supabase codes to friendly text', () => {
+    expect(magicLinkError(429)).toMatch(/Aguarde/);
+    expect(magicLinkError(400, 'email_address_invalid')).toMatch(/Confira/);
+    expect(magicLinkError(400, 'email_address_not_authorized')).toMatch(/configuração/);
+    expect(magicLinkError(500, 'unexpected')).toMatch(/Tente novamente/);
   });
 });

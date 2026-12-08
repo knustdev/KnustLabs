@@ -29,7 +29,16 @@ export interface AccessRecords {
   subscriptions: SubscriptionRow[];
   purchases: PurchaseRow[];
 }
+export interface CopyRecord {
+  id: string;
+  email: string;
+  planId: string | null;
+}
 export interface BillingStore {
+  /** Registers a personalized Setup copy (traceability). */
+  recordCopy(copy: CopyRecord): Promise<void>;
+  /** How many copies this e-mail generated since `since`. */
+  countCopiesSince(email: string, since: Date): Promise<number>;
   /** Read-only: everything the buyer with this (verified) email owns. */
   getAccess(email: string): Promise<AccessRecords>;
   hasEvent(id: string): Promise<boolean>;
@@ -65,6 +74,7 @@ export type MemoryStore = BillingStore & {
   customers: Map<string, string>;
   subscriptions: Map<string, SubscriptionRow>;
   purchases: Map<string, PurchaseRow>;
+  copies: (CopyRecord & { createdAt: Date })[];
 };
 
 export function createMemoryStore(): MemoryStore {
@@ -72,6 +82,7 @@ export function createMemoryStore(): MemoryStore {
   const customers = new Map<string, string>();
   const subscriptions = new Map<string, SubscriptionRow>();
   const purchases = new Map<string, PurchaseRow>();
+  const copies: (CopyRecord & { createdAt: Date })[] = [];
   const byIntent = (pi: string) => [...purchases.values()].filter((p) => p.stripePaymentIntentId === pi);
 
   return {
@@ -79,6 +90,13 @@ export function createMemoryStore(): MemoryStore {
     customers,
     subscriptions,
     purchases,
+    copies,
+    async recordCopy(c) {
+      copies.push({ ...c, email: c.email.toLowerCase(), createdAt: new Date() });
+    },
+    async countCopiesSince(email, since) {
+      return copies.filter((c) => c.email === email.toLowerCase() && c.createdAt >= since).length;
+    },
     async getAccess(email) {
       const lower = email.toLowerCase();
       return {
@@ -131,6 +149,15 @@ export function createMemoryStore(): MemoryStore {
   };
 }
 
+/** Server only: reads the private template bundle published by scripts/publish-setup-template.mjs. */
+export function createSupabaseTemplateSource(url: string, serviceRoleKey: string): () => Promise<{ files: { path: string; data: string }[] } | null> {
+  const db = createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  return async () => {
+    const { data, error } = await db.storage.from('setup-template').download('template.json');
+    if (error || !data) return null;
+    return JSON.parse(await data.text()) as { files: { path: string; data: string }[] };
+  };
+}
 const UNIQUE_VIOLATION = '23505';
 
 function fail(op: string, error: { code?: string } | null): void {
@@ -143,6 +170,18 @@ export function createSupabaseStore(url: string, serviceRoleKey: string): Billin
   const db = createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
   return {
+    async recordCopy(c) {
+      fail('recordCopy', (await db.from('setup_copies').insert({ id: c.id, email: c.email.toLowerCase(), plan_id: c.planId })).error);
+    },
+    async countCopiesSince(email, since) {
+      const { count, error } = await db
+        .from('setup_copies')
+        .select('id', { count: 'exact', head: true })
+        .eq('email', email.toLowerCase())
+        .gte('created_at', since.toISOString());
+      fail('countCopiesSince', error);
+      return count ?? 0;
+    },
     async getAccess(email) {
       const lower = email.toLowerCase();
       const subs = await db.from('subscriptions').select('*').eq('email', lower);

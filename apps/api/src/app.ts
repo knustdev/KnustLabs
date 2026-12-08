@@ -4,14 +4,16 @@ import rateLimit from '@fastify/rate-limit';
 import Fastify, { type FastifyInstance } from 'fastify';
 import Stripe from 'stripe';
 import type { ServerEnv } from '@knust/validation';
-import { createSupabaseStore, type BillingStore } from './billing/store.js';
+import { createSupabaseStore, createSupabaseTemplateSource, type BillingStore } from './billing/store.js';
 import { createSupabaseAuth, registerAccountRoutes, type AuthVerifier, type StripePortalClient } from './account.js';
+import type { TemplateSource } from './setup-copy.js';
 import { registerCheckoutRoutes, type StripeCheckoutClient } from './checkout.js';
 import { registerWebhookRoutes, type StripeWebhookClient } from './webhooks.js';
 
 export interface AppDeps {
   stripe?: StripeCheckoutClient & Partial<StripeWebhookClient> & Partial<StripePortalClient>;
   auth?: AuthVerifier;
+  template?: TemplateSource;
   store?: BillingStore;
 }
 
@@ -38,7 +40,12 @@ export async function buildApp(env: ServerEnv, deps: AppDeps = {}): Promise<Fast
       : undefined);
   registerWebhookRoutes(app, { env, stripe, store });
   const auth = deps.auth ?? (env.SUPABASE_URL && env.SUPABASE_ANON_KEY ? createSupabaseAuth(env.SUPABASE_URL, env.SUPABASE_ANON_KEY) : undefined);
-  registerAccountRoutes(app, { env, stripe, store, auth });
+  const template =
+    deps.template ??
+    (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY
+      ? createSupabaseTemplateSource(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY)
+      : undefined);
+  registerAccountRoutes(app, { env, stripe, store, auth, template });
 
   // Consistent error shape; never leak internals on 5xx.
   app.setErrorHandler((err: { statusCode?: number; message: string }, req, reply) => {

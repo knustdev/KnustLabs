@@ -39,8 +39,8 @@ Nunca grave valores reais de chaves, price ids ou segredos neste arquivo nem no 
 ## Setup local
 
 1. Crie o catálogo de teste:
-   - Mensal: R$ 69,90 por mês, BRL.
-   - Anual: R$ 700,00 por ano, BRL.
+   - Mensal: R$ 49,90 por mês, BRL.
+   - Anual: R$ 598,80 por ano (12 x 49,90, sem desconto), BRL.
    - Vitalício: R$ 170,00, pagamento único, BRL.
 2. No Dashboard, habilite Pix e cartão em Settings > Payment methods.
 3. Preencha as variáveis no `.env` local, a partir do `.env.example`.

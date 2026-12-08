@@ -32,6 +32,14 @@ export function clearSession(): void {
 
 const GENERIC = 'Não foi possível enviar o link. Tente novamente em instantes.';
 
+/** Maps Supabase Auth error codes to friendly text; raw provider messages are never shown. */
+export function magicLinkError(status: number, code?: string): string {
+  if (status === 429 || code === 'over_email_send_rate_limit') return 'Muitos envios seguidos. Aguarde alguns minutos e tente de novo.';
+  if (code === 'email_address_invalid') return 'Confira o e-mail digitado.';
+  if (code === 'email_address_not_authorized') return 'O envio de e-mails ainda está em configuração. Tente novamente mais tarde.';
+  return GENERIC;
+}
+
 /** Sends a passwordless sign-in link. The e-mail proves ownership; no password is stored. */
 export async function sendMagicLink(
   email: string,
@@ -48,7 +56,8 @@ export async function sendMagicLink(
       body: JSON.stringify({ email, create_user: true }),
     });
     if (res.ok) return { ok: true };
-    return { ok: false, message: res.status === 429 ? 'Muitas tentativas. Aguarde alguns minutos.' : GENERIC };
+    const code = ((await res.json().catch(() => ({}))) as { error_code?: string }).error_code;
+    return { ok: false, message: magicLinkError(res.status, code) };
   } catch {
     return { ok: false, message: GENERIC };
   }
