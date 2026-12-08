@@ -1,9 +1,16 @@
 import { useState, type FormEvent } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Button } from '../components/Button';
-import { sendMagicLink } from '../lib/auth';
+import { sendMagicLink, type LoginNotice } from '../lib/auth';
 import './checkout.css';
 
+const NOTICES: Record<LoginNotice, string> = {
+  link: 'Esse link é inválido ou já foi usado. Peça um novo link e abra-o uma única vez, no mesmo navegador.',
+  session: 'Sua sessão expirou ou não foi reconhecida. Entre novamente.',
+};
+
 export function Login() {
+  const notice = (useLocation().state as { notice?: LoginNotice } | null)?.notice;
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
@@ -27,10 +34,15 @@ export function Login() {
         <h1 id="login-title" className="mt-3 font-serif text-4xl font-semibold tracking-tight">
           Entrar
         </h1>
+        {notice && !sent && (
+          <p role="alert" className="mt-6 text-sm text-[color:var(--k-danger)]">
+            {NOTICES[notice]}
+          </p>
+        )}
         {sent ? (
           <p className="mt-6 text-muted" role="status">
             Enviamos um link de acesso para <strong className="text-fg">{email}</strong>. Abra o e-mail e clique no
-            link. Use o mesmo e-mail da compra.
+            link, uma única vez e no mesmo navegador. Use o mesmo e-mail da compra.
           </p>
         ) : (
           <form onSubmit={(e) => void submit(e)} className="mt-6 grid gap-4">

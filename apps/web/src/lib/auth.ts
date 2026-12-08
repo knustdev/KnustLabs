@@ -13,6 +13,14 @@ export function parseAuthHash(hash: string, now = Date.now()): Session | null {
   return token && Number.isFinite(ttl) && ttl > 0 ? { token, expiresAt: now + ttl * 1000 } : null;
 }
 
+/** Supabase puts failures in the fragment too (#error=access_denied&error_code=otp_expired). */
+export function parseAuthError(hash: string): string | null {
+  const p = new URLSearchParams(hash.replace(/^#/, ''));
+  return p.get('error_code') ?? p.get('error');
+}
+
+export type LoginNotice = 'link' | 'session';
+
 export function saveSession(s: Session): void {
   sessionStorage.setItem(KEY, JSON.stringify(s));
 }
@@ -60,5 +68,30 @@ export async function sendMagicLink(
     return { ok: false, message: magicLinkError(res.status, code) };
   } catch {
     return { ok: false, message: GENERIC };
+  }
+}
+
+/** Confirms the 6-digit code from the e-mail (robust against link scanners that consume one-time links). */
+export async function verifyCode(
+  email: string,
+  code: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ ok: true; session: Session } | { ok: false; message: string }> {
+  const base = import.meta.env.VITE_SUPABASE_URL ?? '';
+  const anon = import.meta.env.VITE_SUPABASE_ANON_KEY ?? '';
+  const bad = { ok: false as const, message: 'Código inválido ou expirado. Confira os 6 dígitos ou peça um novo.' };
+  if (!base || !anon) return bad;
+  try {
+    const res = await fetchImpl(`${base}/auth/v1/verify`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', apikey: anon },
+      body: JSON.stringify({ type: 'email', email, token: code.replace(/\s/g, '') }),
+    });
+    if (!res.ok) return bad;
+    const j = (await res.json()) as { access_token?: string; expires_in?: number };
+    const session = j.access_token && j.expires_in ? { token: j.access_token, expiresAt: Date.now() + j.expires_in * 1000 } : null;
+    return session ? { ok: true, session } : bad;
+  } catch {
+    return bad;
   }
 }

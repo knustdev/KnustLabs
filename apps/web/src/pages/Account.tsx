@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../components/Button';
 import { fetchEntitlement, openPortal, planName, type Entitlement } from '../lib/account';
-import { clearSession, getSession, parseAuthHash, saveSession } from '../lib/auth';
+import { clearSession, getSession, parseAuthError, parseAuthHash, saveSession } from '../lib/auth';
 import './checkout.css';
 
 type View = { state: 'loading' } | { state: 'ready'; ent: Entitlement } | { state: 'error' };
@@ -18,6 +18,11 @@ export function Account() {
   const [portalError, setPortalError] = useState(false);
 
   useEffect(() => {
+    if (parseAuthError(window.location.hash)) {
+      window.history.replaceState(null, '', window.location.pathname);
+      navigate('/entrar', { replace: true, state: { notice: 'link' } });
+      return;
+    }
     const fromLink = parseAuthHash(window.location.hash);
     if (fromLink) {
       saveSession(fromLink);
@@ -25,7 +30,7 @@ export function Account() {
     }
     const session = getSession();
     if (!session) {
-      navigate('/entrar', { replace: true });
+      navigate('/entrar', { replace: true, state: { notice: 'session' } });
       return;
     }
     let live = true;
@@ -33,7 +38,7 @@ export function Account() {
       if (!live) return;
       if (r === 'unauthorized') {
         clearSession();
-        navigate('/entrar', { replace: true });
+        navigate('/entrar', { replace: true, state: { notice: 'session' } });
       } else setView(r ? { state: 'ready', ent: r } : { state: 'error' });
     });
     return () => {

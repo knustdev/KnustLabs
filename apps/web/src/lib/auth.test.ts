@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { magicLinkError, parseAuthHash, sendMagicLink } from './auth';
+import { magicLinkError, parseAuthError, parseAuthHash, sendMagicLink } from './auth';
 
 describe('parseAuthHash', () => {
   it('reads token and expiry from the magic-link fragment', () => {
@@ -27,5 +27,12 @@ describe('magicLinkError', () => {
     expect(magicLinkError(400, 'email_address_invalid')).toMatch(/Confira/);
     expect(magicLinkError(400, 'email_address_not_authorized')).toMatch(/configuração/);
     expect(magicLinkError(500, 'unexpected')).toMatch(/Tente novamente/);
+  });
+});
+
+describe('parseAuthError', () => {
+  it('reads Supabase failure fragments', () => {
+    expect(parseAuthError('#error=access_denied&error_code=otp_expired')).toBe('otp_expired');
+    expect(parseAuthError('#access_token=abc&expires_in=3600')).toBeNull();
   });
 });
