@@ -1,32 +1,32 @@
-/* Knust design tokens (light only). Palette: black #090909, off-white #F5F3F0, silver #D0CDCA, wine #721C2D, deep wine #4B101D, light wine #913246. */
+/* Knust design tokens (light only). Palette: white #FFFFFF, off-white #F7F6F3, soft #F1EFEC, ink #171717, muted #65615F, border #E8E4E0, wine #721C2D, deep wine #4B101D, light wine #913246. */
 :root {
   --k-wine: #721c2d;
   --k-wine-deep: #4b101d;
   --k-wine-light: #913246;
-  --k-black: #090909;
-  --k-black-2: #121212;
-  --k-offwhite: #f5f3f0;
+  --k-black: #171717;
+  --k-black-2: #1f1f1f;
+  --k-offwhite: #f7f6f3;
   --k-silver: #d0cdca;
-  --k-line: #302b2c;
+  --k-line: #e8e4e0;
   --k-white: #ffffff;
 
   --k-bg: var(--k-offwhite);
   --k-surface: var(--k-white);
-  --k-surface-2: #faf9f7;
+  --k-surface-2: #f1efec;
   --k-text: var(--k-black);
-  --k-text-muted: #5a5654;
-  --k-border: #dedad6;
+  --k-text-muted: #65615f;
+  --k-border: #e8e4e0;
   --k-accent: var(--k-wine);
   --k-accent-hover: var(--k-wine-deep);
   --k-accent-text: var(--k-wine);
   --k-accent-contrast: var(--k-offwhite);
   --k-focus: var(--k-wine);
-  --k-void: var(--k-black);
+  --k-void: var(--k-surface);
   --k-holo-cyan: var(--k-wine-light);
   --k-holo-blue: var(--k-wine);
   --k-hud-text: var(--k-wine);
   --k-glow: rgb(114 28 45 / 0.35);
-  --k-overlay: rgb(9 9 9 / 0.5);
+  --k-overlay: rgb(23 23 23 / 0.45);
   --k-success: #2f6b4f;
   --k-warning: #8a5a14;
   --k-danger: #a12a2a;
@@ -50,7 +50,7 @@
 
   --k-shadow-sm: 0 1px 2px rgb(9 9 9 / 0.06);
   --k-shadow-md: 0 4px 16px rgb(9 9 9 / 0.08);
-  --k-shadow-lg: 0 16px 48px rgb(9 9 9 / 0.16);
+  --k-shadow-lg: 0 16px 48px rgb(23 23 23 / 0.1);
 
   --k-ease: cubic-bezier(0.2, 0, 0, 1);
   --k-duration: 160ms;

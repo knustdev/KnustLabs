@@ -6,16 +6,16 @@
 }
 
 .k-header.kn-header {
-  backdrop-filter: none;
-  background: transparent;
-  border-bottom: 1px solid transparent;
-  transition: background var(--k-duration) ease, border-color var(--k-duration) ease;
+  backdrop-filter: blur(14px);
+  background: rgb(255 255 255 / 0.78);
+  border-bottom: 1px solid var(--k-border);
+  transition: background var(--k-duration-slow) ease, border-color var(--k-duration-slow) ease, box-shadow var(--k-duration-slow) ease;
 }
 
 .k-header.kn-header[data-solid='true'] {
-  backdrop-filter: blur(16px);
-  background: var(--kn-navigation);
-  border-color: var(--kn-frame);
+  background: rgb(255 255 255 / 0.96);
+  border-color: var(--k-border);
+  box-shadow: 0 1px 0 var(--k-border), 0 8px 24px rgb(23 23 23 / 0.05);
 }
 
 .kn-header-inner {

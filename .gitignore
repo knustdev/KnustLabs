@@ -9,3 +9,4 @@ coverage/
 
 # QA screenshots and browser profiles
 .qa-*/
+supabase/.temp/

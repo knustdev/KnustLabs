@@ -271,10 +271,10 @@
 
 .landing-term {
   --t-bg: #ffffff;
-  --t-bg-2: #faf9f7;
-  --t-ink: #090909;
-  --t-muted: #5a5654;
-  --t-line: #dedad6;
+  --t-bg-2: #f7f6f3;
+  --t-ink: #171717;
+  --t-muted: #65615f;
+  --t-line: #e8e4e0;
   --landing-glow: rgb(114 28 45 / 0.12);
   min-width: 0;
   overflow: hidden;
@@ -720,16 +720,16 @@
   --k-text-muted: var(--landing-muted);
 }
 
-/* ---------- CTA final: vinho no tema claro, preto no escuro ---------- */
+/* ---------- CTA final: off-white com texto escuro e vinho só no botão ---------- */
 .landing-close {
-  --landing-surface: #721c2d;
-  --landing-contrast: #4b101d;
-  --landing-ink: #f5f3f0;
-  --landing-muted: #ecd9dd;
-  --landing-line: rgb(245 243 240 / 0.28);
-  --landing-accent-text: #f5f3f0;
-  --landing-glow: rgb(245 243 240 / 0.14);
-  --k-focus: #f5f3f0;
+  --landing-surface: #f7f6f3;
+  --landing-contrast: #ffffff;
+  --landing-ink: #171717;
+  --landing-muted: #65615f;
+  --landing-line: #e8e4e0;
+  --landing-accent-text: #721c2d;
+  --landing-glow: rgb(114 28 45 / 0.06);
+  --k-focus: #721c2d;
 }
 
 .landing-close {
@@ -794,22 +794,11 @@
   z-index: -1;
   height: 100%;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 100%, rgb(145 50 70 / 0.5), rgb(114 28 45 / 0.28) 42%, transparent 72%);
+  background: radial-gradient(ellipse at 50% 100%, rgb(114 28 45 / 0.1), transparent 70%);
 }
 
 .landing-close-inner .k-btn {
-  border: 1px solid var(--k-wine-light);
-}
-
-/* Painel vinho (tema claro): botão off-white com texto vinho. */
-.landing-close-inner .k-btn {
-  --k-accent: #f5f3f0;
-  --k-accent-hover: #ffffff;
-  --k-accent-contrast: #4b101d;
-  border-color: #f5f3f0;
-}
-.landing-close-glow {
-  background: radial-gradient(ellipse at 50% 100%, rgb(145 50 70 / 0.7), transparent 72%);
+  border: 1px solid var(--k-wine);
 }
 
 .landing-close-actions {

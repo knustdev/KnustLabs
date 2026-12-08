@@ -25,7 +25,13 @@ export interface PurchaseInput {
   stripePaymentIntentId: string | null;
 }
 
+export interface AccessRecords {
+  subscriptions: SubscriptionRow[];
+  purchases: PurchaseRow[];
+}
 export interface BillingStore {
+  /** Read-only: everything the buyer with this (verified) email owns. */
+  getAccess(email: string): Promise<AccessRecords>;
   hasEvent(id: string): Promise<boolean>;
   /** Marks an event processed; a duplicate id is ignored. */
   recordEvent(id: string, type: string): Promise<void>;
@@ -73,6 +79,13 @@ export function createMemoryStore(): MemoryStore {
     customers,
     subscriptions,
     purchases,
+    async getAccess(email) {
+      const lower = email.toLowerCase();
+      return {
+        subscriptions: [...subscriptions.values()].filter((x) => x.email === lower),
+        purchases: [...purchases.values()].filter((x) => x.email === lower),
+      };
+    },
     async hasEvent(id) {
       return events.has(id);
     },
@@ -130,6 +143,35 @@ export function createSupabaseStore(url: string, serviceRoleKey: string): Billin
   const db = createClient(url, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
   return {
+    async getAccess(email) {
+      const lower = email.toLowerCase();
+      const subs = await db.from('subscriptions').select('*').eq('email', lower);
+      fail('getAccess.subscriptions', subs.error);
+      const buys = await db.from('purchases').select('*').eq('email', lower);
+      fail('getAccess.purchases', buys.error);
+      return {
+        subscriptions: (subs.data ?? []).map((r) => ({
+          stripeSubscriptionId: r.stripe_subscription_id,
+          stripeCustomerId: r.stripe_customer_id ?? '',
+          email: r.email,
+          planId: r.plan_id,
+          status: r.status,
+          currentPeriodEnd: r.current_period_end ? new Date(r.current_period_end) : null,
+          cancelAtPeriodEnd: r.cancel_at_period_end,
+          lastEventAt: new Date(r.last_event_at ?? 0),
+          updatedAt: new Date(r.updated_at),
+        })),
+        purchases: (buys.data ?? []).map((r) => ({
+          stripeCheckoutSessionId: r.stripe_checkout_session_id,
+          email: r.email,
+          planId: r.plan_id,
+          paymentStatus: r.payment_status,
+          stripePaymentIntentId: r.stripe_payment_intent_id,
+          refundedAt: r.refunded_at ? new Date(r.refunded_at) : null,
+          disputedAt: r.disputed_at ? new Date(r.disputed_at) : null,
+        })),
+      };
+    },
     async hasEvent(id) {
       const { data, error } = await db.from('stripe_events').select('id').eq('id', id).maybeSingle();
       fail('hasEvent', error);

@@ -294,7 +294,7 @@ body {
   height: 9px;
   border-radius: 999px;
   border: 1px solid var(--k-hud);
-  background: var(--k-void);
+  background: var(--k-surface);
 }
 @media (min-width: 768px) {
   .k-step { padding-left: 0; padding-top: 2rem; padding-bottom: 0; padding-right: 1rem; }
@@ -372,7 +372,7 @@ body {
 .k-intro-veil {
   position: absolute;
   inset: 0;
-  background: var(--k-void);
+  background: var(--k-bg);
   animation: intro-veil 2000ms ease-in forwards;
 }
 @keyframes intro-veil {
@@ -410,8 +410,8 @@ body {
   padding: 0.45rem 0.9rem;
   border: 1px solid var(--k-hairline-strong);
   border-radius: 999px;
-  background: var(--k-void);
-  color: var(--k-offwhite);
+  background: var(--k-surface);
+  color: var(--k-text);
   font-family: var(--k-font-mono);
   font-size: 0.72rem;
   letter-spacing: 0.16em;

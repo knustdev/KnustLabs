@@ -321,8 +321,8 @@ export function Landing() {
               <span className="landing-close-glow" aria-hidden="true" />
               <span className="landing-close-orbit" aria-hidden="true" />
               <p className="landing-kicker">Knust AI Setup</p>
-              <h2 id="cta-title" className="landing-display">Comece pela estrutura.</h2>
-              <p>Descubra como o Knust AI Setup organiza ferramentas, agentes e regras para desenvolver com IA.</p>
+              <h2 id="cta-title" className="landing-display">Uma estrutura melhor transforma sua forma de desenvolver.</h2>
+              <p>Conheça o Knust AI Setup e leve mais organização ao seu ambiente de desenvolvimento com inteligência artificial.</p>
               <div className="landing-close-actions">
                 <Link to={{ pathname: '/', hash: 'produto' }} className={buttonClasses({ size: 'lg' })}>
                   Quero conhecer o Setup <Arrow />

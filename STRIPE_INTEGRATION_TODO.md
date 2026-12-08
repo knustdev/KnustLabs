@@ -106,11 +106,12 @@ Resposta esperada: `{"url": "..."}`.
 - [x] Revogar acesso (compras únicas) em `charge.refunded` e `charge.dispute.created`.
 - [x] Idempotência por id do evento: tabela de eventos processados.
 - [x] (escrito, não aplicado) Tabelas no Supabase: `stripe_customers` (por e-mail), `subscriptions`, `purchases`, `stripe_events` (processados).
-- [ ] Customer Portal para gestão de assinatura.
+- [x] Customer Portal: `POST /billing/portal` (Bearer do Supabase Auth, só assinantes; usa o `stripe_customer_id` do e-mail verificado; exige `PORTAL_RETURN_URL` e a configuração do portal ativada em Dashboard > Settings > Billing > Customer portal). Compra vitalícia não tem portal (404).
+- [x] Leitura autenticada de acesso: `GET /me/entitlement` (Bearer do Supabase Auth; só e-mail confirmado; usa `hasActiveEntitlement`/`hasPurchaseEntitlement`). Exige `SUPABASE_ANON_KEY`. Front: `/entrar` (link mágico do Supabase Auth, sem senha) e `/conta` (acesso + botão Gerenciar assinatura); rewrites `/me/entitlement` e `/billing/portal` no `vercel.json`; CSP com `connect-src` do Supabase. Supabase Auth: `site_url` e `uri_allow_list` apontam para o front. O e-mail padrão do Supabase limita a 2 envios por hora: configurar SMTP próprio antes de vender.
 - [ ] `customer_creation` no modo `payment`.
 - [x] Ligar `PlanCards` do `apps/web` ao endpoint de checkout (feito; sessão do front pode ter refeito).
 - [x] Incluir `vitalicio` em `PLANS`.
-- [ ] Emissão de NF-e por provedor brasileiro.
+- [ ] Emissão de NF-e por provedor brasileiro (decisão do dono: escolher o provedor).
 - [ ] Checklist de go-live: https://docs.stripe.com/get-started/checklist/go-live
 
 ## Antes de produção
@@ -124,8 +125,12 @@ Resposta esperada: `{"url": "..."}`.
 - Eventos de assinatura no mesmo segundo são descartados pela regra estrita de "mais novo que" (`event.created` tem resolução de segundos).
 
 ## Deploy
+- API de produção: Vercel, projeto `knust-api` (team `knust-dev`), https://knust-api.vercel.app. Build local em `apps/api` (`npm run build:vercel` gera `.vercel/output`) e `npx vercel deploy --prebuilt --prod` (o `vercel build` falha no Windows por symlink). Variáveis de produção ficam no projeto Vercel (`vercel env`), não no repositório.
+- Webhook de teste cadastrado no Stripe (`scripts/register-webhook.mjs`) para `https://knust-api.vercel.app/webhooks/stripe`; o `whsec_` está só no Vercel e em `.env.production.local` (gitignored).
+- Front de produção: Vercel, projeto `knust-labs`, https://knust-labs.vercel.app. Deploy: em `apps/web`, `npm run build && node scripts/vercel-output.mjs && npx vercel deploy --prebuilt --prod` (o script gera o Build Output a partir de `dist/` e `vercel.json`, incluindo CSP e o rewrite de `/checkout/sessions` para a API).
+- Variáveis de produção da API definidas com a origem do front (`API_ALLOWED_ORIGINS`, `CHECKOUT_SUCCESS_URL`, `CHECKOUT_CANCEL_URL`, `PORTAL_RETURN_URL`). Trocar quando houver domínio próprio e reimplantar a API.
 
-- Antes de produção, defina `trustProxy` no Fastify com o hop ou CIDR exato do proxy. Nunca use `true` sem restrição. Sem isso, o rate limit por IP compartilha um único bucket.
+- `trustProxy` é controlado por `TRUST_PROXY=true`, ligado só na Vercel (ela sobrescreve `X-Forwarded-For`). Em outro host, não ligue sem restringir ao proxy.
 - `credentials: true` no CORS não é usado até existirem sessões (cookies). Revise ao criar sessões.
 - O dono deve revogar a chave de teste colada no chat antes do merge.
 

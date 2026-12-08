@@ -1,10 +1,10 @@
 ﻿.landing {
   --landing-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
-  --landing-surface: #f5f3f0;
+  --landing-surface: #f7f6f3;
   --landing-contrast: #fff;
-  --landing-ink: #090909;
-  --landing-muted: #5a5654;
-  --landing-line: rgb(9 9 9 / 0.16);
+  --landing-ink: #171717;
+  --landing-muted: #65615f;
+  --landing-line: #e8e4e0;
   --landing-accent: var(--k-wine);
   --landing-accent-text: var(--k-wine);
   --landing-glow: rgb(114 28 45 / 0.07);
@@ -270,9 +270,9 @@
 .landing-product {
   --landing-surface: #f5f3f0;
   --landing-contrast: #fff;
-  --landing-ink: #090909;
-  --landing-muted: #5a5654;
-  --landing-line: rgb(9 9 9 / 0.18);
+  --landing-ink: #171717;
+  --landing-muted: #65615f;
+  --landing-line: #e8e4e0;
   --landing-accent: var(--k-wine);
   --landing-accent-text: var(--k-wine);
   --k-focus: var(--landing-accent);

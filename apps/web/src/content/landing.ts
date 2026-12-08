@@ -16,10 +16,10 @@ export const NAV: readonly NavItem[] = [
 ];
 
 export const HERO = {
-  title: 'Desenvolva com IA',
-  emphasis: 'em um ambiente organizado.',
+  title: 'Desenvolva com inteligência.',
+  emphasis: 'Trabalhe com estrutura.',
   subtitle:
-    'O Knust AI Setup reúne agentes, skills e regras em um pacote para organizar como você trabalha com Claude Code e Codex.',
+    'Uma estrutura organizada para trabalhar com ferramentas, agentes e automações de inteligência artificial em seu ambiente de desenvolvimento.',
   tagline: 'Desenvolvido para quem leva tecnologia a sério.',
 };
 

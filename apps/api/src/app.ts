@@ -5,11 +5,13 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import Stripe from 'stripe';
 import type { ServerEnv } from '@knust/validation';
 import { createSupabaseStore, type BillingStore } from './billing/store.js';
+import { createSupabaseAuth, registerAccountRoutes, type AuthVerifier, type StripePortalClient } from './account.js';
 import { registerCheckoutRoutes, type StripeCheckoutClient } from './checkout.js';
 import { registerWebhookRoutes, type StripeWebhookClient } from './webhooks.js';
 
 export interface AppDeps {
-  stripe?: StripeCheckoutClient & Partial<StripeWebhookClient>;
+  stripe?: StripeCheckoutClient & Partial<StripeWebhookClient> & Partial<StripePortalClient>;
+  auth?: AuthVerifier;
   store?: BillingStore;
 }
 
@@ -17,6 +19,7 @@ export async function buildApp(env: ServerEnv, deps: AppDeps = {}): Promise<Fast
   const app = Fastify({
     logger: env.NODE_ENV === 'test' ? false : { redact: ['req.headers.authorization', 'req.headers.cookie'] },
     bodyLimit: 1_048_576,
+    trustProxy: env.TRUST_PROXY,
   });
 
   await app.register(helmet);
@@ -34,6 +37,8 @@ export async function buildApp(env: ServerEnv, deps: AppDeps = {}): Promise<Fast
       ? createSupabaseStore(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY)
       : undefined);
   registerWebhookRoutes(app, { env, stripe, store });
+  const auth = deps.auth ?? (env.SUPABASE_URL && env.SUPABASE_ANON_KEY ? createSupabaseAuth(env.SUPABASE_URL, env.SUPABASE_ANON_KEY) : undefined);
+  registerAccountRoutes(app, { env, stripe, store, auth });
 
   // Consistent error shape; never leak internals on 5xx.
   app.setErrorHandler((err: { statusCode?: number; message: string }, req, reply) => {

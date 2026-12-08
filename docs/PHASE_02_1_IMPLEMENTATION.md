@@ -186,3 +186,12 @@ Outras verificações: 0 elementos rosados por `getComputedStyle` em todas as la
 - Promoção anual: R$ 700,00 no ano no lugar de 12 x R$ 69,90 (R$ 838,80); economia R$ 138,80; equivale a R$ 58,33/mês (`compareAtCents`, `savingsCents`, `monthlyEquivalentCents` em `packages/shared/src/plans.ts`).
 - Dev: `vite.config.ts` faz proxy de `/checkout/sessions` para `http://localhost:3001` (`npm run dev:api`).
 - Pendente (dono): `connect-src` no CSP de `vercel.json` ou rewrite `/checkout/sessions` para a origem da API em produção; `.env` do servidor com chaves Stripe.
+
+## Redesign claro "White Edition" (2026-12-08)
+
+- Tokens (`packages/ui/src/tokens.css`): branco `#FFFFFF`, off-white `#F7F6F3`, suave `#F1EFEC`, texto `#171717`, secundário `#65615F`, borda `#E8E4E0`, vinho `#721C2D` / `#4B101D` / `#913246`. `--k-void` agora aponta para a superfície.
+- Sem seções escuras: CTA final off-white com botão vinho; véu da intro, nó da linha "Como funciona" e botão de pular da intro claros; header branco translúcido com sombra suave ao rolar.
+- Copy: hero "Desenvolva com inteligência. Trabalhe com estrutura." e CTA final novo (`content/landing.ts`, `pages/Landing.tsx`).
+- Holograma preservado: `git diff` vazio em `hologram/**`, `HoloStage`, `HoloFallback`, `HoloErrorBoundary`, `Hologram.css` e `public/models`. Efeito indireto: `Hologram.css` lê `--k-bg` (`#F5F3F0` para `#F7F6F3`), só um tom no fundo externo.
+- Mantidos: três planos, promoção anual (R$ 700 vs 12 x R$ 69,90) e o rewrite de `/checkout/sessions` no `vercel.json`.
+- Validado: typecheck, lint, build, 208 testes, teste de navegador do Header (390/639/640/641/1440) e capturas em 360 a 1920 px sem overflow horizontal (`.qa-redesign/white-*.png`).
