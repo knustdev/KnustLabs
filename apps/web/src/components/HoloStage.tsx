@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { shouldRender3D } from '../hologram/capabilities';
 import { heroLayoutFor, type HeroLayout } from '../hologram/layout';
-import { chooseQuality, type Quality } from '../hologram/quality';
+import { chooseQuality } from '../hologram/quality';
 import type { HoloFace as HoloFaceInstance } from '../hologram/HoloFace';
 import { deviceMemoryGB, saveDataOn, webglAvailable } from '../lib/env';
 import { getFaceState, isIntroActive, setStageStatus, subscribeFaceState } from '../lib/faceStateStore';
@@ -23,11 +23,11 @@ function whenIdle(cb: () => void): () => void {
 }
 
 export function HoloStage() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+    const host = hostRef.current;
+    if (!host) return;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     const webgl = webglAvailable();
     if (!shouldRender3D({ webgl, reducedMotion: reduced.matches, saveData: saveDataOn() })) {
@@ -38,7 +38,7 @@ export function HoloStage() {
     let cancelled = false;
     let teardown: (() => void) | undefined;
 
-    const boot = (face: HoloFaceInstance, baseQuality: Quality): (() => void) => {
+    const boot = (face: HoloFaceInstance, canvas: HTMLCanvasElement): (() => void) => {
       const desktopPointer = window.matchMedia('(pointer: fine)').matches;
       let inHero = true;
       let raf = 0;
@@ -49,14 +49,14 @@ export function HoloStage() {
         raf = 0;
         const vw = window.innerWidth;
         const vh = window.innerHeight;
-        const layout = heroLayoutFor({ viewportWidth: vw, tier: baseQuality.tier, inHero });
+        const layout = heroLayoutFor({ viewportWidth: vw, tier: face.tier, inHero });
         const wpp = WORLD_VIEW_HEIGHT / vh;
         if (layout.mode !== appliedMode) {
           appliedMode = layout.mode;
           canvas.classList.toggle('is-paused', layout.mode === 'paused');
           if (layout.mode === 'paused') face.stop();
           else {
-            face.setQuality({ ...baseQuality, fps: Math.min(layout.fps, baseQuality.fps) });
+            face.setFpsCap(layout.fps);
             face.start();
           }
         }
@@ -97,6 +97,11 @@ export function HoloStage() {
         schedule();
       };
       const onPointer = (ev: PointerEvent): void => {
+        if (window.innerWidth < 1024) {
+          face.setPointer(0, 0);
+          face.setHover(false);
+          return;
+        }
         face.setPointer((ev.clientX / window.innerWidth) * 2 - 1, (ev.clientY / window.innerHeight) * 2 - 1);
         const r = hero?.getBoundingClientRect();
         face.setHover(
@@ -109,7 +114,7 @@ export function HoloStage() {
       canvas.addEventListener('webglcontextrestored', onRestored);
       window.addEventListener('resize', onResize, { passive: true });
       window.addEventListener('scroll', schedule, { passive: true });
-      if (desktopPointer && window.innerWidth >= 1024) window.addEventListener('pointermove', onPointer, { passive: true });
+      if (desktopPointer) window.addEventListener('pointermove', onPointer, { passive: true });
 
       face.setState(getFaceState());
       if (isIntroActive()) face.playIntro(INTRO_MS);
@@ -134,6 +139,7 @@ export function HoloStage() {
         window.removeEventListener('pointermove', onPointer);
         face.onContextLost = undefined;
         face.dispose();
+        canvas.remove();
         setStageStatus('pending');
       };
     };
@@ -142,6 +148,10 @@ export function HoloStage() {
       import('../hologram/HoloFace')
         .then(({ HoloFace }) => {
           if (cancelled) return;
+          if (reduced.matches) {
+            setStageStatus('fallback');
+            return;
+          }
           const quality = chooseQuality({
             width: window.innerWidth,
             dpr: window.devicePixelRatio || 1,
@@ -149,7 +159,17 @@ export function HoloStage() {
             memoryGB: deviceMemoryGB(),
             saveData: saveDataOn(),
           });
-          teardown = boot(new HoloFace(canvas, quality), quality);
+          // Fresh canvas per boot: dispose releases the GL context, which a reused canvas could not recover.
+          const canvas = document.createElement('canvas');
+          canvas.className = 'holo-canvas';
+          canvas.setAttribute('aria-hidden', 'true');
+          host.appendChild(canvas);
+          try {
+            teardown = boot(new HoloFace(canvas, quality), canvas);
+          } catch (err) {
+            canvas.remove();
+            throw err;
+          }
         })
         .catch(() => {
           if (!cancelled) setStageStatus('fallback');
@@ -159,6 +179,7 @@ export function HoloStage() {
     const cancelIdle = whenIdle(load);
     const onReduce = (): void => {
       if (!reduced.matches) return;
+      cancelIdle();
       teardown?.();
       teardown = undefined;
       setStageStatus('fallback');
@@ -173,5 +194,5 @@ export function HoloStage() {
     };
   }, []);
 
-  return <canvas ref={canvasRef} className="holo-canvas" aria-hidden="true" />;
+  return <div ref={hostRef} aria-hidden="true" />;
 }

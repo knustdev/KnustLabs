@@ -84,6 +84,20 @@ describe('createFpsGovernor', () => {
     expect(after[9]).toBe('down');
   });
 
+  it('45 fps target under 60 Hz vsync (raw rAF delta 16.7 ms) never goes down', () => {
+    const g = createFpsGovernor({ targetFps: 45, windowFrames: 10, cooldownMs: 2000 });
+    let t = 0;
+    for (let i = 0; i < 100; i++) { t += 16.7; expect(g.push(16.7, t)).toBe('none'); }
+  });
+
+  it('45 fps target with really slow frames (40 ms) goes down', () => {
+    const g = createFpsGovernor({ targetFps: 45, windowFrames: 10, cooldownMs: 2000 });
+    let t = 0;
+    const out: string[] = [];
+    for (let i = 0; i < 10; i++) { t += 40; out.push(g.push(40, t)); }
+    expect(out[9]).toBe('down');
+  });
+
   it('never emits up', () => {
     const g = make();
     let t = 0;

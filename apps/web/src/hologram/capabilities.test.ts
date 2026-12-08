@@ -8,6 +8,12 @@ describe('detectWebGL', () => {
   it('falls back to webgl', () => {
     expect(detectWebGL(() => ({ getContext: (id) => (id === 'webgl' ? {} : null) }))).toBe(true);
   });
+  it('releases the probe context', () => {
+    let lost = 0;
+    const gl = { getExtension: (n: string) => (n === 'WEBGL_lose_context' ? { loseContext: () => { lost++; } } : null) };
+    expect(detectWebGL(() => ({ getContext: () => gl }))).toBe(true);
+    expect(lost).toBe(1);
+  });
   it('false when no context', () => {
     expect(detectWebGL(() => ({ getContext: () => null }))).toBe(false);
   });

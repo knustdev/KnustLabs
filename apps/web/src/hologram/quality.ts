@@ -53,9 +53,15 @@ export interface FpsGovernor {
   push(dtMs: number, nowMs: number): 'down' | 'none';
 }
 
-/** Only ever steps down. Uses the window median so one spike does not trigger it. */
+/**
+ * Only ever steps down. Uses the window median so one spike does not trigger it.
+ * `push` takes the raw rAF delta (display cadence), not the throttled render interval:
+ * a 45 fps target under 60 Hz vsync renders every 33 ms by design, which is not load.
+ * Limit = 1.5x the 60 Hz frame budget (25 ms); never stricter for targets under 60.
+ * ponytail: displays capped at 30 Hz (battery saver) read as slow and step down; acceptable.
+ */
 export function createFpsGovernor({ targetFps, windowFrames, cooldownMs }: FpsGovernorOptions): FpsGovernor {
-  const limit = (1000 / targetFps) * 1.2;
+  const limit = (1000 / Math.max(targetFps, 60)) * 1.5;
   let frames: number[] = [];
   let lastDown = -Infinity;
   return {

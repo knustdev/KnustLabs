@@ -13,7 +13,7 @@ import { generateFacePoints } from './facePoints';
 import { faceParams, lerpParams, type FaceParams, type FaceState } from './faceState';
 import { blinkAmount, dampStep, pointerToRotation } from './holoMath';
 import { generateOrbitParticles } from './orbit';
-import { createFpsGovernor, lowerTier, qualityForTier, type FpsGovernor, type Quality } from './quality';
+import { createFpsGovernor, lowerTier, qualityForTier, type FpsGovernor, type Quality, type Tier } from './quality';
 import { fragmentShader, vertexShader } from './shaders';
 
 export interface HoloLayout {
@@ -97,6 +97,10 @@ export class HoloFace {
   private orbit: Points;
 
   private quality: Quality;
+  private tierQuality: Quality;
+  private fpsCap = Infinity;
+  private readonly dprLimit: number;
+  private lastRaf = 0;
   private governor: FpsGovernor;
   private raf = 0;
   private wantRunning = false;
@@ -126,6 +130,8 @@ export class HoloFace {
   constructor(canvas: HTMLCanvasElement, quality: Quality) {
     this.canvas = canvas;
     this.quality = quality;
+    this.tierQuality = quality;
+    this.dprLimit = quality.dprCap;
     this.renderer = new WebGLRenderer({
       canvas,
       antialias: false,
@@ -185,17 +191,34 @@ export class HoloFace {
     this.layout = layout;
   }
 
-  setQuality(q: Quality): void {
+  get tier(): Tier {
+    return this.tierQuality.tier;
+  }
+
+  /** Mode fps ceiling. Keeps the current (possibly downgraded) tier and geometry. */
+  setFpsCap(cap: number): void {
     if (this.disposed) return;
-    const rebuild = q.particles !== this.quality.particles || q.orbit !== this.quality.orbit;
-    this.quality = q;
+    this.fpsCap = cap;
+    this.quality = this.effectiveQuality();
+  }
+
+  private effectiveQuality(): Quality {
+    return { ...this.tierQuality, fps: Math.min(this.tierQuality.fps, this.fpsCap) };
+  }
+
+  /** Steps to a lower tier; keeps the saveData dpr limit and the mode fps ceiling. */
+  private applyTier(next: Quality): void {
+    if (this.disposed) return;
+    const rebuild = next.particles !== this.tierQuality.particles || next.orbit !== this.tierQuality.orbit;
+    this.tierQuality = { ...next, dprCap: Math.min(next.dprCap, this.dprLimit) };
+    this.quality = this.effectiveQuality();
     this.governor = this.makeGovernor();
     this.applyPixelRatio();
     if (rebuild) {
       this.faceGeo.dispose();
       this.orbitGeo.dispose();
-      this.faceGeo = buildFaceGeometry(q.particles);
-      this.orbitGeo = buildOrbitGeometry(q.orbit);
+      this.faceGeo = buildFaceGeometry(next.particles);
+      this.orbitGeo = buildOrbitGeometry(next.orbit);
       this.face.geometry = this.faceGeo;
       this.orbit.geometry = this.orbitGeo;
     }
@@ -232,8 +255,9 @@ export class HoloFace {
     this.orbitGeo.dispose();
     this.faceMat.dispose();
     this.orbitMat.dispose();
-    // No forceContextLoss: StrictMode remounts reuse the same canvas element.
     this.renderer.dispose();
+    // HoloStage creates a fresh canvas per boot, so releasing the context here is safe under StrictMode.
+    this.renderer.forceContextLoss();
   }
 
   private makeGovernor(): FpsGovernor {
@@ -267,6 +291,7 @@ export class HoloFace {
   private schedule(): void {
     if (this.raf !== 0 || !this.wantRunning || this.lost || this.disposed || document.hidden) return;
     this.lastFrame = 0;
+    this.lastRaf = 0;
     this.raf = requestAnimationFrame(this.frame);
   }
 
@@ -278,16 +303,24 @@ export class HoloFace {
   private readonly frame = (now: number): void => {
     this.raf = 0;
     if (!this.wantRunning || this.lost || this.disposed) return;
-    this.raf = requestAnimationFrame(this.frame);
-    if (this.lastFrame === 0) this.lastFrame = now;
-    const dtMs = now - this.lastFrame;
-    if (dtMs < 1000 / this.quality.fps - 1.5) return;
-    this.lastFrame = now;
-    const dt = Math.min(dtMs, 100) / 1000;
-    this.update(dt, now);
-    this.renderer.render(this.scene, this.camera);
-    if (this.quality.tier !== 'low' && this.governor.push(dtMs, now) === 'down') {
-      this.setQuality(qualityForTier(lowerTier(this.quality.tier)));
+    try {
+      // The governor sees the raw rAF cadence, not the throttled render interval.
+      const rawDt = this.lastRaf === 0 ? 0 : now - this.lastRaf;
+      this.lastRaf = now;
+      const down = rawDt > 0 && this.tierQuality.tier !== 'low' && this.governor.push(rawDt, now) === 'down';
+      if (this.lastFrame === 0) this.lastFrame = now;
+      const dtMs = now - this.lastFrame;
+      if (dtMs >= 1000 / this.quality.fps - 1.5) {
+        this.lastFrame = now;
+        this.update(Math.min(dtMs, 100) / 1000, now);
+        this.renderer.render(this.scene, this.camera);
+      }
+      if (down) this.applyTier(qualityForTier(lowerTier(this.tierQuality.tier)));
+      this.raf = requestAnimationFrame(this.frame);
+    } catch {
+      this.wantRunning = false;
+      this.cancel();
+      this.onContextLost?.();
     }
   };
 
