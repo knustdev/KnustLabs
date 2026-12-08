@@ -4,7 +4,15 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 
 const out = new URL('../.vercel/output/', import.meta.url);
 mkdirSync(new URL('functions/api.func/', out), { recursive: true });
-writeFileSync(new URL('config.json', out), JSON.stringify({ version: 3, routes: [{ src: '/(.*)', dest: '/api' }] }));
+// Daily cron (hobby-compatible). Main recovery is opportunistic in the Stripe webhook; this only sweeps leftovers.
+writeFileSync(
+  new URL('config.json', out),
+  JSON.stringify({
+    version: 3,
+    routes: [{ src: '/(.*)', dest: '/api' }],
+    crons: [{ path: '/internal/sales-alerts/retry', schedule: '0 12 * * *' }],
+  }),
+);
 writeFileSync(
   new URL('functions/api.func/.vc-config.json', out),
   JSON.stringify({ runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', shouldAddHelpers: false }),
