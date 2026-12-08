@@ -65,7 +65,8 @@ export async function sendViaResend(
       body: JSON.stringify({ from: p.from, to: [p.to], subject: p.subject, text: p.text }),
       signal: controller.signal,
     });
-    if (res.status === 429 || res.status >= 500) return { ok: false, code: `resend_${res.status}`, permanent: false };
+    // 409 concurrent_idempotent_requests: same key still in flight at Resend, so retry later.
+    if (res.status === 429 || res.status === 409 || res.status >= 500) return { ok: false, code: `resend_${res.status}`, permanent: false };
     if (!res.ok) return { ok: false, code: `resend_${res.status}`, permanent: true };
     const body = (await res.json().catch(() => null)) as { id?: unknown } | null;
     if (typeof body?.id === 'string' && body.id) return { ok: true, id: body.id };
@@ -103,9 +104,13 @@ export function createSalesAlertDispatcher(deps: SalesAlertDispatcherDeps) {
   const modeAllows = (livemode: boolean) =>
     env.SALES_ALERT_MODE === 'all' || (env.SALES_ALERT_MODE === 'live') === livemode;
 
-  const markFailed = async (alertKey: string, code: string, permanent: boolean) => {
+  const markFailed = async (row: SalesAlertRow, code: string, permanent: boolean) => {
+    const { alertKey } = row;
     try {
-      await store.markFailed(alertKey, code, { permanent });
+      // false = a newer claim owns the row (lease expired); never overwrite it.
+      if (!(await store.markFailed(alertKey, code, { permanent }, row.attempts))) {
+        log({ event: 'sales_alert_stale_attempt', alertKey, code });
+      }
     } catch {
       log({ event: 'sales_alert_mark_failed_error', alertKey, code });
     }
@@ -113,13 +118,13 @@ export function createSalesAlertDispatcher(deps: SalesAlertDispatcherDeps) {
 
   // Never throws. The row is already claimed, so every outcome ends in markSent or markFailed.
   const deliver = async (row: SalesAlertRow): Promise<void> => {
-    if (!modeAllows(row.livemode)) return markFailed(row.alertKey, 'mode_filtered', true);
+    if (!modeAllows(row.livemode)) return markFailed(row, 'mode_filtered', true);
     let mail: OutgoingMail;
     try {
       const f = formatAlert(row);
       mail = { to: to!, from: from!, subject: f.subject, text: f.text, idempotencyKey: `sales-alert/${row.alertKey}` };
     } catch {
-      return markFailed(row.alertKey, 'format_error', true);
+      return markFailed(row, 'format_error', true);
     }
     let result: SendResult;
     try {
@@ -127,9 +132,11 @@ export function createSalesAlertDispatcher(deps: SalesAlertDispatcherDeps) {
     } catch {
       result = { ok: false, code: 'send_error', permanent: false };
     }
-    if (!result.ok) return markFailed(row.alertKey, result.code, result.permanent);
+    if (!result.ok) return markFailed(row, result.code, result.permanent);
     try {
-      await store.markSent(row.alertKey, result.id);
+      if (!(await store.markSent(row.alertKey, result.id, row.attempts))) {
+        log({ event: 'sales_alert_stale_attempt', alertKey: row.alertKey });
+      }
     } catch {
       // Idempotency-Key covers a duplicate send, so only log.
       log({ event: 'sales_alert_mark_sent_error', alertKey: row.alertKey });

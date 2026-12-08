@@ -91,7 +91,7 @@ describe('GET /internal/sales-alerts/retry', () => {
     const { app, store, sendEmail } = await build(RESEND_ENV);
     await store.enqueue(ALERT);
     await store.claim(ALERT.alertKey, 120);
-    await store.markFailed(ALERT.alertKey, 'resend_503', { permanent: false });
+    await store.markFailed(ALERT.alertKey, 'resend_503', { permanent: false }, 1);
     nowMs += 2 * MIN;
 
     const res = await get(app, `Bearer ${SECRET}`);

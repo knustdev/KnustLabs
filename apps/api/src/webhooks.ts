@@ -16,7 +16,8 @@ export interface WebhookSalesAlerts {
   dispatcher: ReturnType<typeof createSalesAlertDispatcher>;
 }
 
-// Vercel freezes the function after the response, so alert work is awaited within a budget.
+// Vercel freezes the function after the response, so alert work is awaited within ONE budget
+// shared by enqueue, dispatch and sweep of the request.
 const ALERT_BUDGET_MS = 4000;
 
 export type StripeWebhookClient = {
@@ -204,10 +205,20 @@ export function registerWebhookRoutes(
         const alerts = deps.salesAlerts?.dispatcher.enabled
           ? deps.salesAlerts
           : undefined;
+        let deadline: number | undefined; // starts at the first alert step
         const isolated = async (
           alertKey: string | undefined,
           work: () => Promise<unknown>,
         ) => {
+          deadline ??= Date.now() + ALERT_BUDGET_MS;
+          const remaining = deadline - Date.now();
+          if (remaining <= 0) {
+            req.log.error(
+              { eventId: event.id, alertKey },
+              "sales alert step skipped: budget exhausted",
+            );
+            return;
+          }
           let timer: NodeJS.Timeout | undefined;
           try {
             await Promise.race([
@@ -215,7 +226,7 @@ export function registerWebhookRoutes(
               new Promise<never>((_, reject) => {
                 timer = setTimeout(
                   () => reject(new Error("alert budget exceeded")),
-                  ALERT_BUDGET_MS,
+                  remaining,
                 );
               }),
             ]);

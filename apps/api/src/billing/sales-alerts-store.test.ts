@@ -70,7 +70,7 @@ describe('sales alert store (memory)', () => {
     const { store, tick, now } = setup();
     await store.enqueue(alert());
     await store.claim('cs:cs_1', 60);
-    await store.markFailed('cs:cs_1', 'smtp_timeout', { permanent: false });
+    await store.markFailed('cs:cs_1', 'smtp_timeout', { permanent: false }, 1);
     const row = store.rows.get('cs:cs_1') as SalesAlertRow;
     expect(row.notificationStatus).toBe('failed');
     expect(row.lastError).toBe('smtp_timeout');
@@ -87,7 +87,7 @@ describe('sales alert store (memory)', () => {
     for (let i = 1; i <= 5; i++) {
       tick(13 * 60 * MIN);
       expect((await store.claim('cs:cs_1', 60))?.attempts).toBe(i);
-      await store.markFailed('cs:cs_1', 'x', { permanent: false });
+      await store.markFailed('cs:cs_1', 'x', { permanent: false }, i);
     }
     expect(store.rows.get('cs:cs_1')?.notificationStatus).toBe('dead');
     tick(13 * 60 * MIN);
@@ -109,7 +109,7 @@ describe('sales alert store (memory)', () => {
     const { store } = setup();
     await store.enqueue(alert());
     await store.claim('cs:cs_1', 60);
-    await store.markFailed('cs:cs_1', 'invalid_recipient', { permanent: true });
+    await store.markFailed('cs:cs_1', 'invalid_recipient', { permanent: true }, 1);
     expect(store.rows.get('cs:cs_1')?.notificationStatus).toBe('dead');
   });
 
@@ -117,12 +117,51 @@ describe('sales alert store (memory)', () => {
     const { store, now } = setup();
     await store.enqueue(alert());
     await store.claim('cs:cs_1', 60);
-    await store.markSent('cs:cs_1', 're_123');
+    expect(await store.markSent('cs:cs_1', 're_123', 1)).toBe(true);
     const row = store.rows.get('cs:cs_1') as SalesAlertRow;
     expect(row.notificationStatus).toBe('sent');
     expect(row.providerMessageId).toBe('re_123');
     expect(row.sentAt?.getTime()).toBe(now());
     expect(row.leaseExpiresAt).toBeNull();
+  });
+
+  it('late worker (expired lease, reclaimed) cannot overwrite sent by the new worker', async () => {
+    const { store, tick } = setup();
+    await store.enqueue(alert());
+    const a = await store.claim('cs:cs_1', 60);
+    tick(2 * MIN);
+    const b = await store.claim('cs:cs_1', 60);
+    expect([a?.attempts, b?.attempts]).toEqual([1, 2]);
+    expect(await store.markSent('cs:cs_1', 're_new', 2)).toBe(true);
+    expect(await store.markSent('cs:cs_1', 're_late', 1)).toBe(false);
+    expect(await store.markFailed('cs:cs_1', 'late', { permanent: true }, 1)).toBe(false);
+    expect(store.rows.get('cs:cs_1')).toMatchObject({ notificationStatus: 'sent', providerMessageId: 're_new', lastError: null });
+  });
+
+  it('late worker cannot demote a reclaimed row to failed or dead', async () => {
+    const { store, tick } = setup();
+    await store.enqueue(alert());
+    await store.claim('cs:cs_1', 60);
+    tick(2 * MIN);
+    await store.claim('cs:cs_1', 60); // attempts 2, sending
+    expect(await store.markFailed('cs:cs_1', 'late', { permanent: true }, 1)).toBe(false);
+    expect(await store.markFailed('cs:cs_1', 'late', { permanent: false }, 1)).toBe(false);
+    expect(store.rows.get('cs:cs_1')).toMatchObject({ notificationStatus: 'sending', attempts: 2, lastError: null });
+    expect(await store.markFailed('cs:cs_1', 'ok', { permanent: false }, 2)).toBe(true);
+    expect(store.rows.get('cs:cs_1')).toMatchObject({ notificationStatus: 'failed', attempts: 2, lastError: 'ok' });
+  });
+
+  it('concurrent markFailed does not corrupt attempts: only one wins', async () => {
+    const { store, now } = setup();
+    await store.enqueue(alert());
+    await store.claim('cs:cs_1', 60);
+    const r = await Promise.all([
+      store.markFailed('cs:cs_1', 'a', { permanent: false }, 1),
+      store.markFailed('cs:cs_1', 'b', { permanent: false }, 1),
+    ]);
+    expect(r.filter(Boolean)).toHaveLength(1);
+    expect(store.rows.get('cs:cs_1')).toMatchObject({ notificationStatus: 'failed', attempts: 1 });
+    expect(store.rows.get('cs:cs_1')?.nextRetryAt.getTime()).toBe(now() + MIN);
   });
 
   it('row has no buyer PII fields', async () => {
@@ -185,28 +224,57 @@ describe('sales alert store (supabase adapter)', () => {
     expect(rpc).toHaveBeenNthCalledWith(3, 'claim_due_sales_alerts', { p_limit: 5, p_lease_seconds: 120 });
   });
 
-  it('markFailed backs off by attempts, and goes dead at 5 attempts or when permanent', async () => {
-    const updates: Record<string, unknown>[] = [];
-    let attempts = 2;
+  // Chain: update(values).eq('alert_key').eq('notification_status').eq('attempts').select('id') -> rows affected.
+  function fencedDb(affected: unknown[]) {
+    const calls: { values: Record<string, unknown>; filters: [string, unknown][] }[] = [];
     const db = {
       from: () => ({
-        select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { attempts }, error: null }) }) }),
         update: (values: Record<string, unknown>) => {
-          updates.push(values);
-          return { eq: async () => ({ error: null }) };
+          const call = { values, filters: [] as [string, unknown][] };
+          calls.push(call);
+          const chain = {
+            eq: (col: string, val: unknown) => {
+              call.filters.push([col, val]);
+              return chain;
+            },
+            select: async () => ({ data: affected, error: null }),
+          };
+          return chain;
         },
       }),
     };
-    const store = createSupabaseSalesAlertStore(db as unknown as SupabaseClient, () => new Date('2026-01-01T00:00:00Z'));
-    await store.markFailed('cs:cs_1', 'resend_500', { permanent: false });
-    expect(updates[0]).toMatchObject({ notification_status: 'failed', last_error: 'resend_500', lease_expires_at: null });
-    expect(updates[0]!.next_retry_at).toBe(new Date('2026-01-01T00:05:00Z').toISOString());
-    attempts = 5;
-    await store.markFailed('cs:cs_1', 'resend_500', { permanent: false });
-    expect(updates[1]).toMatchObject({ notification_status: 'dead' });
-    expect(updates[1]).not.toHaveProperty('next_retry_at');
-    attempts = 1;
-    await store.markFailed('cs:cs_1', 'resend_403', { permanent: true });
-    expect(updates[2]).toMatchObject({ notification_status: 'dead', last_error: 'resend_403' });
+    return { db: db as unknown as SupabaseClient, calls };
+  }
+  const FENCE = [
+    ['alert_key', 'cs:cs_1'],
+    ['notification_status', 'sending'],
+  ];
+
+  it('markFailed backs off by claimed attempts without a prior read, dead at 5 or permanent, fenced by attempts', async () => {
+    const { db, calls } = fencedDb([{ id: 'uuid-1' }]);
+    const store = createSupabaseSalesAlertStore(db, () => new Date('2026-01-01T00:00:00Z'));
+    expect(await store.markFailed('cs:cs_1', 'resend_500', { permanent: false }, 2)).toBe(true);
+    expect(calls[0]!.values).toMatchObject({ notification_status: 'failed', last_error: 'resend_500', lease_expires_at: null });
+    expect(calls[0]!.values.next_retry_at).toBe(new Date('2026-01-01T00:05:00Z').toISOString());
+    expect(calls[0]!.filters).toEqual([...FENCE, ['attempts', 2]]);
+    await store.markFailed('cs:cs_1', 'resend_500', { permanent: false }, 5);
+    expect(calls[1]!.values).toMatchObject({ notification_status: 'dead' });
+    expect(calls[1]!.values).not.toHaveProperty('next_retry_at');
+    await store.markFailed('cs:cs_1', 'resend_403', { permanent: true }, 1);
+    expect(calls[2]!.values).toMatchObject({ notification_status: 'dead', last_error: 'resend_403' });
+  });
+
+  it('markSent and markFailed return false when the fence matches no row', async () => {
+    const { db, calls } = fencedDb([]);
+    const store = createSupabaseSalesAlertStore(db, () => new Date('2026-01-01T00:00:00Z'));
+    expect(await store.markSent('cs:cs_1', 're_1', 1)).toBe(false);
+    expect(calls[0]!.filters).toEqual([...FENCE, ['attempts', 1]]);
+    expect(await store.markFailed('cs:cs_1', 'x', { permanent: false }, 1)).toBe(false);
+  });
+
+  it('markSent returns true when the fence matches', async () => {
+    const { db } = fencedDb([{ id: 'uuid-1' }]);
+    const store = createSupabaseSalesAlertStore(db, () => new Date('2026-01-01T00:00:00Z'));
+    expect(await store.markSent('cs:cs_1', 're_1', 1)).toBe(true);
   });
 });

@@ -125,6 +125,14 @@ describe('sendViaResend', () => {
     expect(r422).toEqual({ ok: false, code: 'resend_422', permanent: true });
   });
 
+  it('409 concurrent_idempotent_requests is transient, not permanent', async () => {
+    const r = await sendViaResend({
+      ...base,
+      fetchImpl: (async () => ok({ name: 'concurrent_idempotent_requests', message: 'x' }, 409)) as unknown as typeof fetch,
+    });
+    expect(r).toEqual({ ok: false, code: 'resend_409', permanent: false });
+  });
+
   it('network error is transient', async () => {
     const r = await sendViaResend({ ...base, fetchImpl: (async () => { throw new TypeError('fetch failed'); }) as unknown as typeof fetch });
     expect(r).toEqual({ ok: false, code: 'resend_network', permanent: false });
@@ -253,6 +261,49 @@ describe('createSalesAlertDispatcher', () => {
     await expect(d.dispatch('cs:cs_1')).resolves.toBeUndefined();
     await expect(d.sweep(10)).resolves.toBe(0);
     expect(JSON.stringify(logs)).not.toContain('dono@example.com');
+  });
+
+  it('a late worker whose lease expired cannot overwrite the new worker result, and only logs a code', async () => {
+    const { store, tick } = setup();
+    await store.enqueue(alert());
+    const logs: unknown[] = [];
+    let release!: (r: SendResult) => void;
+    const slow = new Promise<SendResult>((res) => { release = res; });
+    const sendEmail = vi
+      .fn<(m: OutgoingMail) => Promise<SendResult>>()
+      .mockReturnValueOnce(slow)
+      .mockResolvedValue({ ok: true as const, id: 're_new' });
+    const d = createSalesAlertDispatcher({ store, env: env(), sendEmail, log: (e) => logs.push(e) });
+    const late = d.dispatch('cs:cs_1'); // attempts 1, hangs in send
+    await vi.waitFor(() => expect(sendEmail).toHaveBeenCalledTimes(1));
+    tick(121_000);
+    expect(await d.sweep(10)).toBe(1); // attempts 2, sent
+    release({ ok: false, code: 'resend_403', permanent: true });
+    await late;
+    expect(store.rows.get('cs:cs_1')).toMatchObject({ notificationStatus: 'sent', providerMessageId: 're_new', attempts: 2, lastError: null });
+    expect(logs).toContainEqual({ event: 'sales_alert_stale_attempt', alertKey: 'cs:cs_1', code: 'resend_403' });
+  });
+
+  it('a late worker that delivered cannot downgrade a reclaimed row either, and logs the stale markSent', async () => {
+    const { store, tick } = setup();
+    await store.enqueue(alert());
+    const logs: unknown[] = [];
+    let release!: (r: SendResult) => void;
+    const slow = new Promise<SendResult>((res) => { release = res; });
+    const sendEmail = vi
+      .fn<(m: OutgoingMail) => Promise<SendResult>>()
+      .mockReturnValueOnce(slow)
+      .mockResolvedValue({ ok: false as const, code: 'resend_500', permanent: false });
+    const d = createSalesAlertDispatcher({ store, env: env(), sendEmail, log: (e) => logs.push(e) });
+    const late = d.dispatch('cs:cs_1');
+    await vi.waitFor(() => expect(sendEmail).toHaveBeenCalledTimes(1));
+    tick(121_000);
+    await d.sweep(10); // attempts 2 -> failed
+    release({ ok: true, id: 're_late' });
+    await late;
+    // the late send was delivered but the fence refused markSent: row stays with the current attempt state
+    expect(store.rows.get('cs:cs_1')).toMatchObject({ notificationStatus: 'failed', attempts: 2, lastError: 'resend_500', providerMessageId: null });
+    expect(logs).toContainEqual({ event: 'sales_alert_stale_attempt', alertKey: 'cs:cs_1' });
   });
 
   it('a markSent failure after a successful send does not throw or resend', async () => {

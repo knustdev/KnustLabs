@@ -7,7 +7,7 @@ Objetivo: enviar um e-mail ao dono a cada venda aprovada no Stripe (compra únic
 - **Webhook Fastify estendido.** O alerta roda dentro do mesmo `POST /webhooks/stripe` que já libera as compras. Não há Edge Function nova.
 - **Motivo:** o webhook já valida a assinatura, já tem a idempotência por `event.id` (`recordEvent`) e já acessa o banco. Uma função separada duplicaria isso.
 - **Outbox no Postgres.** Cada alerta vira uma linha em `public.sales_alerts` antes do envio. Quem envia é o dispatcher (`apps/api/src/sales-alerts.ts`), via Resend.
-- **Isolamento.** Qualquer falha do alerta é registrada (só ids e códigos) e engolida. A resposta do webhook continua `200` e a compra continua gravada. Há um orçamento de 4 s por etapa (`ALERT_BUDGET_MS`), porque a Vercel congela a função após a resposta.
+- **Isolamento.** Qualquer falha do alerta é registrada (só ids e códigos) e engolida. A resposta do webhook continua `200` e a compra continua gravada. Há um orçamento único de 4 s (`ALERT_BUDGET_MS`) somado para todo o trabalho de alerta da requisição (enqueue, dispatch e sweep, inclusive no evento duplicado). Etapa que estoura é abandonada e o sweep é pulado se o orçamento acabou. A Vercel congela a função após a resposta.
 
 Arquivos:
 
@@ -54,7 +54,7 @@ Regras:
 
 - **Tentativas máximas:** 5.
 - **Backoff após falha** (pela tentativa que falhou): 1 min, 5 min, 30 min, 2 h, 12 h.
-- **Falha permanente** (Resend 4xx que não seja 429, como domínio não verificado ou formato) vai direto para `dead`.
+- **Falha permanente** (Resend 4xx que não seja 429 nem 409, como domínio não verificado ou formato) vai direto para `dead`. O 409 `concurrent_idempotent_requests` é transitório (mesma chave ainda em voo no Resend) e segue o backoff.
 - **Falha transitória** (5xx, 429, timeout de 3 s, rede, resposta sem `id`) vira `failed` e agenda retry.
 - **Lease:** 120 s. Um worker que morre com a linha em `sending` deixa a lease vencer. Outro worker pode pegar a linha depois. Se já foi a 5ª tentativa, a linha vira `dead` com `last_error = lease_expired`.
 - **Idempotência no envio:** o header `Idempotency-Key` é `sales-alert/<alert_key>`. O Resend guarda essa chave por 24 h. Um reenvio depois disso pode duplicar (risco aceito).
@@ -200,7 +200,7 @@ Contagem da suíte no SHA desta entrega: `npx vitest run` → 63 arquivos passad
 ## 10. Limitações conhecidas
 
 - **Idempotency-Key do Resend vale 24 h.** Reenvio após esse prazo pode duplicar.
-- **Worker atrasado sobrescreve status.** `markSent` e `markFailed` não checam um `claim_token`. Se um worker com lease vencida terminar depois do outro, ele pode sobrescrever o estado. O envio em si não duplica (idempotência), mas o status pode ficar errado.
+- **Worker atrasado é barrado por fencing de tentativa.** `markSent` e `markFailed` só atualizam a linha `sending` com `attempts` igual ao valor devolvido pelo claim; senão retornam `false` e o dispatcher só loga `sales_alert_stale_attempt`. Consequência: se um worker atrasado entregou o e-mail mas outro já reclamou a linha, o status reflete a tentativa nova (o reenvio é coberto pela Idempotency-Key, por 24 h).
 - **Cron diário no Hobby.** Falha só é reenviada no próximo webhook ou no cron do dia seguinte, a não ser que o `pg_cron` da seção 4 seja adotado.
 - **Enqueue perdido se o banco cair.** O enqueue roda antes de `recordEvent`. Se o `recordEvent` falhar, o webhook responde 500 e a Stripe reenvia (o enqueue é idempotente). Se o enqueue falhar e o `recordEvent` passar, o evento não é reenviado: o alerta se perde e fica só um log.
 - **Pix pendente só alerta quando confirmar.** Por design. Não há alerta de "pagamento iniciado".

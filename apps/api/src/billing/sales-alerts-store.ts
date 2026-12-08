@@ -52,9 +52,16 @@ export interface SalesAlertStore {
   /** Atomic. Null = another worker took it, or not eligible. */
   claim(alertKey: string, leaseSeconds: number): Promise<SalesAlertRow | null>;
   claimDue(limit: number, leaseSeconds: number): Promise<SalesAlertRow[]>;
-  markSent(alertKey: string, providerMessageId: string): Promise<void>;
-  /** Backoff by attempts; 'dead' when permanent or attempts >= 5. */
-  markFailed(alertKey: string, errorCode: string, opts: { permanent: boolean }): Promise<void>;
+  /**
+   * Fenced by attempt: only updates the row still 'sending' with attempts === claimedAttempts
+   * (the value returned by claim/claimDue). False = a newer claim owns the row; nothing changed.
+   */
+  markSent(alertKey: string, providerMessageId: string, claimedAttempts: number): Promise<boolean>;
+  /**
+   * Same fence as markSent. Backoff from claimedAttempts; 'dead' when permanent or claimedAttempts >= 5.
+   * No read-then-write: a single conditional update.
+   */
+  markFailed(alertKey: string, errorCode: string, opts: { permanent: boolean }, claimedAttempts: number): Promise<boolean>;
 }
 
 type Clock = () => Date;
@@ -129,22 +136,24 @@ export function createMemorySalesAlertStore(clock: Clock = () => new Date()): Me
         .slice(0, limit)
         .map((r) => take(r, now, leaseSeconds));
     },
-    async markSent(alertKey, providerMessageId) {
+    async markSent(alertKey, providerMessageId, claimedAttempts) {
       const r = rows.get(alertKey);
-      if (!r) return;
+      if (!r || r.notificationStatus !== 'sending' || r.attempts !== claimedAttempts) return false;
       r.notificationStatus = 'sent';
       r.providerMessageId = providerMessageId;
       r.sentAt = clock();
       r.leaseExpiresAt = null;
+      return true;
     },
-    async markFailed(alertKey, errorCode, { permanent }) {
+    async markFailed(alertKey, errorCode, { permanent }, claimedAttempts) {
       const r = rows.get(alertKey);
-      if (!r) return;
-      const dead = permanent || r.attempts >= MAX_ATTEMPTS;
+      if (!r || r.notificationStatus !== 'sending' || r.attempts !== claimedAttempts) return false;
+      const dead = permanent || claimedAttempts >= MAX_ATTEMPTS;
       r.notificationStatus = dead ? 'dead' : 'failed';
       r.lastError = errorCode;
       r.leaseExpiresAt = null;
-      if (!dead) r.nextRetryAt = new Date(clock().getTime() + nextRetryDelayMs(r.attempts));
+      if (!dead) r.nextRetryAt = new Date(clock().getTime() + nextRetryDelayMs(claimedAttempts));
+      return true;
     },
   };
 }
@@ -156,6 +165,7 @@ function fail(op: string, error: { code?: string } | null): void {
   if (error) throw new Error(`supabase ${op} failed${error.code ? ` (${error.code})` : ''}`);
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- PostgREST row, mapped by toRow
 type DbRow = Record<string, any>;
 
 function toRow(r: DbRow): SalesAlertRow {
@@ -211,42 +221,38 @@ export function createSupabaseSalesAlertStore(db: SupabaseClient, clock: Clock =
       fail('claimDueSalesAlerts', error);
       return ((data as DbRow[] | null) ?? []).map(toRow);
     },
-    async markSent(alertKey, providerMessageId) {
-      fail(
-        'markSalesAlertSent',
-        (
-          await db
-            .from('sales_alerts')
-            .update({
-              notification_status: 'sent',
-              provider_message_id: providerMessageId,
-              sent_at: clock().toISOString(),
-              lease_expires_at: null,
-            })
-            .eq('alert_key', alertKey)
-        ).error,
-      );
+    async markSent(alertKey, providerMessageId, claimedAttempts) {
+      const { data, error } = await db
+        .from('sales_alerts')
+        .update({
+          notification_status: 'sent',
+          provider_message_id: providerMessageId,
+          sent_at: clock().toISOString(),
+          lease_expires_at: null,
+        })
+        .eq('alert_key', alertKey)
+        .eq('notification_status', 'sending')
+        .eq('attempts', claimedAttempts)
+        .select('id');
+      fail('markSalesAlertSent', error);
+      return (data?.length ?? 0) > 0;
     },
-    async markFailed(alertKey, errorCode, { permanent }) {
-      const cur = await db.from('sales_alerts').select('attempts').eq('alert_key', alertKey).maybeSingle();
-      fail('markSalesAlertFailed.read', cur.error);
-      if (!cur.data) return;
-      const attempts = cur.data.attempts as number;
-      const dead = permanent || attempts >= MAX_ATTEMPTS;
-      fail(
-        'markSalesAlertFailed',
-        (
-          await db
-            .from('sales_alerts')
-            .update({
-              notification_status: dead ? 'dead' : 'failed',
-              last_error: errorCode,
-              lease_expires_at: null,
-              ...(dead ? {} : { next_retry_at: new Date(clock().getTime() + nextRetryDelayMs(attempts)).toISOString() }),
-            })
-            .eq('alert_key', alertKey)
-        ).error,
-      );
+    async markFailed(alertKey, errorCode, { permanent }, claimedAttempts) {
+      const dead = permanent || claimedAttempts >= MAX_ATTEMPTS;
+      const { data, error } = await db
+        .from('sales_alerts')
+        .update({
+          notification_status: dead ? 'dead' : 'failed',
+          last_error: errorCode,
+          lease_expires_at: null,
+          ...(dead ? {} : { next_retry_at: new Date(clock().getTime() + nextRetryDelayMs(claimedAttempts)).toISOString() }),
+        })
+        .eq('alert_key', alertKey)
+        .eq('notification_status', 'sending')
+        .eq('attempts', claimedAttempts)
+        .select('id');
+      fail('markSalesAlertFailed', error);
+      return (data?.length ?? 0) > 0;
     },
   };
 }

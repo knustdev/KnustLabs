@@ -521,4 +521,55 @@ describe('sales alerts via webhook', () => {
     expect(store.purchases.get('cs_test_1')?.paymentStatus).toBe('paid');
     expect(alertStore.rows.get('cs:cs_test_1')?.notificationStatus).toBe('sending');
   }, 10_000);
+
+  it('hung Resend: one shared ~4s budget, 200, and the sweep is skipped after the overrun', async () => {
+    const { app, alertStore } = await alertSetup({ send: () => new Promise<SendResult>(() => {}) });
+    const claimDue = vi.spyOn(alertStore, 'claimDue');
+    const t0 = Date.now();
+    const res = await send(app, ev('checkout.session.completed', paidSession(), live, 'evt_budget'));
+    expect(res.statusCode).toBe(200);
+    expect(Date.now() - t0).toBeLessThan(4500);
+    expect(claimDue).not.toHaveBeenCalled();
+  }, 10_000);
+
+  it('dispatch and sweep share the same budget (not 4s each)', async () => {
+    let calls = 0;
+    const { app, alertStore, sendEmail } = await alertSetup({
+      send: async () => {
+        if (++calls > 1) return new Promise<SendResult>(() => {});
+        await new Promise((r) => setTimeout(r, 2500));
+        return { ok: true, id: 're_ok' };
+      },
+    });
+    await alertStore.enqueue({
+      alertKey: 'cs:other',
+      checkoutSessionId: 'other',
+      eventType: 'checkout.session.completed',
+      livemode: true,
+      amount: 1000,
+      currency: 'brl',
+      productName: 'Setup',
+    });
+    const t0 = Date.now();
+    const res = await send(app, ev('checkout.session.completed', paidSession(), live, 'evt_shared'));
+    expect(res.statusCode).toBe(200);
+    expect(sendEmail).toHaveBeenCalledTimes(2); // sweep still ran inside the remaining budget
+    expect(Date.now() - t0).toBeLessThan(4500);
+  }, 10_000);
+
+  it('duplicate event sweep uses the same ~4s budget and still returns 200', async () => {
+    let hang = false;
+    const { app, alertStore } = await alertSetup({
+      send: async () => (hang ? new Promise<SendResult>(() => {}) : { ok: false, code: 'resend_500', permanent: false }),
+      clock: () => new Date(Date.now() + 10 * 60_000),
+    });
+    const event = ev('checkout.session.completed', paidSession(), live, 'evt_dup_budget');
+    await send(app, event);
+    expect(alertStore.rows.get('cs:cs_test_1')?.notificationStatus).toBe('failed');
+    hang = true;
+    const t0 = Date.now();
+    const res = await send(app, event);
+    expect(res.statusCode).toBe(200);
+    expect(Date.now() - t0).toBeLessThan(4500);
+  }, 10_000);
 });
