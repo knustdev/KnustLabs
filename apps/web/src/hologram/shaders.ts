@@ -62,7 +62,6 @@ void main() {
 `;
 
 export const fragmentShader = /* glsl */ `
-precision mediump float;
 uniform float uHue;
 uniform float uHover;
 uniform float uOpacity;
