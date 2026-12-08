@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasActiveEntitlement, mapStripeStatus } from './subscription.js';
+import { hasActiveEntitlement, hasPurchaseEntitlement, mapStripeStatus } from './subscription.js';
 
 const future = new Date('2030-01-01');
 const now = new Date('2026-12-07');
@@ -26,5 +26,21 @@ describe('hasActiveEntitlement', () => {
       expect(hasActiveEntitlement({ state, currentPeriodEnd: future, now })).toBe(false);
     }
     expect(hasActiveEntitlement({ state: 'active', currentPeriodEnd: null, now })).toBe(false);
+  });
+});
+
+describe('hasPurchaseEntitlement', () => {
+  const base = { paymentStatus: 'paid', refundedAt: null, disputedAt: null };
+  it('grants lifetime access when paid and untouched (no period end)', () => {
+    expect(hasPurchaseEntitlement(base)).toBe(true);
+  });
+  it.each(['unpaid', 'failed', 'pending', ''])('denies payment_status %j', (paymentStatus) => {
+    expect(hasPurchaseEntitlement({ ...base, paymentStatus })).toBe(false);
+  });
+  it('denies when refunded', () => {
+    expect(hasPurchaseEntitlement({ ...base, refundedAt: new Date() })).toBe(false);
+  });
+  it('denies when disputed', () => {
+    expect(hasPurchaseEntitlement({ ...base, disputedAt: new Date() })).toBe(false);
   });
 });

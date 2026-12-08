@@ -2,9 +2,18 @@ import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import Fastify, { type FastifyInstance } from 'fastify';
+import Stripe from 'stripe';
 import type { ServerEnv } from '@knust/validation';
+import { createSupabaseStore, type BillingStore } from './billing/store.js';
+import { registerCheckoutRoutes, type StripeCheckoutClient } from './checkout.js';
+import { registerWebhookRoutes, type StripeWebhookClient } from './webhooks.js';
 
-export async function buildApp(env: ServerEnv): Promise<FastifyInstance> {
+export interface AppDeps {
+  stripe?: StripeCheckoutClient & Partial<StripeWebhookClient>;
+  store?: BillingStore;
+}
+
+export async function buildApp(env: ServerEnv, deps: AppDeps = {}): Promise<FastifyInstance> {
   const app = Fastify({
     logger: env.NODE_ENV === 'test' ? false : { redact: ['req.headers.authorization', 'req.headers.cookie'] },
     bodyLimit: 1_048_576,
@@ -15,6 +24,16 @@ export async function buildApp(env: ServerEnv): Promise<FastifyInstance> {
   await app.register(rateLimit, { max: 120, timeWindow: '1 minute' });
 
   app.get('/health', async () => ({ status: 'ok' }));
+
+  const stripe = deps.stripe ?? (env.STRIPE_SECRET_KEY ? new Stripe(env.STRIPE_SECRET_KEY) : undefined);
+  registerCheckoutRoutes(app, { env, stripe });
+
+  const store =
+    deps.store ??
+    (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY
+      ? createSupabaseStore(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY)
+      : undefined);
+  registerWebhookRoutes(app, { env, stripe, store });
 
   // Consistent error shape; never leak internals on 5xx.
   app.setErrorHandler((err: { statusCode?: number; message: string }, req, reply) => {

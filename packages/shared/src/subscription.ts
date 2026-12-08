@@ -47,3 +47,14 @@ export function hasActiveEntitlement({ state, currentPeriodEnd, now = new Date()
   if (state !== 'active' && state !== 'trialing') return false;
   return currentPeriodEnd !== null && currentPeriodEnd.getTime() > now.getTime();
 }
+
+export interface PurchaseEntitlementInput {
+  paymentStatus: string;
+  refundedAt: Date | null;
+  disputedAt: Date | null;
+}
+
+/** One-time (lifetime) purchase: no period end. Revoked on refund or dispute. */
+export function hasPurchaseEntitlement({ paymentStatus, refundedAt, disputedAt }: PurchaseEntitlementInput): boolean {
+  return paymentStatus === 'paid' && refundedAt === null && disputedAt === null;
+}
