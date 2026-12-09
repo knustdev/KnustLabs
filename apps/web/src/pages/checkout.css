@@ -70,3 +70,32 @@
 }
 .co-back { justify-self: start; }
 @media (max-width: 63.99rem) { .co-aside .co-h, .co-aside .co-list, .co-aside .co-terms { display: none; } .co-aside-in { padding-block: var(--space-6); } }
+
+/* Conversion triggers (derived from plan data) + interactions. transform/opacity only. */
+.co-why { padding: var(--space-4); border: 1px solid var(--signal); border-radius: var(--radius-3); background: color-mix(in srgb, var(--signal) 5%, var(--bg)); }
+.co-why-title { margin: 0 0 var(--space-2); font: var(--weight-strong) var(--text-18)/1.2 var(--font-display); color: var(--signal); }
+.co-why ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); font-size: var(--text-14); }
+.co-why li { display: flex; gap: var(--space-2); align-items: flex-start; }
+.co-why .co-check { color: var(--signal); }
+.co-trust { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.co-trust li { padding: 0.35rem 0.8rem; border: 1px solid var(--line); border-radius: var(--radius-pill); font-size: var(--text-12); font-weight: var(--weight-medium); color: var(--muted); background: var(--surface); }
+.co-pay-bar { border-radius: var(--radius-4); }
+.co-split, .co-split button, .co-split input, .co-split summary { font-family: var(--font-ui); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .co-choice { transition: transform var(--duration-base) var(--ease-out), border-color var(--duration-fast) var(--ease), box-shadow var(--duration-fast) var(--ease); }
+  .co-choice:active { transform: scale(0.99); }
+  .co-choice[data-selected='true'] .co-radio::after { animation: co-pop var(--duration-base) var(--ease-out) both; }
+  .co-big-price, .co-why { animation: co-swap var(--duration-base) var(--ease-out) both; }
+  .co-pay-bar .ui-btn:not(:disabled) { animation: co-nudge 2.4s var(--ease-in-out) 1.2s 2; }
+  .co-more > summary { transition: transform var(--duration-fast) var(--ease-out); }
+  .co-more > summary:active { transform: scale(0.99); }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .co-choice:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); }
+  .co-trust li { transition: transform var(--duration-fast) var(--ease-out); }
+  .co-trust li:hover { transform: translateY(-2px); }
+}
+@keyframes co-pop { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes co-swap { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes co-nudge { 0%, 70%, 100% { transform: none; } 80% { transform: scale(1.025); } 90% { transform: scale(0.99); } }
