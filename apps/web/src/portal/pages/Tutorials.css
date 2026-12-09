@@ -1,0 +1,42 @@
+/* Central de aprendizagem: listagem e detalhe. Sem estilos inline. */
+.kp-tut-progress { display: grid; gap: var(--space-3); margin-bottom: var(--space-6); }
+.kp-tut-section-title { margin: 0; font: var(--weight-strong) var(--text-18)/var(--leading-snug) var(--font-display); color: var(--accent-ink); }
+.kp-tut-bar { width: 100%; height: 0.6rem; accent-color: var(--signal); }
+.kp-tut-progress-text { margin: 0; font: var(--weight-medium) var(--text-14)/1.4 var(--font-ui); color: var(--accent-ink); }
+.kp-tut-saved { font-weight: normal; color: var(--muted); }
+.kp-tut-filters { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-bottom: var(--space-2); }
+.kp-tut-field { display: grid; gap: var(--space-1); font: var(--weight-medium) var(--text-14)/1.2 var(--font-ui); color: var(--muted); }
+.kp-tut-field:first-child { flex: 1 1 16rem; }
+.kp-tut-input { padding: var(--space-2) var(--space-3); font: var(--text-14)/1.3 var(--font-ui); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-2); }
+.kp-tut-input:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.kp-tut-count { min-height: 1.4em; margin: 0 0 var(--space-4); font: var(--text-14)/1.4 var(--font-ui); color: var(--muted); }
+.kp-tut-none, .kp-tut-soon { margin: 0; font: var(--text-14)/var(--leading-body) var(--font-ui); color: var(--muted); }
+.kp-tut-category { display: grid; gap: var(--space-3); margin-bottom: var(--space-6); }
+.kp-tut-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
+.kp-tut-grid > .kp-card.kp-tut-card { display: grid; gap: var(--space-2); align-content: start; margin-top: 0; }
+.kp-tut-card.is-done { border-color: color-mix(in srgb, var(--success) 40%, var(--line)); }
+.kp-tut-meta, .kp-tut-flags { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); margin: 0; font: var(--text-12)/1.4 var(--font-ui); color: var(--muted); }
+.kp-tut-card-title { margin: 0; font: var(--weight-strong) var(--text-18)/var(--leading-snug) var(--font-display); }
+.kp-tut-link { color: var(--accent-ink); text-decoration: none; }
+.kp-tut-link:hover { color: var(--signal); }
+.kp-tut-link:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.kp-tut-desc { margin: 0; font: var(--text-14)/var(--leading-body) var(--font-ui); color: var(--muted); }
+.kp-tut-state { font-weight: var(--weight-medium); }
+.kp-tut-state.is-done { color: var(--success); }
+.kp-tut-video { color: var(--signal); font-weight: var(--weight-medium); }
+
+/* Detalhe */
+.kp-tut-detail-meta { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-4); font: var(--text-14)/1.4 var(--font-ui); color: var(--muted); }
+.kp-tut-back { display: inline-block; margin-bottom: var(--space-4); font: var(--text-14)/1.4 var(--font-ui); color: var(--signal); }
+.kp-tut-body { display: grid; gap: var(--space-3); }
+.kp-tut-body h2 { margin: var(--space-3) 0 0; font: var(--weight-strong) var(--text-18)/var(--leading-snug) var(--font-display); color: var(--accent-ink); }
+.kp-tut-body p, .kp-tut-body li { margin: 0; font: var(--text-14)/var(--leading-body) var(--font-ui); color: var(--ink); }
+.kp-tut-body ul, .kp-tut-body ol { margin: 0; padding-left: var(--space-6); display: grid; gap: var(--space-2); }
+.kp-tut-warning { padding: var(--space-3); color: var(--ink); background: var(--surface-2); border-left: 3px solid var(--signal); border-radius: var(--radius-1); }
+.kp-tut-planned { margin: 0 0 var(--space-6); display: grid; gap: var(--space-2); }
+.kp-tut-planned p { margin: 0; font: var(--text-14)/var(--leading-body) var(--font-ui); color: var(--muted); }
+.kp-tut-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-6); }
+.kp-tut-done-btn { padding: var(--space-2) var(--space-4); font: var(--weight-medium) var(--text-14)/1.2 var(--font-ui); color: var(--accent-ink); background: transparent; border: 1px solid var(--line); border-radius: var(--radius-pill); cursor: pointer; }
+.kp-tut-done-btn[aria-pressed='true'] { color: var(--surface); background: var(--signal); border-color: var(--signal); }
+.kp-tut-done-btn:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.kp-tut-next { font: var(--weight-medium) var(--text-14)/1.4 var(--font-ui); color: var(--signal); }

@@ -178,3 +178,8 @@ Arquivo `apps/web/src/lib/auth.ts` (login e sessão, usado pelo provider): `pars
 ## Testes existentes
 
 Um `*.test.tsx` ao lado de cada componente e página do portal (ex.: `PortalShell.test.tsx`, `PortalState.test.tsx`, `UnavailableCard.test.tsx`, `Downloads.test.tsx`, `License.test.tsx`, `Billing.test.tsx`). `NotificationsPanel.test.tsx` cobre o componente não montado. Não há teste de navegador do portal.
+
+
+## Documentos relacionados (2026-12-09)
+
+Tokens e classes `kp-*`/`ix-*`: [CUSTOMER_PORTAL_DESIGN_SYSTEM.md](CUSTOMER_PORTAL_DESIGN_SYSTEM.md). Componentes novos desta fase (`VideoPlayer`, `CopyCommand`, assistente) não estão detalhados acima; ver o código em `apps/web/src/portal/components` e `apps/web/src/portal/assistant`.

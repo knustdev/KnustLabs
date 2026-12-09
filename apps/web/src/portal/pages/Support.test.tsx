@@ -31,6 +31,8 @@ describe('Support', () => {
   });
 
   it('renders no form or input that would pretend to send', () => {
-    expect(render()).not.toMatch(/<form|<input|<textarea|<select/);
+    // O AssistantDock (último filho) tem o chat; a checagem vale só para a página.
+    const page = render().split('<div class="ad">')[0];
+    expect(page).not.toMatch(/<form|<input|<textarea|<select/);
   });
 });

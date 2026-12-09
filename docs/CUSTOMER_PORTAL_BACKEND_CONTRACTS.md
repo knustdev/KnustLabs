@@ -216,3 +216,8 @@ Convenção proposta para todos: auth Bearer; 401 `unauthorized`; 503 `account_u
 | 403 `no_access` em download | mensagem de acesso inativo |
 | 429 `download_limit` | "Limite de 5 cópias por dia" |
 | 409 em claim | `already_claimed` → "Entre com a sua senha"; `payment_pending` → "Aguarde…" |
+
+
+## Documentos relacionados (2026-12-09)
+
+Plano mestre e estado por fatia: [CUSTOMER_PORTAL_MASTERPLAN.md](CUSTOMER_PORTAL_MASTERPLAN.md). Contratos propostos (tickets, notificações, assistente, admin, rewrites): [CUSTOMER_PORTAL_API_CONTRACTS.md](CUSTOMER_PORTAL_API_CONTRACTS.md). Nota: os nomes propostos lá diferem de alguns da seção B; a sessão da API escolhe um conjunto.

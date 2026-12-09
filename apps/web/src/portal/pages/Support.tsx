@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { AssistantDock } from '../assistant/AssistantDock';
 import { PageHeader } from '../components/PageHeader';
 import './Support.css';
 
@@ -57,6 +58,7 @@ export function Support() {
           </p>
         </section>
       </div>
+      <AssistantDock />
     </>
   );
 }

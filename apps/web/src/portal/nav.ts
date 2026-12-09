@@ -1,3 +1,5 @@
+import { tutorialSearchEntries } from './content/tutorials';
+
 export interface PortalNavItem {
   to: string;
   label: string;
@@ -27,5 +29,17 @@ export const PORTAL_NAV: PortalNavItem[] = [
 
 /** Destinos reais que existem dentro de paginas ja listadas acima. */
 export const PORTAL_SEARCH_CATALOG: PortalSearchEntry[] = [
+  ...tutorialSearchEntries(),
+  { label: 'Status do produto', to: '/conta', hint: 'Visão geral' },
+  { label: 'Atividade recente', to: '/conta', hint: 'Visão geral' },
+  { label: 'Requisitos do produto', to: '/conta/produto', hint: 'Meu produto' },
+  { label: 'Ver instalação', to: '/conta/instalacao', hint: 'Instalação' },
+  { label: 'Central de downloads', to: '/conta/downloads', hint: 'Downloads' },
+  { label: 'SHA-256 verificação', to: '/conta/downloads', hint: 'Downloads' },
+  { label: 'Histórico de downloads', to: '/conta/downloads', hint: 'Downloads' },
+  { label: 'Assistente IA', to: '/conta/assistente', hint: 'Assistente IA' },
+  { label: 'Perguntas frequentes', to: '/conta/suporte', hint: 'Suporte' },
+  { label: 'Cópias emitidas (ativações)', to: '/conta/licenca', hint: 'Minha licença' },
+  { label: 'Histórico de pagamentos', to: '/conta/assinatura', hint: 'Assinatura e cobrança' },
   { label: 'Alterar senha', to: '/conta/configuracoes', hint: 'Configurações' },
 ];

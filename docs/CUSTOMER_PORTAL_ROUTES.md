@@ -59,3 +59,8 @@ Não há chamada em `/conta/produto`, `/conta/tutoriais`, `/conta/suporte` nem `
 - `/conta/licenca` e `/conta/downloads` disparam o `GET` ao montar, mesmo quando o acesso está inativo. O backend responde os dados (ou `active: false`); a tela decide o que mostrar.
 - Em `Downloads`, a lista de cópias é carregada mesmo sem acesso ativo. A tabela mostra vazio ou os dados existentes.
 - Erros de `useRemote` que não são 401 viram `unavailable`; a página mostra o estado sem detalhe do erro.
+
+
+## Documentos relacionados (2026-12-09)
+
+Plano mestre das 10 rotas: [CUSTOMER_PORTAL_MASTERPLAN.md](CUSTOMER_PORTAL_MASTERPLAN.md). Downloads: [DOWNLOADS_AND_DELIVERABLES.md](DOWNLOADS_AND_DELIVERABLES.md). Instalação: [INSTALLATION_GUIDES.md](INSTALLATION_GUIDES.md). Assistente: [KNUST_AI_ASSISTANT.md](KNUST_AI_ASSISTANT.md). Rewrites por rota nova: [CUSTOMER_PORTAL_API_CONTRACTS.md](CUSTOMER_PORTAL_API_CONTRACTS.md), seção 5.

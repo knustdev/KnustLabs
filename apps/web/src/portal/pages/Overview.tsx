@@ -13,6 +13,7 @@ import {
   type LicenseInfo,
   type PaymentItem,
 } from '../../lib/account';
+import { AssistantDock } from '../assistant/AssistantDock';
 import { PageHeader } from '../components/PageHeader';
 import { PortalState } from '../components/PortalState';
 import { PORTAL_NAV } from '../nav';
@@ -251,16 +252,19 @@ export function Overview() {
   };
 
   return (
-    <OverviewView
-      status={status}
-      entitlement={entitlement}
-      license={license}
-      downloads={downloads}
-      payments={payments}
-      portalBusy={portalBusy}
-      portalError={portalError}
-      onManage={() => void manage()}
-      onLogout={logout}
-    />
+    <>
+      <OverviewView
+        status={status}
+        entitlement={entitlement}
+        license={license}
+        downloads={downloads}
+        payments={payments}
+        portalBusy={portalBusy}
+        portalError={portalError}
+        onManage={() => void manage()}
+        onLogout={logout}
+      />
+      <AssistantDock />
+    </>
   );
 }

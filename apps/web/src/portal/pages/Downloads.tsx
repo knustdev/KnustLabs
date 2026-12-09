@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { clearSession } from '../../lib/auth';
 import { Button } from '../../components/Button';
+import { AssistantDock } from '../assistant/AssistantDock';
 import {
   downloadSetup,
   fetchDownloads,
@@ -285,15 +286,18 @@ export function Downloads() {
   };
 
   return (
-    <DownloadsView
-      status={status}
-      entitlement={entitlement}
-      busy={busy}
-      progress={progress}
-      feedback={feedback}
-      onDownload={() => void onDownload()}
-      copies={copies}
-      license={license}
-    />
+    <>
+      <DownloadsView
+        status={status}
+        entitlement={entitlement}
+        busy={busy}
+        progress={progress}
+        feedback={feedback}
+        onDownload={() => void onDownload()}
+        copies={copies}
+        license={license}
+      />
+      <AssistantDock />
+    </>
   );
 }

@@ -1,5 +1,6 @@
 import { useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { AssistantDock } from '../assistant/AssistantDock';
 import { CopyCommand } from '../components/CopyCommand';
 import { PageHeader } from '../components/PageHeader';
 import { INSTALL_TRACKS, UNDO_TEXT, type InstallTrack } from '../content/install';
@@ -104,6 +105,7 @@ export function Installation() {
         <h2 id="kp-install-undo-title" className="kp-install-step-title">Desfazer</h2>
         <p className="kp-install-body">{UNDO_TEXT}</p>
       </section>
+      <AssistantDock />
     </>
   );
 }
