@@ -1,22 +1,24 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { expect, test } from 'vitest';
+import { PortalTopbar } from './components/PortalTopbar';
 import { PORTAL_NAV } from './nav';
 import { PortalSidebar } from './PortalShell';
 
-const html = (path: string) =>
+const html = (path: string, collapsed = false) =>
   renderToStaticMarkup(
     <MemoryRouter initialEntries={[path]}>
-      <PortalSidebar onLogout={() => undefined} />
+      <PortalSidebar id="portal-sidebar" onLogout={() => undefined} collapsed={collapsed} onToggleCollapse={() => undefined} />
     </MemoryRouter>,
   );
 
-test('sidebar has 8 links inside a labelled nav', () => {
+test('sidebar has 10 links inside a labelled nav', () => {
   const h = html('/conta');
-  expect(PORTAL_NAV).toHaveLength(8);
+  expect(PORTAL_NAV).toHaveLength(10);
   expect(h).toMatch(/<nav aria-label="[^"]+"/);
-  expect(h.match(/<a /g)?.length).toBe(8 + 1); // 8 nav links + wordmark
+  expect(h.match(/<a /g)?.length).toBe(10 + 1); // 10 nav links + wordmark
   expect(h).toContain('Sair');
+  expect(h).toContain('Minha conta');
 });
 
 test('only the active route has aria-current', () => {
@@ -27,4 +29,36 @@ test('only the active route has aria-current', () => {
 
 test('overview is not active on nested routes (end match)', () => {
   expect(html('/conta/suporte')).not.toMatch(/aria-current="page"[^>]*href="\/conta"[ >]/);
+});
+
+test('collapse button exposes aria-expanded and aria-controls; collapsed adds titles', () => {
+  const open = html('/conta');
+  expect(open).toMatch(/aria-expanded="true"[^>]*aria-controls="portal-sidebar"|aria-controls="portal-sidebar"[^>]*aria-expanded="true"/);
+  const closed = html('/conta', true);
+  expect(closed).toContain('aria-expanded="false"');
+  expect(closed).toContain('title="Downloads"');
+  expect(open).not.toContain('title="Downloads"');
+});
+
+test('shell markup has no inline style', () => {
+  const shell = renderToStaticMarkup(
+    <MemoryRouter initialEntries={['/conta/tutoriais/ola-mundo']}>
+      <PortalSidebar id="portal-sidebar" onLogout={() => undefined} onToggleCollapse={() => undefined} />
+      <PortalTopbar onLogout={() => undefined} />
+    </MemoryRouter>,
+  );
+  expect(shell).not.toMatch(/\sstyle=/);
+});
+
+test('topbar: breadcrumbs, search combobox, assistant link, empty notifications, no fake counter', () => {
+  const h = renderToStaticMarkup(
+    <MemoryRouter initialEntries={['/conta/tutoriais/ola-mundo']}>
+      <PortalTopbar onLogout={() => undefined} />
+    </MemoryRouter>,
+  );
+  expect(h).toContain('Ola mundo');
+  expect(h).toContain('role="combobox"');
+  expect(h).toContain('href="/conta/assistente"');
+  expect(h).toContain('Nenhuma notificação');
+  expect(h).toContain('Minha conta');
 });

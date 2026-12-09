@@ -10,13 +10,16 @@ import { Legal } from './pages/Legal';
 import { Login } from './pages/Login';
 import { NotFound } from './pages/NotFound';
 import { PortalShell } from './portal/PortalShell';
+import { Assistant } from './portal/pages/Assistant';
 import { Billing } from './portal/pages/Billing';
 import { Downloads } from './portal/pages/Downloads';
+import { Installation } from './portal/pages/Installation';
 import { License } from './portal/pages/License';
 import { Overview } from './portal/pages/Overview';
 import { Product } from './portal/pages/Product';
 import { Settings } from './portal/pages/Settings';
 import { Support } from './portal/pages/Support';
+import { TutorialDetail } from './portal/pages/TutorialDetail';
 import { Tutorials } from './portal/pages/Tutorials';
 
 const router = createBrowserRouter([
@@ -27,7 +30,10 @@ const router = createBrowserRouter([
       { index: true, element: <Overview /> },
       { path: 'produto', element: <Product /> },
       { path: 'downloads', element: <Downloads /> },
+      { path: 'instalacao', element: <Installation /> },
+      { path: 'assistente', element: <Assistant /> },
       { path: 'tutoriais', element: <Tutorials /> },
+      { path: 'tutoriais/:slug', element: <TutorialDetail /> },
       { path: 'licenca', element: <License /> },
       { path: 'assinatura', element: <Billing /> },
       { path: 'suporte', element: <Support /> },

@@ -12,7 +12,7 @@ function formatDate(iso: string): string | null {
   return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('pt-BR');
 }
 
-/** Notification list. Not mounted in the shell yet: callers pass real items only. */
+/** Notification list, mounted in the topbar bell. Callers pass real items only (none today). */
 export function NotificationsPanel({ items = [] }: { items?: NotificationItem[] }) {
   if (items.length === 0) {
     return (
