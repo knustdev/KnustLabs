@@ -55,26 +55,32 @@ export function Landing() {
             </Heading>
             <p className="lp2-hero-intro" data-enter="3">{HERO.subtitle}</p>
           </div>
-          <div className="lp2-screen" data-enter="4">
-            <div className="lp2-screen-bar" aria-hidden="true"><i /><i /><i /><span>Knust AI Setup</span></div>
-            <div className="lp2-screen-body" aria-hidden="true">
-              <div id="hero-visual" className="lp-hero-visual lp2-stage-visual">
-                <HoloFallback />
-              </div>
-              <div className="lp2-float lp2-float--a">
-                <span>Pacote</span>
-                <strong>8 agentes</strong>
-                <span>8 skills especializadas</span>
-              </div>
-              <div className="lp2-float lp2-float--b">
-                <span>Instalador</span>
-                <strong>Backup antes de alterar</strong>
-                <span>Claude Code, Codex ou ambos</span>
-              </div>
-              <div className="lp2-stage-hud"><StatusHud /></div>
-            </div>
-            <p className="lp2-trusted">Compatível com <Badge>Claude Code</Badge> <Badge>Codex</Badge></p>
+          <div className="lp2-hero-cta" data-enter="4">
+            <Link to="/#planos" className={buttonClasses({ size: 'lg' })}>Ver planos</Link>
+            <Link to="/#produto" className={buttonClasses({ size: 'lg', variant: 'secondary' })}>Conhecer o Setup</Link>
           </div>
+          <div className="lp2-laptop" data-enter="4">
+            <div className="lp2-lid" aria-hidden="true">
+              <div className="lp2-screen-body">
+                <div id="hero-visual" className="lp-hero-visual lp2-stage-visual">
+                  <HoloFallback />
+                </div>
+                <div className="lp2-float lp2-float--a">
+                  <span>Pacote</span>
+                  <strong>8 agentes</strong>
+                  <span>8 skills especializadas</span>
+                </div>
+                <div className="lp2-float lp2-float--b">
+                  <span>Instalador</span>
+                  <strong>Backup antes de alterar</strong>
+                  <span>Claude Code, Codex ou ambos</span>
+                </div>
+                <div className="lp2-stage-hud"><StatusHud /></div>
+              </div>
+            </div>
+            <div className="lp2-base" aria-hidden="true" />
+          </div>
+          <p className="lp2-trusted">Compatível com <Badge>Claude Code</Badge> <Badge>Codex</Badge></p>
         </Container>
       </section>
 
@@ -98,10 +104,6 @@ export function Landing() {
                   <dt>{label}</dt>
                 </div>
               ))}
-              <div>
-                <dd>1</dd>
-                <dt>Instalador, com backup</dt>
-              </div>
             </dl>
             <Link to="/#planos" className={buttonClasses({ size: 'lg' }) + ' lp2-pill'}>Ver planos <span aria-hidden="true">→</span></Link>
           </div>
