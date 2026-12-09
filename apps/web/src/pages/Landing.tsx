@@ -49,47 +49,65 @@ export function Landing() {
       <section id="hero" tabIndex={-1} aria-labelledby="hero-title" className="lp2-hero">
         <Container>
           <div className="lp2-hero-copy">
-            <Eyebrow data-enter="1">Knust Labs / Knust AI Setup</Eyebrow>
+            <p className="lp2-kicker" data-enter="1"><span aria-hidden="true" />Knust AI Setup<span aria-hidden="true" /></p>
             <Heading level={1} size="display" id="hero-title" data-enter="2" className="lp2-hero-title">
               {HERO.title} <span className="lp2-hero-em">{HERO.emphasis}</span>
             </Heading>
             <p className="lp2-hero-intro" data-enter="3">{HERO.subtitle}</p>
-            <div className="lp2-actions" data-enter="4">
-              <Link to="/#planos" className={buttonClasses({ size: 'lg' })}>Ver planos</Link>
-              <Link to="/#produto" className={buttonClasses({ size: 'lg', variant: 'secondary' })}>Conhecer o Setup</Link>
-            </div>
-            <p className="lp2-tools" data-enter="4">
-              <span>Funciona com</span> <Badge>Claude Code</Badge> <Badge>Codex</Badge>
-            </p>
           </div>
-          <div className="lp2-stage" aria-hidden="true" data-enter="4">
-            <div id="hero-visual" className="lp-hero-visual lp2-stage-visual">
-              <HoloFallback />
+          <div className="lp2-screen" data-enter="4">
+            <div className="lp2-screen-bar" aria-hidden="true"><i /><i /><i /><span>Knust AI Setup</span></div>
+            <div className="lp2-screen-body" aria-hidden="true">
+              <div id="hero-visual" className="lp-hero-visual lp2-stage-visual">
+                <HoloFallback />
+              </div>
+              <div className="lp2-float lp2-float--a">
+                <span>Pacote</span>
+                <strong>8 agentes</strong>
+                <span>8 skills especializadas</span>
+              </div>
+              <div className="lp2-float lp2-float--b">
+                <span>Instalador</span>
+                <strong>Backup antes de alterar</strong>
+                <span>Claude Code, Codex ou ambos</span>
+              </div>
+              <div className="lp2-stage-hud"><StatusHud /></div>
             </div>
-            <span className="lp2-chip lp2-chip--a">8 agentes por papel</span>
-            <span className="lp2-chip lp2-chip--b">8 skills especializadas</span>
-            <span className="lp2-chip lp2-chip--c">Backup antes de alterar arquivos</span>
-            <div className="lp2-stage-hud"><StatusHud /></div>
+            <p className="lp2-trusted">Compatível com <Badge>Claude Code</Badge> <Badge>Codex</Badge></p>
           </div>
         </Container>
       </section>
 
-      <div className="lp2-proof">
+      <section aria-label="Pilares do pacote" className="lp2-pillars">
         <Container>
-          <dl className="lp2-stats" data-reveal-group>
-            {PRODUCT_STATS.map(({ value, label }) => (
-              <div key={label} data-reveal>
-                <dd>{value}</dd>
-                <dt>{label}</dt>
-              </div>
+          <ul className="lp2-glass-grid" data-reveal-group>
+            {RESOURCE_CARDS.slice(0, 4).map(({ title, description }, index) => (
+              <li key={title} data-reveal className={index === 1 ? 'lp2-glass lp2-glass--hot' : 'lp2-glass'}>
+                <span className="lp2-glass-icon"><ResourceIcon index={index} /></span>
+                <Heading level={3} size="md">{title}</Heading>
+                <p>{description}</p>
+                <span className="lp2-dots" aria-hidden="true"><i /><i /><i /></span>
+              </li>
             ))}
-            <div data-reveal>
-              <dd>1</dd>
-              <dt>Instalador, com backup</dt>
-            </div>
-          </dl>
+          </ul>
+          <div className="lp2-numbers" data-reveal>
+            <dl>
+              {PRODUCT_STATS.map(({ value, label }) => (
+                <div key={label}>
+                  <dd>{value}</dd>
+                  <dt>{label}</dt>
+                </div>
+              ))}
+              <div>
+                <dd>1</dd>
+                <dt>Instalador, com backup</dt>
+              </div>
+            </dl>
+            <Link to="/#planos" className={buttonClasses({ size: 'lg' }) + ' lp2-pill'}>Ver planos <span aria-hidden="true">→</span></Link>
+          </div>
+          <p className="lp2-tagline" data-reveal><span aria-hidden="true" />Organizado · Configurado · Pronto para trabalhar<span aria-hidden="true" /></p>
         </Container>
-      </div>
+      </section>
 
       <section id="problema" tabIndex={-1} aria-labelledby="problema-t" className="lp2-band lp2-band--wine">
         <Container>
