@@ -31,4 +31,11 @@ describe('PageHeader', () => {
   it('omits the breadcrumb nav when none is given', () => {
     expect(render({ title: 'Início' })).not.toContain('<nav');
   });
+
+  it('renders optional context and actions slots before children', () => {
+    const h = render({ title: 'T', context: <em>ctx</em>, actions: <button type="button">Ir</button>, children: <p>kid</p> });
+    expect(h.indexOf('kp-page-context')).toBeLessThan(h.indexOf('kp-page-actions'));
+    expect(h.indexOf('kp-page-actions')).toBeLessThan(h.indexOf('kid'));
+    expect(render({ title: 'T' })).not.toContain('kp-page-context');
+  });
 });

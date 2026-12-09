@@ -1,0 +1,46 @@
+/* Functional surfaces. Fixed colors live only in this file. No inline style (CSP). */
+.kp-shell {
+  --kp-info: #f3e9eb;
+  --kp-accent: var(--signal);
+  --kp-accent-deep: var(--signal-deep);
+  --kp-text: var(--ink);
+  --kp-text-2: var(--muted);
+  --kp-line: var(--line);
+  --kp-bg-2: #f7f6f3;
+}
+.kp-surface { color: var(--kp-text); border-radius: var(--radius-3); padding: var(--space-4); }
+.kp-surface--main { background: #fff; border: 1px solid var(--kp-line); box-shadow: var(--shadow-1); }
+.kp-surface--secondary { background: var(--kp-bg-2); border: 1px solid var(--kp-line); }
+.kp-surface--notice { background: var(--kp-info); border-left: 4px solid #721c2d; }
+.kp-surface--alert { background: var(--kp-info); border: 1px solid #721c2d; }
+.kp-surface--alert .kp-callout-title { color: #4b101d; }
+.kp-surface--instruction { background: #fff; border: 1px solid var(--kp-line); border-left: 4px solid #4b101d; }
+.kp-surface--tip { background: var(--kp-bg-2); border-left: 4px solid #721c2d; }
+.kp-surface--technical { background: var(--kp-bg-2); border: 1px solid var(--kp-line); font-family: var(--font-mono, ui-monospace, monospace); }
+.kp-surface--action { background: #4b101d; color: #fff; }
+.kp-surface--status { background: #fff; border: 1px solid var(--kp-line); }
+.kp-surface--status .kp-chip { display: inline-block; padding: 0.1rem 0.6rem; border-radius: var(--radius-pill); background: var(--kp-info); color: #4b101d; font-size: 0.8125rem; }
+.kp-surface--help { background: #fff; border: 1px dashed var(--kp-line); }
+
+.kp-callout { display: flex; gap: var(--space-3); align-items: flex-start; }
+.kp-callout-icon { flex: none; line-height: 1.4; }
+.kp-callout-title { margin: 0 0 var(--space-1); font-weight: 600; }
+.kp-callout-body > :last-child { margin-bottom: 0; }
+
+.kp-toast-region { position: fixed; right: var(--space-4); bottom: var(--space-4); z-index: var(--z-toast, 60); display: flex; flex-direction: column; gap: var(--space-2); max-width: min(24rem, calc(100vw - 2rem)); }
+.kp-toast { background: #4b101d; color: #fff; border-radius: var(--radius-3); padding: var(--space-3) var(--space-4); box-shadow: var(--shadow-1); }
+.kp-toast--error { background: #721c2d; }
+@media (prefers-reduced-motion: no-preference) {
+  .kp-toast { animation: kp-toast-in 160ms ease-out; }
+}
+@keyframes kp-toast-in { from { opacity: 0; transform: translateY(0.5rem); } to { opacity: 1; transform: none; } }
+
+.kp-tip { position: relative; display: inline-block; }
+.kp-tip-bubble { position: absolute; left: 50%; bottom: calc(100% + 0.4rem); transform: translateX(-50%); z-index: var(--z-popover, 50); width: max-content; max-width: 16rem; padding: 0.35rem 0.6rem; border-radius: var(--radius-2, 0.4rem); background: #4b101d; color: #fff; font-size: 0.8125rem; opacity: 0; visibility: hidden; pointer-events: none; }
+.kp-tip[data-open='true'] .kp-tip-bubble { opacity: 1; visibility: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  .kp-tip-bubble { transition: opacity 120ms; }
+}
+
+.kp-page-context, .kp-page-actions { margin-top: var(--space-2); }
+.kp-page-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }

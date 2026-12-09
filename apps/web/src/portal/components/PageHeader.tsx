@@ -8,11 +8,15 @@ export function PageHeader({
   title,
   description,
   breadcrumb,
+  context,
+  actions,
   children,
 }: {
   title: string;
   description?: string;
   breadcrumb?: Crumb[];
+  context?: ReactNode;
+  actions?: ReactNode;
   children?: ReactNode;
 }) {
   return (
@@ -33,6 +37,8 @@ export function PageHeader({
       ) : null}
       <h1 className="kp-page-title">{title}</h1>
       {description && <p className="kp-page-desc">{description}</p>}
+      {context && <div className="kp-page-context">{context}</div>}
+      {actions && <div className="kp-page-actions">{actions}</div>}
       {children}
     </header>
   );

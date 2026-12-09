@@ -128,7 +128,7 @@ export const SKILLS: { name: string; description: string }[] = [
   { name: 'knust-learning', description: 'Avalia candidatos de melhoria do próprio setup (regras, agentes, skills, roteador) a partir de evidência real das entregas, guarda o estado localmente e deixa cada mudança pendente até o ok do dono.' },
 ];
 
-const REQUESTS: [string, string][] = [
+export const REQUESTS: [string, string][] = [
   ['"implemente a issue #12"', 'knust-entrega (planeja, implementa por fatia, revisa, valida, faz PR e merge)'],
   ['"desafie meu plano de cobrança"', 'knust-grill'],
   ['"escreva o PRD disso"', 'knust-to-prd'],

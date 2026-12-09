@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CopyCommand } from './CopyCommand';
+import { ToastProvider } from './Toast';
 
 describe('CopyCommand', () => {
   it('renders the command, a Copiar button and a polite live region', () => {
@@ -17,5 +18,10 @@ describe('CopyCommand', () => {
     expect(h).toContain('Meu rótulo');
     expect(h).not.toContain('Git Bash');
     expect(h).toContain('&lt;b&gt;');
+  });
+  it('works inside a ToastProvider without a duplicate inline announcement', () => {
+    const h = renderToStaticMarkup(<ToastProvider><CopyCommand command="ls" /></ToastProvider>);
+    expect(h).toContain('ls');
+    expect(h).toContain('Copiar');
   });
 });

@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
+import { useCopy, copyText } from '../useCopy';
+import { useToast } from './Toast';
 import './CopyCommand.css';
 
 type Shell = 'bash' | 'powershell' | 'claude' | 'codex';
@@ -7,33 +9,28 @@ type Feedback = 'idle' | 'copied' | 'selected';
 const SHELL_LABEL: Record<Shell, string> = { bash: 'Git Bash', powershell: 'PowerShell', claude: 'Claude Code', codex: 'Codex' };
 
 export function CopyCommand({ command, label, shell }: { command: string; label?: string; shell?: Shell }) {
-  const [feedback, setFeedback] = useState<Feedback>('idle');
+  const { status, flash } = useCopy();
+  const toast = useToast();
   const codeRef = useRef<HTMLElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  const flash = (next: Feedback) => {
-    setFeedback(next);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setFeedback('idle'), 2000);
-  };
+  // Fallback selection keeps its own message; copied/failed map from the shared hook.
+  const feedback: Feedback = status === 'copied' ? 'copied' : status === 'failed' ? 'selected' : 'idle';
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(command);
+    if (await copyText(command)) {
       flash('copied');
-    } catch {
-      // Fallback: select the text so the user can press Ctrl+C.
-      const node = codeRef.current;
-      const sel = window.getSelection();
-      if (node && sel) {
-        const range = document.createRange();
-        range.selectNodeContents(node);
-        sel.removeAllRanges();
-        sel.addRange(range);
-        flash('selected');
-      }
+      toast?.show('Copiado');
+      return;
+    }
+    // Fallback: select the text so the user can press Ctrl+C.
+    const node = codeRef.current;
+    const sel = window.getSelection();
+    if (node && sel) {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      sel.removeAllRanges();
+      sel.addRange(range);
+      flash('failed');
+      toast?.show('Selecionado: use Ctrl+C');
     }
   };
 
@@ -48,7 +45,7 @@ export function CopyCommand({ command, label, shell }: { command: string; label?
         </button>
       </div>
       <span className="kp-copy-status" role="status" aria-live="polite">
-        {feedback === 'copied' ? 'Copiado' : feedback === 'selected' ? 'Selecionado: use Ctrl+C' : ''}
+        {toast ? '' : feedback === 'copied' ? 'Copiado' : feedback === 'selected' ? 'Selecionado: use Ctrl+C' : ''}
       </span>
     </figure>
   );

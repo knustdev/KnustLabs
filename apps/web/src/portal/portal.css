@@ -1,3 +1,4 @@
+@import './components/surfaces.css';
 /* Portal shell. Light only. Motion: transform/opacity only, transitions (interruptible). No inline style (CSP). */
 .kp-shell { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: 17rem minmax(0, 1fr); background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .kp-backdrop { display: none; }
