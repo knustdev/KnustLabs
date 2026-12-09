@@ -271,13 +271,20 @@ export class HoloFace {
     this.resize();
   }
 
+  private gentle = false;
+
+  /** Reduced motion: keeps the loop but halves head motion and freezes orbit, scan and shader time (no flicker). */
+  setGentle(on: boolean): void {
+    this.gentle = on;
+  }
+
   start(): void {
     if (this.disposed) return;
     this.wantRunning = true;
     this.schedule();
   }
 
-  /** Reduced motion: draws one finished, static frame and runs no loop. */
+  /** Draws one finished frame without running the loop. */
   renderStill(): void {
     if (this.disposed || this.lost) return;
     this.introDuration = 0;
@@ -479,7 +486,8 @@ export class HoloFace {
       this.gazeRand,
     );
     this.gaze = out.state;
-    this.headGroup.rotation.set(out.head.pitch, out.head.yaw, out.head.roll);
+    const hk = this.gentle ? 0.5 : 1;
+    this.headGroup.rotation.set(out.head.pitch * hk, out.head.yaw * hk, out.head.roll * hk);
 
     // Breathing: a very small scale and lift.
     const breath = Math.sin(this.time * 1.2);
@@ -489,9 +497,9 @@ export class HoloFace {
     this.eyeGaze.value = [out.eye.yaw, out.eye.pitch];
     const blink = out.blink;
 
-    this.orbit.rotation.y += dt * this.params.orbitSpeed * 0.3 * (1 + 0.6 * this.hover);
+    if (!this.gentle) this.orbit.rotation.y += dt * this.params.orbitSpeed * 0.3 * (1 + 0.6 * this.hover);
     // ~0.12 passes/s at scanSpeed 1: far below the 3 flashes/s limit
-    this.scanPhase += dt * this.params.scanSpeed * 0.12;
+    if (!this.gentle) this.scanPhase += dt * this.params.scanSpeed * 0.12;
 
     const { scale, offsetX, offsetY = 0, opacity } = this.layout;
     this.root.scale.setScalar(scale);
@@ -503,7 +511,7 @@ export class HoloFace {
       const e = u[k];
       if (e) e.value = v;
     };
-    set('uTime', this.time);
+    set('uTime', this.gentle ? 0 : this.time);
     set('uBlink', blink);
     set('uReveal', this.assemble);
     set('uYMin', offsetY + scale * this.yRange[0]);
