@@ -7,7 +7,7 @@ describe('PortalState', () => {
     const h = renderToStaticMarkup(<PortalState variant="loading" title="Carregando" />);
     expect(h).toContain('role="status"');
     expect(h).toContain('aria-busy="true"');
-    expect(h).toContain('pt-skeleton');
+    expect(h).toContain('kp-skeleton');
     expect(h).not.toContain('role="alert"');
   });
 
@@ -22,7 +22,7 @@ describe('PortalState', () => {
     for (const variant of ['empty', 'unavailable'] as const) {
       const h = renderToStaticMarkup(<PortalState variant={variant} title="Nada aqui" />);
       expect(h).not.toMatch(/role="(status|alert)"/);
-      expect(h).not.toContain('pt-skeleton');
+      expect(h).not.toContain('kp-skeleton');
     }
   });
 

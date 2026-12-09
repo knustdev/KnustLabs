@@ -12,6 +12,36 @@ import './checkout.css';
 
 const DEFAULT_PLAN = 'anual';
 
+/** First-year cost in minor units, from plan data only. */
+function firstYearCents(p: Plan): number | null {
+  if (p.priceCents === null) return null;
+  return p.interval === 'month' ? p.priceCents * 12 : p.priceCents;
+}
+
+/** Truthful comparisons derived from PLANS. No invented scarcity, deadline or social proof. */
+function insightsFor(plan: Plan): string[] {
+  const out: string[] = [];
+  const monthly = PLANS.find((p) => p.interval === 'month');
+  const yearly = PLANS.find((p) => p.interval === 'year');
+  if (plan.interval === 'once') {
+    if (plan.priceCents !== null && monthly?.priceCents) out.push(`Um pagamento só, equivalente a menos de ${Math.ceil(plan.priceCents / monthly.priceCents)} meses do plano Mensal.`);
+    if (plan.priceCents !== null && yearly?.priceCents && yearly.priceCents > plan.priceCents) out.push(`${formatPrice(yearly.priceCents - plan.priceCents, plan.currency)} a menos que o plano Anual no primeiro ano.`);
+    out.push('Sem renovação automática: você paga uma vez.');
+  } else if (plan.interval === 'year') {
+    const m = monthlyEquivalentCents(plan);
+    if (m !== null) out.push(`Equivale a ${formatPrice(m, plan.currency)} por mês, em uma cobrança por ano.`);
+    out.push('Uma cobrança por ano, sem surpresa mensal.');
+  } else {
+    out.push('Cobrança mensal, sem compromisso de um ano inteiro pago adiantado.');
+  }
+  return out;
+}
+
+const cheapestYear = (() => {
+  const costs = PLANS.map((p) => ({ id: p.id, c: firstYearCents(p) })).filter((x): x is { id: string; c: number } => x.c !== null);
+  return costs.reduce((a, b) => (b.c < a.c ? b : a)).id;
+})();
+
 function Check() {
   return (
     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" className="co-check" aria-hidden="true">
@@ -31,6 +61,7 @@ function PlanChoice({ plan, selected, onSelect }: { plan: Plan; selected: boolea
         <span className="co-choice-top">
           <strong>{plan.name}</strong>
           {plan.badge && <Badge tone="signal">Promoção</Badge>}
+          {plan.id === cheapestYear && <Badge tone="signal">Menor custo no primeiro ano</Badge>}
         </span>
         <span className="co-choice-sub">{d.description}</span>
         {save > 0 && (
@@ -93,6 +124,7 @@ export function Checkout() {
   const [error, setError] = useState<string | null>(null);
   const errorId = useId();
   const ready = planCheckoutState(plan) === 'ready';
+  const insights = insightsFor(plan);
 
   const pay = async () => {
     if (pending || !accepted || !ready) return;
@@ -121,7 +153,7 @@ export function Checkout() {
           </TextLink>
           <Eyebrow>Contratação · Knust AI Setup</Eyebrow>
           <p className="co-plan-name">Plano {plan.name}</p>
-          <p className="co-big-price">
+          <p key={plan.id} className="co-big-price">
             {d.priceLabel}
             {d.intervalLabel && <small>{d.intervalLabel}</small>}
           </p>
@@ -166,6 +198,24 @@ export function Checkout() {
               ))}
             </div>
           </fieldset>
+
+          <aside key={plan.id} className="co-why" aria-label={`Por que o plano ${plan.name}`}>
+            <p className="co-why-title">Por que o plano {plan.name}</p>
+            <ul>
+              {insights.map((i) => (
+                <li key={i}>
+                  <Check />
+                  {i}
+                </li>
+              ))}
+            </ul>
+          </aside>
+
+          <ul className="co-trust" aria-label="Garantias de segurança">
+            <li>Pagamento pela Stripe</li>
+            <li>Cartão não passa pela Knust</li>
+            <li>Acesso após confirmação</li>
+          </ul>
 
           <section className="co-block" aria-labelledby="co-pay">
             <h2 id="co-pay" className="co-h">
@@ -255,7 +305,7 @@ export function Checkout() {
               onClick={pay}
               aria-describedby={error ? errorId : undefined}
             >
-              Ir para o pagamento seguro
+              {ready ? `${plan.interval === 'once' ? 'Comprar' : 'Assinar'} ${plan.name} · ${d.priceLabel}` : 'Indisponível no momento'}
             </Button>
             {!accepted && <p className="co-hint">Aceite os termos para continuar.</p>}
             {error && (

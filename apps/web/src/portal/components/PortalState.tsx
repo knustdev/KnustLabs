@@ -17,16 +17,16 @@ export function PortalState({
   const loading = variant === 'loading';
   const role = loading ? 'status' : variant === 'error' ? 'alert' : undefined;
   return (
-    <section className={`pt-state pt-state-${variant}`} role={role} aria-busy={loading || undefined}>
-      <h2 className="pt-state-title">{title}</h2>
+    <section className={`kp-state kp-state-${variant}`} role={role} aria-busy={loading || undefined}>
+      <h2 className="kp-state-title">{title}</h2>
       {loading && (
-        <div className="pt-skeleton" aria-hidden="true">
-          <span className="pt-skeleton-bar" />
-          <span className="pt-skeleton-bar pt-skeleton-short" />
+        <div className="kp-skeleton" aria-hidden="true">
+          <span className="kp-skeleton-bar" />
+          <span className="kp-skeleton-bar kp-skeleton-short" />
         </div>
       )}
-      {children && <div className="pt-state-body">{children}</div>}
-      {action && <div className="pt-state-action">{action}</div>}
+      {children && <div className="kp-state-body">{children}</div>}
+      {action && <div className="kp-state-action">{action}</div>}
     </section>
   );
 }

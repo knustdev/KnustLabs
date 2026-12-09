@@ -10,7 +10,7 @@ export function UnavailableCard({
   description?: string;
 }) {
   return (
-    <div className="pt-unavailable">
+    <div className="kp-unavailable">
       <StatusBadge status="indisponivel" />
       <PortalState variant="unavailable" title={title}>
         <p>{description}</p>

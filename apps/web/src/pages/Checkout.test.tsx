@@ -29,3 +29,13 @@ test('unknown plan falls back to annual and pay stays blocked until terms are ac
   expect(h).toContain('Aceite os termos para continuar');
   expect(h).toMatch(/<button[^>]*disabled[^>]*>/);
 });
+
+test('purchase triggers are derived from plan data, not invented', () => {
+  const life = at('/checkout?plano=vitalicio');
+  expect(life).toMatch(/menos de 4 meses do plano Mensal/);
+  expect(life).toMatch(/428,80 a menos que o plano Anual/);
+  expect(life.match(/Menor custo no primeiro ano/g)).toHaveLength(1);
+  expect(life).toContain('Comprar Vitalício');
+  expect(at('/checkout?plano=anual')).toMatch(/Equivale a R\$\s49,90 por mês/);
+  expect(life).not.toMatch(/últimas vagas|expira|restam|%\s*off/i);
+});

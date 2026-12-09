@@ -1,48 +1,53 @@
-/* Estados do portal (loading, empty, error, unavailable). Tokens --k-* do tema claro. */
-.pt-state {
+/* Portal states (loading, empty, error, unavailable). Hairline + shadow-1; skeleton reserves its space so content swaps without layout shift. */
+.kp-state {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--space-3);
   padding: clamp(1.1rem, 3vw, 1.5rem);
-  background: var(--k-surface);
-  border: 1px solid var(--k-border);
-  border-radius: var(--k-radius-sm);
-  box-shadow: var(--k-shadow-sm);
+  background: var(--k-glass);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-4);
+  box-shadow: var(--shadow-1);
 }
-.pt-state-error { border-top: 3px solid var(--k-danger); }
-.pt-state-title { margin: 0; font: 600 0.95rem/1.4 var(--k-font-sans); color: var(--k-text); }
-.pt-state-error .pt-state-title { color: var(--k-danger); }
-.pt-state-body, .pt-unavailable p { margin: 0; font-size: 0.9rem; line-height: 1.6; color: var(--k-text-muted); }
-.pt-state-action { justify-self: start; }
+.kp-state-error { border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); }
+.kp-state-title { margin: 0; font: var(--weight-strong) var(--text-18)/var(--leading-snug) var(--font-display); color: var(--accent-ink); }
+.kp-state-error .kp-state-title { color: var(--danger); }
+.kp-state-body, .kp-unavailable p { margin: 0; font-size: var(--text-14); line-height: var(--leading-body); color: var(--muted); }
+.kp-state-action { justify-self: start; }
+.kp-state-loading { min-height: 7rem; align-content: start; }
 
-.pt-skeleton { display: grid; gap: 0.55rem; }
-.pt-skeleton-bar {
+.kp-skeleton { display: grid; gap: var(--space-3); }
+.kp-skeleton-bar {
+  position: relative;
   display: block;
   height: 0.9rem;
-  border-radius: 4px;
-  background: linear-gradient(90deg, var(--k-surface-2) 25%, var(--k-border) 50%, var(--k-surface-2) 75%);
-  background-size: 200% 100%;
-  animation: pt-shimmer 1.4s var(--k-ease) infinite;
+  border-radius: var(--radius-1);
+  background: var(--surface-2);
+  overflow: hidden;
 }
-.pt-skeleton-short { width: 60%; }
-@keyframes pt-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-@media (prefers-reduced-motion: reduce) { .pt-skeleton-bar { animation: none; } }
-
-.pt-unavailable { display: grid; gap: 0.75rem; justify-items: start; }
-
-/* Breadcrumb do PageHeader (classes kp-* compartilhadas com o cabeçalho do portal). */
-.kp-crumbs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font: 0.7rem/1.4 var(--k-font-mono);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--k-text-muted);
+.kp-skeleton-short { width: 60%; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Shimmer is a translating highlight: transform only. */
+  .kp-skeleton-bar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.7), transparent);
+    transform: translateX(-100%);
+    animation: kp-shimmer 1.4s var(--ease) infinite;
+  }
+  /* Loaded content fades in over the space the skeleton held. */
+  .kp-state:not(.kp-state-loading), .kp-card { animation: kp-fade-in var(--duration-base) var(--ease-out) both; }
 }
-.kp-crumb + .kp-crumb::before { content: '/'; margin-right: 0.4rem; color: var(--k-border); }
-.kp-crumb a { color: var(--k-accent-text); text-decoration: none; }
+@keyframes kp-shimmer { to { transform: translateX(100%); } }
+@keyframes kp-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+.kp-unavailable { display: grid; gap: var(--space-3); justify-items: start; }
+
+/* Breadcrumb do PageHeader. */
+.kp-crumbs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 var(--space-3); padding: 0; list-style: none; font: var(--weight-medium) var(--text-12)/1.4 var(--font-ui); letter-spacing: var(--tracking-wide); text-transform: uppercase; color: var(--muted); }
+.kp-crumb + .kp-crumb::before { content: '/'; margin-right: 0.4rem; color: var(--line); }
+.kp-crumb a { color: var(--signal); text-decoration: none; }
 .kp-crumb a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.kp-crumb a:focus-visible { outline: 2px solid var(--k-focus); outline-offset: 3px; }
+.kp-crumb a:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }

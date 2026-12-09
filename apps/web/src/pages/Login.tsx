@@ -8,6 +8,13 @@ import { Field } from '../components/Field';
 import { Notice } from '../components/Notice';
 import { Eyebrow, Heading, TextLink } from '../components/Typography';
 import { saveSession, sendPasswordReset, signInWithPassword, type LoginNotice } from '../lib/auth';
+import './login.css';
+
+const PERKS = [
+  { title: 'Downloads do pacote', text: 'Baixe o Knust AI Setup quando quiser.' },
+  { title: 'Licença', text: 'Veja o estado do seu acesso.' },
+  { title: 'Assinatura e pagamentos', text: 'Histórico e gestão pelo portal seguro.' },
+] as const;
 
 const NOTICES: Record<LoginNotice, string> = {
   link: 'Esse link é inválido ou já foi usado. Peça um novo link e abra-o uma única vez, no mesmo navegador.',
@@ -23,6 +30,7 @@ export function Login() {
   const [error, setError] = useState<string | null>(null);
 
   const [info, setInfo] = useState<string | null>(null);
+  const [show, setShow] = useState(false);
 
   const resetPassword = async () => {
     const addr = email.trim().toLowerCase();
@@ -58,16 +66,22 @@ export function Login() {
     <div className="site-page site-page--center">
       <Container>
         <div className="login-split">
-        <aside className="login-aside" aria-hidden="true">
-          <KnustMark className="login-aside-mark" />
+        <aside className="login-aside lg-aside" aria-label="O que você acessa na sua conta">
+          <KnustMark className="login-aside-mark lg-mark" />
           <p className="login-aside-title">Sua conta Knust Labs.</p>
-          <ul>
-            <li>Downloads do pacote</li>
-            <li>Licença e dispositivos</li>
-            <li>Assinatura e pagamentos</li>
+          <ul className="lg-perks">
+            {PERKS.map((p) => (
+              <li key={p.title} className="lg-perk">
+                <span className="lg-perk-dot" aria-hidden="true" />
+                <span>
+                  <strong>{p.title}</strong>
+                  <small>{p.text}</small>
+                </span>
+              </li>
+            ))}
           </ul>
         </aside>
-        <Card as="section" aria-labelledby="login-title" className="login-card">
+        <Card as="section" aria-labelledby="login-title" className="login-card lg-card">
           <Eyebrow>Minha conta</Eyebrow>
           <Heading level={1} id="login-title">
             Entrar
@@ -86,17 +100,23 @@ export function Login() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
-            <Field
-              label="Senha"
-              type="password"
-              required
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            <Button type="submit" size="lg" loading={busy}>
-              Entrar
+            <div className="lg-pass">
+              <Field
+                label="Senha"
+                type={show ? 'text' : 'password'}
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <button type="button" className="lg-eye" aria-pressed={show} onClick={() => setShow((v) => !v)}>
+                {show ? 'Ocultar' : 'Mostrar'}
+              </button>
+            </div>
+            <Button type="submit" size="lg" loading={busy} className="lg-submit">
+              Entrar na minha conta
             </Button>
+            <p className="lg-trust">Conexão protegida. Sua senha nunca é exibida a ninguém da Knust Labs.</p>
             {error && <Notice tone="error">{error}</Notice>}
           </form>
           <p className="mt-4 text-sm text-muted">
@@ -113,7 +133,7 @@ export function Login() {
           )}
           <p className="mt-6 text-sm text-muted">
             Ainda não tem conta? Ela é criada ao final da compra.{' '}
-            <TextLink to="/#planos">Criar conta escolhendo um plano</TextLink>
+            <TextLink to="/#planos" className="lg-cta">Criar conta escolhendo um plano →</TextLink>
           </p>
         </Card>
         </div>

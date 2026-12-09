@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Wordmark } from '../components/Wordmark';
+import { useReveal } from '../hooks/useReveal';
 import { PORTAL_NAV } from './nav';
 import { PortalDataProvider, usePortalData } from './usePortalData';
 import './portal.css';
@@ -16,7 +17,7 @@ export function PortalSidebar({ onLogout, onNavigate, id }: { onLogout: () => vo
         <ul>
           {PORTAL_NAV.map((item) => (
             <li key={item.to}>
-              <NavLink to={item.to} end={item.to === '/conta'} onClick={onNavigate} className="kp-link">
+              <NavLink to={item.to} end={item.to === '/conta'} onClick={onNavigate} viewTransition className="kp-link">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   {item.icon.map((d) => (
                     <path key={d} d={d} />
@@ -43,6 +44,7 @@ function Frame() {
   const [open, setOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const mainRef = useRef<HTMLElement>(null);
+  useReveal(pathname);
 
   useEffect(() => {
     setOpen(false);
@@ -74,7 +76,7 @@ function Frame() {
         </button>
       </header>
       <PortalSidebar id="portal-sidebar" onLogout={logout} onNavigate={() => setOpen(false)} />
-      {open && <div className="kp-backdrop" aria-hidden="true" onClick={() => setOpen(false)} />}
+      <div className="kp-backdrop" aria-hidden="true" onClick={() => setOpen(false)} />
       <main id="portal-conteudo" ref={mainRef} tabIndex={-1} className="kp-main">
         <Outlet />
       </main>
