@@ -3,8 +3,6 @@ import { useSearchParams } from 'react-router-dom';
 import { PLANS, formatPrice, monthlyEquivalentCents, planCheckoutState, savingsCents, type Plan } from '@knust/shared';
 import { Badge } from '../components/Badge';
 import { Button } from '../components/Button';
-import { Card } from '../components/Card';
-import { Col, Container, Grid } from '../components/Container';
 import { Notice } from '../components/Notice';
 import { Eyebrow, Heading, TextLink } from '../components/Typography';
 import { SETUP_DETAILS } from '../content/landing';
@@ -109,167 +107,166 @@ export function Checkout() {
     setPending(false);
   };
 
-  return (
-    <div className="site-page">
-      <Container as="section" aria-labelledby="checkout-title">
-        <TextLink to="/#planos" className="site-back">
-          ← Voltar aos planos
-        </TextLink>
-        <Eyebrow className="mt-6">Contratação · Knust AI Setup</Eyebrow>
-        <Heading level={1} size="xl" id="checkout-title">
-          Finalize a sua assinatura
-        </Heading>
-        <ol className="co-steps" aria-label="Etapas">
-          <li data-state="done">Plano</li>
-          <li data-state="current" aria-current="step">
-            Revisão
-          </li>
-          <li>Pagamento seguro</li>
-        </ol>
+  const choose = (id: string) => {
+    setError(null);
+    setParams({ plano: id }, { replace: true });
+  };
 
-        <Grid className="mt-8 items-start">
-          <Col lg={8} className="co-main">
-            <Card as="fieldset">
-              <legend className="co-h">1. Escolha o plano</legend>
-              <div className="co-choices">
-                {PLANS.map((p) => (
-                  <PlanChoice
-                    key={p.id}
-                    plan={p}
-                    selected={p.id === plan.id}
-                    onSelect={() => {
-                      setError(null);
-                      setParams({ plano: p.id }, { replace: true });
-                    }}
-                  />
-                ))}
-              </div>
-            </Card>
-            <Card as="section" aria-labelledby="co-incl">
-              <h2 id="co-incl" className="co-h">
-                2. O que está incluído
-              </h2>
-              <ul className="co-list">
-                {d.benefits.map((b) => (
-                  <li key={b}>
-                    <Check />
-                    {b}
-                  </li>
-                ))}
-              </ul>
-              {d.terms.length > 0 && (
-                <ul className="co-terms">
-                  {d.terms.map((t) => (
-                    <li key={t}>{t}</li>
+  return (
+    <div className="co-split">
+      <aside className="co-aside" aria-label="Resumo do pedido">
+        <div className="co-aside-in">
+          <TextLink to="/#planos" className="co-back">
+            ← Voltar aos planos
+          </TextLink>
+          <Eyebrow>Contratação · Knust AI Setup</Eyebrow>
+          <p className="co-plan-name">Plano {plan.name}</p>
+          <p className="co-big-price">
+            {d.priceLabel}
+            {d.intervalLabel && <small>{d.intervalLabel}</small>}
+          </p>
+          <Summary plan={plan} />
+          <h2 className="co-h">O que está incluído</h2>
+          <ul className="co-list">
+            {d.benefits.map((b) => (
+              <li key={b}>
+                <Check />
+                {b}
+              </li>
+            ))}
+          </ul>
+          {d.terms.length > 0 && (
+            <ul className="co-terms">
+              {d.terms.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </aside>
+
+      <section className="co-flow" aria-labelledby="checkout-title">
+        <div className="co-flow-in">
+          <ol className="co-steps" aria-label="Etapas">
+            <li data-state="done">Plano</li>
+            <li data-state="current" aria-current="step">
+              Revisão
+            </li>
+            <li>Pagamento seguro</li>
+          </ol>
+          <Heading level={1} size="xl" id="checkout-title">
+            Finalize a sua assinatura
+          </Heading>
+
+          <fieldset className="co-block">
+            <legend className="co-h">1. Escolha o plano</legend>
+            <div className="co-choices">
+              {PLANS.map((p) => (
+                <PlanChoice key={p.id} plan={p} selected={p.id === plan.id} onSelect={() => choose(p.id)} />
+              ))}
+            </div>
+          </fieldset>
+
+          <section className="co-block" aria-labelledby="co-pay">
+            <h2 id="co-pay" className="co-h">
+              2. Pagamento
+            </h2>
+            <p className="co-text">
+              Você será levado à página de pagamento da Stripe para informar os dados. Os meios disponíveis aparecem
+              lá. Alguns, como Pix, podem levar alguns minutos para confirmar.
+            </p>
+            <ul className="co-list">
+              <li>
+                <Check />
+                Pagamento processado pela Stripe, em reais.
+              </li>
+              <li>
+                <Check />
+                Os dados do cartão não passam pelos servidores da Knust Labs.
+              </li>
+              <li>
+                <Check />
+                O acesso é liberado somente depois da confirmação do pagamento.
+              </li>
+            </ul>
+          </section>
+
+          <details className="co-more">
+            <summary>Sobre o Setup: requisitos, instalação e o que ainda está em definição</summary>
+            <div className="co-cols">
+              <div>
+                <h3 className="co-h3">Requisitos</h3>
+                <ul className="co-list">
+                  {SETUP_DETAILS.requirements.map((r) => (
+                    <li key={r}>
+                      <Check />
+                      {r}
+                    </li>
                   ))}
                 </ul>
-              )}
-            </Card>
-            <Card as="section" aria-labelledby="co-setup">
-              <h2 id="co-setup" className="co-h">
-                Sobre o Setup
-              </h2>
-              <div className="co-cols">
-                <div>
-                  <h3 className="co-h3">Requisitos</h3>
-                  <ul className="co-list">
-                    {SETUP_DETAILS.requirements.map((r) => (
-                      <li key={r}>
-                        <Check />
-                        {r}
-                      </li>
-                    ))}
-                  </ul>
-                  <h3 className="co-h3">O que cada plano libera</h3>
-                  <p className="co-text">{SETUP_DETAILS.planUnlocks}</p>
-                </div>
-                <div>
-                  <h3 className="co-h3">Como funciona a instalação</h3>
-                  <ul className="co-list">
-                    {SETUP_DETAILS.install.map((r) => (
-                      <li key={r}>
-                        <Check />
-                        {r}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <h3 className="co-h3">O que cada plano libera</h3>
+                <p className="co-text">{SETUP_DETAILS.planUnlocks}</p>
               </div>
-              <h3 className="co-h3">Ainda em definição</h3>
-              <ul className="co-policies">
-                {SETUP_DETAILS.policies.map((p) => (
-                  <li key={p.title}>
-                    <Badge>Planejado</Badge>
-                    <span>
-                      <strong>{p.title}.</strong> {p.text}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-            <Card as="section" aria-labelledby="co-pay">
-              <h2 id="co-pay" className="co-h">
-                3. Pagamento
-              </h2>
-              <p className="co-text">
-                Você será levado à página de pagamento da Stripe para informar os dados. Os meios disponíveis aparecem
-                lá. Alguns, como Pix, podem levar alguns minutos para confirmar.
-              </p>
-              <ul className="co-list">
-                <li>
-                  <Check />
-                  Pagamento processado pela Stripe, em reais.
+              <div>
+                <h3 className="co-h3">Como funciona a instalação</h3>
+                <ul className="co-list">
+                  {SETUP_DETAILS.install.map((r) => (
+                    <li key={r}>
+                      <Check />
+                      {r}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            <h3 className="co-h3">Ainda em definição</h3>
+            <ul className="co-policies">
+              {SETUP_DETAILS.policies.map((p) => (
+                <li key={p.title}>
+                  <Badge>Planejado</Badge>
+                  <span>
+                    <strong>{p.title}.</strong> {p.text}
+                  </span>
                 </li>
-                <li>
-                  <Check />
-                  Os dados do cartão não passam pelos servidores da Knust Labs.
-                </li>
-                <li>
-                  <Check />
-                  O acesso é liberado somente depois da confirmação do pagamento.
-                </li>
-              </ul>
-            </Card>
-          </Col>
-          <Col as="aside" lg={4} aria-label="Resumo do pedido">
-            <Card variant="panel" className="co-sticky">
-              <h2 className="co-h">Resumo do pedido</h2>
-              <Summary plan={plan} />
-              <label className="co-accept">
-                <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
-                <span>
-                  Li e aceito os{' '}
-                  <TextLink to="/termos" target="_blank" rel="noopener">
-                    Termos de uso
-                  </TextLink>{' '}
-                  e a{' '}
-                  <TextLink to="/privacidade" target="_blank" rel="noopener">
-                    Política de privacidade
-                  </TextLink>
-                  .
-                </span>
-              </label>
-              <Button
-                size="lg"
-                fullWidth
-                disabled={!accepted || !ready}
-                loading={pending}
-                onClick={pay}
-                aria-describedby={error ? errorId : undefined}
-              >
-                Ir para o pagamento seguro
-              </Button>
-              {!accepted && <p className="co-hint">Aceite os termos para continuar.</p>}
-              {error && (
-                <Notice tone="error" id={errorId} className="mt-4">
-                  {error}
-                </Notice>
-              )}
-              <p className="co-hint">Pagamento seguro processado pela Stripe.</p>
-            </Card>
-          </Col>
-        </Grid>
-      </Container>
+              ))}
+            </ul>
+          </details>
+
+          <div className="co-pay-bar">
+            <label className="co-accept">
+              <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
+              <span>
+                Li e aceito os{' '}
+                <TextLink to="/termos" target="_blank" rel="noopener">
+                  Termos de uso
+                </TextLink>{' '}
+                e a{' '}
+                <TextLink to="/privacidade" target="_blank" rel="noopener">
+                  Política de privacidade
+                </TextLink>
+                .
+              </span>
+            </label>
+            <Button
+              size="lg"
+              fullWidth
+              disabled={!accepted || !ready}
+              loading={pending}
+              onClick={pay}
+              aria-describedby={error ? errorId : undefined}
+            >
+              Ir para o pagamento seguro
+            </Button>
+            {!accepted && <p className="co-hint">Aceite os termos para continuar.</p>}
+            {error && (
+              <Notice tone="error" id={errorId} className="mt-4">
+                {error}
+              </Notice>
+            )}
+            <p className="co-hint">Pagamento seguro processado pela Stripe.</p>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
