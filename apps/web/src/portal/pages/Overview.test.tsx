@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-import { planName, type Entitlement, type LicenseInfo, type PaymentItem } from '../../lib/account';
+import { planName, type DownloadCopy, type Entitlement, type LicenseInfo, type PaymentItem } from '../../lib/account';
 import type { Remote } from '../useRemote';
 import { OverviewView, type OverviewViewProps } from './Overview';
 
@@ -48,6 +48,8 @@ const render = (over: Partial<OverviewViewProps> = {}) =>
     </MemoryRouter>,
   );
 
+const copies = (n: number): DownloadCopy[] => Array.from({ length: n }, (_, i) => ({ id: `KN-${i}`, planId: 'vitalicio', createdAt: '2026-12-01T10:00:00Z' }));
+
 describe('Overview', () => {
   it('greets without inventing a name and lists quick links', () => {
     const h = render();
@@ -57,9 +59,22 @@ describe('Overview', () => {
     }
   });
 
+  it('greets by licensee when the license provides one', () => {
+    const h = render({ license: { state: 'ready', data: { ...license, licensee: 'Maria Teste' } } });
+    expect(h).toContain('Olá, Maria Teste');
+  });
+
+  it('renders exactly six summary cards with their titles', () => {
+    const h = render({ payments: { state: 'ready', data: [] } });
+    expect(h.match(/class="[^"]*\bkp-ov-card(?=[\s"])/g)).toHaveLength(6);
+    for (const title of ['Produto', 'Licença', 'Cópias 24 h', 'Modalidade', 'Downloads', 'Último pagamento']) {
+      expect(h).toContain(`aria-label="${title}"`);
+    }
+  });
+
   it('lifetime plan never says it renews', () => {
     const h = render();
-    expect(h).toContain('Vitalício');
+    expect(h).toContain('Vitalícia');
     expect(h).toContain('Pagamento único, sem cobrança recorrente.');
     expect(h).not.toMatch(/renova/i);
     expect(h).not.toContain('Gerenciar assinatura');
@@ -79,7 +94,7 @@ describe('Overview', () => {
 
   it('inactive access shows the empty state and the plans link', () => {
     const h = render({ entitlement: inactive });
-    expect(h).toContain('Sem assinatura ativa');
+    expect(h).toContain('Sem acesso ativo');
     expect(h).toContain('Inativo');
     expect(h).toContain('Nenhum acesso ativo para este e-mail.');
     expect(h).toContain('Ver planos');
@@ -89,6 +104,20 @@ describe('Overview', () => {
     const h = render();
     expect(h).toContain('2 de 5');
     expect(h).toContain('Última cópia: 01/12/2026');
+    expect(h).toContain('<progress');
+  });
+
+  it('downloads card counts copies and shows 50+ at the cap', () => {
+    expect(render({ downloads: { state: 'ready', data: copies(3) } })).toMatch(/kp-ov-card-value">3</);
+    expect(render({ downloads: { state: 'ready', data: copies(50) } })).toMatch(/kp-ov-card-value">50\+</);
+  });
+
+  it('last payment card shows date without amount, or an honest empty state', () => {
+    const payments: PaymentItem[] = [{ kind: 'purchase', planId: 'vitalicio', status: 'paid', date: '2026-11-01T10:00:00Z', refunded: false, disputed: false }];
+    const h = render({ payments: { state: 'ready', data: payments } });
+    expect(h).toContain('01/11/2026');
+    expect(h).not.toContain('R$');
+    expect(render()).toContain('Nenhum pagamento');
   });
 
   it('loading state: no invented data', () => {
@@ -114,7 +143,8 @@ describe('Overview', () => {
     });
     expect(h).toContain(`Cópia gerada · ${planName('vitalicio')}`);
     expect(h).toContain(`Compra única · ${planName('vitalicio')}`);
-    expect(h.indexOf('Cópia gerada')).toBeLessThan(h.indexOf('Compra única'));
+    const activity = h.slice(h.indexOf('ov-activity'));
+    expect(activity.indexOf('Cópia gerada')).toBeLessThan(activity.indexOf('Compra única'));
   });
 
   it('empty activity says so', () => {
@@ -122,7 +152,21 @@ describe('Overview', () => {
     expect(h).toContain('Nenhuma atividade ainda');
   });
 
-  it('news section is honest when empty', () => {
-    expect(render()).toContain('Nenhum comunicado publicado');
+  it('quick access is grouped by theme', () => {
+    const h = render();
+    for (const group of ['Baixar e instalar', 'Aprender', 'Conta e ajuda']) expect(h).toContain(group);
+  });
+
+  it('news uses the notice surface and is honest when empty', () => {
+    const h = render();
+    expect(h).toContain('kp-surface--notice');
+    expect(h).toContain('Nenhum comunicado publicado');
+  });
+
+  it('uses kp-* classes, no Tailwind utilities and no inline style (CSP)', () => {
+    const h = render();
+    // The shared Button still carries its own utilities; the page markup must not use the removed ones.
+    expect(h).not.toMatch(/class="[^"]*\b(text-muted|mt-6|mt-4|text-accent-text|kp-min)\b/);
+    expect(h).not.toContain('style="');
   });
 });
