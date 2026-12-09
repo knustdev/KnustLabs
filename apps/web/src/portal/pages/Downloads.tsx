@@ -28,7 +28,7 @@ function Copies({ copies }: { copies: Remote<DownloadCopy[]> }) {
     return <UnavailableCard title="Cópias geradas" description="Não foi possível carregar a lista de cópias agora." />;
   if (copies.data.length === 0) return <PortalState variant="empty" title="Nenhuma cópia gerada ainda" />;
   return (
-    <div className="overflow-x-auto rounded-lg border border-line bg-surface p-5">
+    <div className="overflow-x-auto kp-card">
       <table className="w-full text-left text-sm">
         <caption className="sr-only">Cópias do Setup geradas pela sua conta</caption>
         <thead>
@@ -75,9 +75,9 @@ export function DownloadsView({
     body = <PortalState variant="empty" title="Sem acesso ativo">Os downloads ficam disponíveis com uma assinatura ou licença ativa.</PortalState>;
   else
     body = (
-      <section className="grid gap-3 rounded-lg border border-line bg-surface p-5" aria-labelledby="dl-pkg">
+      <section className="grid gap-3 kp-card" aria-labelledby="dl-pkg">
         <h2 id="dl-pkg" className="m-0 text-base font-semibold">Knust AI Setup</h2>
-        <p className="m-0 text-sm" style={{ color: 'var(--k-text-muted)' }}>Formato: ZIP. {LIMIT_NOTICE}</p>
+        <p className="m-0 text-sm kp-muted">Formato: ZIP. {LIMIT_NOTICE}</p>
         <div>
           <Button loading={busy} onClick={onDownload}>Baixar</Button>
         </div>
@@ -85,7 +85,7 @@ export function DownloadsView({
           <p role="status" className="m-0 text-sm">Download iniciado: {feedback.filename}</p>
         )}
         {feedback?.kind === 'error' && (
-          <p role="alert" className="m-0 text-sm" style={{ color: 'var(--k-danger)' }}>{ERROR_COPY[feedback.reason]}</p>
+          <p role="alert" className="m-0 text-sm kp-danger">{ERROR_COPY[feedback.reason]}</p>
         )}
       </section>
     );

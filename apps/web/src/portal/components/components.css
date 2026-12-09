@@ -3,13 +3,15 @@
   display: grid;
   gap: var(--space-3);
   padding: clamp(1.1rem, 3vw, 1.5rem);
-  background: var(--bg);
+  background: var(--k-glass);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   border: 1px solid var(--line);
-  border-radius: var(--radius-3);
+  border-radius: var(--radius-4);
   box-shadow: var(--shadow-1);
 }
 .kp-state-error { border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); }
-.kp-state-title { margin: 0; font: var(--weight-strong) var(--text-16)/var(--leading-snug) var(--font-ui); color: var(--accent-ink); }
+.kp-state-title { margin: 0; font: var(--weight-strong) var(--text-18)/var(--leading-snug) var(--font-display); color: var(--accent-ink); }
 .kp-state-error .kp-state-title { color: var(--danger); }
 .kp-state-body, .kp-unavailable p { margin: 0; font-size: var(--text-14); line-height: var(--leading-body); color: var(--muted); }
 .kp-state-action { justify-self: start; }

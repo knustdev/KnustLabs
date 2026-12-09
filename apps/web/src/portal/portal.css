@@ -29,7 +29,14 @@
 .kp-page-desc { margin: var(--space-2) 0 0; color: var(--muted); max-width: 40rem; line-height: var(--leading-body); }
 
 /* Card: hairline + shadow-1, no heavy top border. */
-.kp-card { padding: var(--space-6); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-3); box-shadow: var(--shadow-1); }
+.kp-card { padding: var(--space-6); background: var(--k-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid var(--line); border-radius: var(--radius-4); box-shadow: var(--shadow-1); }
+.kp-card + .kp-card { margin-top: var(--space-6); }
+.kp-muted { color: var(--muted); }
+.kp-danger { color: var(--danger); }
+/* Pill buttons and brand fonts everywhere in the portal, including inputs. */
+.kp-shell .ui-btn { border-radius: var(--radius-pill); }
+.kp-shell, .kp-shell button, .kp-shell input, .kp-shell select, .kp-shell textarea { font-family: var(--font-ui); }
+.kp-shell h2, .kp-shell h3 { font-family: var(--font-display); letter-spacing: var(--tracking-tight); }
 .kp-soon { color: var(--muted); }
 
 /* Route change: only <main> transitions, the shell stays still. */
@@ -55,3 +62,4 @@ html:has(.kp-shell)::view-transition-old(root), html:has(.kp-shell)::view-transi
   .kp-sidebar, .kp-backdrop, .kp-link, .kp-link::before, .kp-logout { transition-duration: 0ms; transition-delay: 0ms; }
   ::view-transition-old(kp-main), ::view-transition-new(kp-main) { animation: none; }
 }
+.kp-min { min-height: 3.5rem; }

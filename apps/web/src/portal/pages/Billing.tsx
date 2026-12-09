@@ -169,7 +169,7 @@ export function Billing() {
           </div>
         )}
         {error && (
-          <p role="alert" className="mt-4 text-sm text-[color:var(--k-danger)]">
+          <p role="alert" className="mt-4 text-sm kp-danger">
             Não foi possível abrir o gerenciamento agora. Tente novamente em instantes.
           </p>
         )}
