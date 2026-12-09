@@ -17,7 +17,7 @@ export function PortalSidebar({ onLogout, onNavigate, id }: { onLogout: () => vo
         <ul>
           {PORTAL_NAV.map((item) => (
             <li key={item.to}>
-              <NavLink to={item.to} end={item.to === '/conta'} onClick={onNavigate} viewTransition className="kp-link">
+              <NavLink to={item.to} end={item.to === '/conta'} onClick={onNavigate} viewTransition className="kp-link ix-press">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   {item.icon.map((d) => (
                     <path key={d} d={d} />
@@ -30,7 +30,7 @@ export function PortalSidebar({ onLogout, onNavigate, id }: { onLogout: () => vo
         </ul>
       </nav>
       <div className="kp-sidebar-foot">
-        <button type="button" className="kp-logout" onClick={onLogout}>
+        <button type="button" className="kp-logout ix-press" onClick={onLogout}>
           Sair
         </button>
       </div>
@@ -71,7 +71,7 @@ function Frame() {
         Ir para o conteúdo
       </a>
       <header className="kp-topbar">
-        <button ref={toggleRef} type="button" className="kp-menu-btn" aria-expanded={open} aria-controls="portal-sidebar" onClick={() => setOpen((o) => !o)}>
+        <button ref={toggleRef} type="button" className="kp-menu-btn ix-press" aria-expanded={open} aria-controls="portal-sidebar" onClick={() => setOpen((o) => !o)}>
           <span aria-hidden="true">☰</span> Menu
         </button>
       </header>

@@ -29,7 +29,7 @@ export function Overview() {
   return (
     <>
       <PageHeader title="Visão geral" description="Sua assinatura e acesso." />
-      <section className="kp-card" aria-label="Sua assinatura">
+      <section className="kp-card ix-lift" aria-label="Sua assinatura">
         <div className="text-muted kp-min" role="status">
           {status === 'loading' && <p>Carregando…</p>}
           {status === 'unavailable' && <p>Não foi possível consultar sua conta agora. Tente novamente em instantes.</p>}

@@ -14,7 +14,7 @@ export function ProductView({ status, entitlement }: { status: PortalStatus; ent
     main = <PortalState variant="empty" title="Sem acesso ativo">Não há produto ativo nesta conta.</PortalState>;
   else
     main = (
-      <section className="kp-card grid gap-3" aria-labelledby="prod-main">
+      <section className="kp-card ix-lift grid gap-3" aria-labelledby="prod-main">
         <h2 id="prod-main" className="m-0 text-base font-semibold">Knust AI Setup</h2>
         <p className="m-0 text-sm kp-muted">Plano: {planName(entitlement.planId)}</p>
         <p className="m-0 text-sm">
