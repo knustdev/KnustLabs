@@ -1,4 +1,3 @@
-import { MAX_PITCH, MAX_YAW } from './holoMath';
 import type { Tier } from './quality';
 
 /** Surface particles sampled from the head mesh, per quality tier. */
@@ -39,16 +38,6 @@ export function eyeAnchors(): { left: Vec3; right: Vec3; radius: number; irisAng
 }
 
 export const MAX_PUPIL = (20 * Math.PI) / 180;
-
-/** Pointer in [-1,1]: head turn up to 12 deg, pupil turn up to 20 deg (radians, pitch positive looks up). */
-export function clampGaze(nx: number, ny: number): { head: { yaw: number; pitch: number }; pupil: { yaw: number; pitch: number } } {
-  const x = clamp(Number.isFinite(nx) ? nx : 0, -1, 1);
-  const y = clamp(Number.isFinite(ny) ? ny : 0, -1, 1);
-  return {
-    head: { yaw: x * MAX_YAW, pitch: -y * MAX_PITCH || 0 },
-    pupil: { yaw: x * MAX_PUPIL, pitch: -y * MAX_PUPIL || 0 },
-  };
-}
 
 const REVEAL_EDGE = 0.18;
 

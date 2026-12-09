@@ -52,7 +52,7 @@ Cada CP é um commit separado. Não avançar de CP com gate vermelho.
 
 Itens congelados. Qualquer alteração exige aprovação explícita do dono.
 
-- Manifesto: `docs/holo-manifest.sha256` (36 arquivos).
+- Manifesto: `docs/holo-manifest.sha256` (38 arquivos).
 - Conteúdo protegido:
   - `apps/web/src/hologram/**`.
   - Componentes `HoloStage`, `HoloErrorBoundary`, `HoloFallback`, `StatusHud`, `SystemIntro`, `Hologram.css`.

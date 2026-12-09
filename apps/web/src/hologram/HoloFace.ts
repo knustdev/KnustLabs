@@ -17,12 +17,12 @@ import {
 import { MeshSurfaceSampler } from 'three/examples/jsm/math/MeshSurfaceSampler.js';
 import {
   NECK_FADE,
-  clampGaze,
   eyeAnchors,
   sampleCount,
 } from './facePoints';
 import { faceParams, lerpParams, type FaceParams, type FaceState } from './faceState';
-import { blinkAmount, dampStep, headRotationAt } from './holoMath';
+import { POINTER_ACTIVE_S, initGaze, stepGaze, type GazeState } from './gaze';
+import { dampStep } from './holoMath';
 import { generateOrbitParticles } from './orbit';
 import { createFpsGovernor, lowerTier, qualityForTier, type FpsGovernor, type Quality, type Tier } from './quality';
 import { mulberry32 } from './rng';
@@ -60,6 +60,9 @@ function makeShared(): Uniforms {
     uHue: { value: 0 },
     uHover: { value: 0 },
     uBlink: { value: 0 },
+    uEyeL: { value: new Vector3() },
+    uEyeR: { value: new Vector3() },
+    uEyeRadius: { value: 0.1 },
     uNeckFade: { value: new Vector2(NECK_FADE[0], NECK_FADE[1]) },
     uOpacity: { value: 1 },
     uScan: { value: 0 },
@@ -169,10 +172,9 @@ export class HoloFace {
   private transition = 1;
 
   private pointerTarget = { x: 0, y: 0 };
-  private pointer = { x: 0, y: 0 };
-  private yaw = 0;
-  private pitch = 0;
-  private pupil = { yaw: 0, pitch: 0 };
+  private gaze: GazeState = initGaze(BLINK_SEED);
+  private readonly gazeRand = mulberry32(BLINK_SEED + 1);
+  private lastPointerAt = -Infinity;
   private hoverTarget = 0;
   private hover = 0;
   private layout: HoloLayout = { scale: 1, offsetX: 0, offsetY: 0, opacity: 1 };
@@ -226,6 +228,9 @@ export class HoloFace {
     this.materials.push(depthMat, skinMat);
 
     const anchors = eyeAnchors();
+    if (this.shared.uEyeL) (this.shared.uEyeL.value as Vector3).set(...anchors.left);
+    if (this.shared.uEyeR) (this.shared.uEyeR.value as Vector3).set(...anchors.right);
+    if (this.shared.uEyeRadius) this.shared.uEyeRadius.value = anchors.radius;
     for (const center of [anchors.left, anchors.right]) {
       const material = new ShaderMaterial({
         vertexShader: eyeVertexShader,
@@ -297,7 +302,15 @@ export class HoloFace {
   }
 
   setPointer(nx: number, ny: number): void {
+    if (!Number.isFinite(nx) || !Number.isFinite(ny)) return;
     this.pointerTarget = { x: Math.min(1, Math.max(-1, nx)), y: Math.min(1, Math.max(-1, ny)) };
+    this.lastPointerAt = this.time;
+  }
+
+  /** Pointer left or unknown: look straight ahead and let the idle gaze take over (does not count as activity). */
+  resetPointer(): void {
+    this.pointerTarget = { x: 0, y: 0 };
+    this.lastPointerAt = -Infinity;
   }
 
   setHover(active: boolean): void {
@@ -460,24 +473,21 @@ export class HoloFace {
     }
 
     this.hover = dampStep(this.hover, this.hoverTarget, dt, 0.2);
-    this.pointer.x = dampStep(this.pointer.x, this.pointerTarget.x, dt, 0.15);
-    this.pointer.y = dampStep(this.pointer.y, this.pointerTarget.y, dt, 0.15);
-    const rot = headRotationAt(this.pointerTarget.x, this.pointerTarget.y, this.time);
-    this.yaw = dampStep(this.yaw, rot.yaw, dt, 0.15);
-    this.pitch = dampStep(this.pitch, rot.pitch, dt, 0.15);
-    this.headGroup.rotation.set(this.pitch, this.yaw, 0);
+    const out = stepGaze(
+      this.gaze,
+      { dt, pointer: this.pointerTarget, pointerActive: this.time - this.lastPointerAt < POINTER_ACTIVE_S },
+      this.gazeRand,
+    );
+    this.gaze = out.state;
+    this.headGroup.rotation.set(out.head.pitch, out.head.yaw, out.head.roll);
 
     // Breathing: a very small scale and lift.
     const breath = Math.sin(this.time * 1.2);
     this.headGroup.scale.setScalar(1 + 0.008 * breath);
     this.headGroup.position.y = 0.006 * breath;
 
-    const gaze = clampGaze(this.pointerTarget.x, this.pointerTarget.y).pupil;
-    this.pupil.yaw = dampStep(this.pupil.yaw, gaze.yaw, dt, 0.08);
-    this.pupil.pitch = dampStep(this.pupil.pitch, gaze.pitch, dt, 0.08);
-    this.eyeGaze.value = [this.pupil.yaw, this.pupil.pitch];
-
-    const blink = blinkAmount(this.time, BLINK_SEED);
+    this.eyeGaze.value = [out.eye.yaw, out.eye.pitch];
+    const blink = out.blink;
 
     this.orbit.rotation.y += dt * this.params.orbitSpeed * 0.3 * (1 + 0.6 * this.hover);
     // ~0.12 passes/s at scanSpeed 1: far below the 3 flashes/s limit

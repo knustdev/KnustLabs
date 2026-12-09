@@ -6,7 +6,7 @@ Baseline: commit `b32f89c`. Plano: `REDESIGN_MASTERPLAN.md`. Sistema: `DESIGN_SY
 
 - Commit de referência: `b32f89c` (`feat(web): customer portal /conta, password login and post-payment claim`).
 - Antes do CP0, o estado de trabalho tinha alterações não commitadas em `apps/api` e `supabase`. Esses arquivos estão fora do escopo do redesenho e não devem ser tocados.
-- Manifesto do holograma: `docs/holo-manifest.sha256` (36 arquivos).
+- Manifesto do holograma: `docs/holo-manifest.sha256` (38 arquivos).
 
 ## 2. Verificação da área protegida
 

@@ -1,5 +1,5 @@
 :root {
-  --kn-display: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --kn-display: var(--font-display);
   --kn-frame: color-mix(in srgb, var(--k-text) 18%, transparent);
   --kn-wine-line: color-mix(in srgb, var(--k-wine-light) 62%, transparent);
   --kn-navigation: color-mix(in srgb, var(--k-bg) 90%, transparent);

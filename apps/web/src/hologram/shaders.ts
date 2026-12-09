@@ -19,6 +19,34 @@ float revealAt(float worldY) {
 }
 `;
 
+// Upper-lid blink: head-local vertices over the eye move down to just under the eye centre (upper half only,
+// front of the ball only, so brow and lower lid stay put). Local space of the head group.
+const LID = /* glsl */ `
+uniform float uBlink;
+uniform vec3 uEyeL;
+uniform vec3 uEyeR;
+uniform float uEyeRadius;
+float lidMask(vec3 p, vec3 eye) {
+  float r = uEyeRadius;
+  float m = smoothstep(r * 1.6, r * 0.9, length((p.xy - eye.xy) * vec2(0.8, 1.4)));
+  float front = smoothstep(eye.z - r, eye.z - 0.6 * r, p.z);
+  float upper = smoothstep(eye.y - 0.1 * r, eye.y + 0.1 * r, p.y);
+  // Fades out before the brow: nothing more than ~0.9 r above the eye centre moves.
+  float belowBrow = smoothstep(eye.y + 0.9 * r, eye.y + 0.6 * r, p.y);
+  return m * front * upper * belowBrow;
+}
+float lidAmount(vec3 p) {
+  return max(lidMask(p, uEyeL), lidMask(p, uEyeR));
+}
+// ponytail: the lid only translates in y and the normals are not recalculated, so lighting on the closing lid is
+// approximate; evolve with a per-vertex lid normal or a rotation about the eye centre if it reads wrong.
+vec3 lidClose(vec3 p, float m) {
+  float eyeY = p.x < 0.0 ? uEyeL.y : uEyeR.y;
+  p.y = mix(p.y, eyeY - 0.15 * uEyeRadius, uBlink * m);
+  return p;
+}
+`;
+
 // Uniforms and varyings of the head passes. The model has real, open eyelids: the procedural eyeball (eye
 // shaders below) sits in the skull socket and shows through the lid opening, so the skin needs no window cut.
 const HEAD_COMMON = /* glsl */ `
@@ -33,12 +61,14 @@ varying vec3 vWorldNormal;
 varying vec3 vLocal;
 varying vec3 vWorldRight;
 varying vec3 vWorldUp;
+${LID}
 
 void main() {
-  vLocal = position;
+  vec3 pos = lidClose(position, lidAmount(position));
+  vLocal = pos;
   vWorldRight = mat3(modelMatrix) * vec3(1.0, 0.0, 0.0);
   vWorldUp = mat3(modelMatrix) * vec3(0.0, 1.0, 0.0);
-  vec4 world = modelMatrix * vec4(position, 1.0);
+  vec4 world = modelMatrix * vec4(pos, 1.0);
   vWorldPos = world.xyz;
   vWorldNormal = normalize(mat3(modelMatrix) * normal);
   gl_Position = projectionMatrix * viewMatrix * world;
@@ -157,7 +187,7 @@ void main() {
   float reveal = revealAt(vWorldPos.y);
   if (reveal < 0.6) discard;
   // The lid opening is low and narrow: the iris follows the gaze but not all the way, so it never rolls under a lid.
-  vec2 g = uGaze * vec2(0.8, 0.3);
+  vec2 g = uGaze * vec2(0.8, 0.45);
   vec3 gaze = vec3(sin(g.x) * cos(g.y), sin(g.y), cos(g.x) * cos(g.y));
   float a = acos(clamp(dot(normalize(vLocalDir), gaze), -1.0, 1.0));
   vec3 n = normalize(vWorldNormal);
@@ -179,7 +209,8 @@ void main() {
   vec3 keyDir = normalize(vec3(-0.55, 0.62, 0.7));
   col += WHITE * pow(max(dot(n, normalize(keyDir + v)), 0.0), 220.0) * 0.8;
   // Blink: the upper lid sweeps down over the ball (the skin behind it stays dark wine).
-  float lid = 0.75 - 1.5 * uBlink;
+  float lidB = smoothstep(0.0, 0.6, uBlink);
+  float lid = 0.75 - 1.9 * lidB;
   col = mix(col, BASE * 0.5, smoothstep(lid - 0.05, lid + 0.05, vLocalDir.y));
   gl_FragColor = vec4(col * clamp(uIntensity, 0.0, 1.2) * uExposure, uOpacity);
 }
@@ -199,9 +230,12 @@ varying float vWhite;
 varying float vOrbit;
 varying float vReveal;
 ${REVEAL}
+${LID}
 
 void main() {
-  vec4 world = modelMatrix * vec4(position, 1.0);
+  // The orbit shares this shader but lives in another space: no lid there.
+  float lidM = lidAmount(position) * (1.0 - uOrbit);
+  vec4 world = modelMatrix * vec4(lidClose(position, lidM), 1.0);
   vec4 mv = viewMatrix * world;
   gl_Position = projectionMatrix * mv;
   vReveal = revealAt(world.y) * mix(smoothstep(uNeckFade.x, uNeckFade.y, position.y), 1.0, uOrbit);
@@ -216,7 +250,7 @@ void main() {
   vWhite = step(0.93, aPhase) * (1.0 - uOrbit);
   vOrbit = uOrbit;
   float base = mix(0.35 + 0.65 * fres, 0.5, uOrbit);
-  vAlpha = base * twinkle * uIntensity * uExposure;
+  vAlpha = base * twinkle * uIntensity * uExposure * (1.0 + 0.8 * uBlink * lidM);
 }
 `;
 

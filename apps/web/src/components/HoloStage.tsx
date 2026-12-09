@@ -46,7 +46,7 @@ export function HoloStage() {
       let wasIntro = isIntroActive();
 
       const resetPointer = (): void => {
-        face.setPointer(0, 0);
+        face.resetPointer();
         face.setHover(false);
       };
 

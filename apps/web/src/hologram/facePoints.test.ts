@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_PITCH, MAX_YAW } from './holoMath';
-import { MAX_PUPIL, NECK_FADE, clampGaze, eyeAnchors, revealAt, sampleCount } from './facePoints';
+import { MAX_PUPIL, NECK_FADE, eyeAnchors, revealAt, sampleCount } from './facePoints';
 
 describe('sampleCount', () => {
   it('maps each tier to its particle budget', () => {
@@ -34,27 +34,6 @@ describe('neck fade', () => {
   it('fades from transparent (low) to opaque (high) below the chin', () => {
     expect(NECK_FADE[0]).toBeLessThan(NECK_FADE[1]);
     expect(NECK_FADE[1]).toBeLessThan(eyeAnchors().left[1]);
-  });
-});
-
-describe('clampGaze', () => {
-  it('is zero at the centre', () => {
-    expect(clampGaze(0, 0)).toEqual({ head: { yaw: 0, pitch: 0 }, pupil: { yaw: 0, pitch: 0 } });
-  });
-
-  it('limits the head to 12 degrees and the pupils to 20 degrees', () => {
-    const g = clampGaze(9, -9);
-    expect(g.head.yaw).toBeCloseTo((12 * Math.PI) / 180);
-    expect(g.head.pitch).toBeCloseTo((12 * Math.PI) / 180);
-    expect(g.pupil.yaw).toBeCloseTo((20 * Math.PI) / 180);
-    expect(g.pupil.pitch).toBeCloseTo(MAX_PUPIL);
-    expect(g.head.yaw).toBeCloseTo(MAX_YAW);
-    expect(g.head.pitch).toBeCloseTo(MAX_PITCH);
-  });
-
-  it('looks down when the pointer is below centre and tolerates NaN', () => {
-    expect(clampGaze(0, 1).pupil.pitch).toBeLessThan(0);
-    expect(clampGaze(Number.NaN, Number.NaN).head).toEqual({ yaw: 0, pitch: 0 });
   });
 });
 

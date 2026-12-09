@@ -69,6 +69,7 @@ Legenda: `pendente` | `em andamento` | `concluído` | `bloqueado`.
 | 2026-12-08 | Fonte do sistema, sem `@fontsource` nem CDN | CSP `default-src 'self'` |
 | 2026-12-08 | Aliases `--k-*` mantidos até CP6 | Reduz risco de quebra entre checkpoints |
 | 2026-12-08 | Área do holograma congelada por manifesto | Evitar regressão do holograma |
+| 2026-12-09 | Dono aprovou mudança no holograma (olhar, blink, roll); novo baseline = commit desta feature | Holograma interativo; manifesto com 38 arquivos |
 
 ## Pendências abertas
 
