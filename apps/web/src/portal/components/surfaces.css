@@ -44,3 +44,6 @@
 
 .kp-page-context, .kp-page-actions { margin-top: var(--space-2); }
 .kp-page-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* Barras de progresso na cor de destaque (sem style inline). */
+.kp-shell progress { accent-color: var(--kp-accent); }

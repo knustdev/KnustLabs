@@ -4,7 +4,7 @@
 .kp-ov-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .kp-ov-error { margin: 0; color: var(--kp-accent-deep); font-size: var(--text-14); }
 
-.kp-ov-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); margin-top: var(--space-6); }
+.kp-ov-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); margin-top: var(--space-6); }
 .kp-ov-card { display: grid; gap: var(--space-2); align-content: start; }
 .kp-ov-card-head { display: flex; align-items: center; gap: var(--space-2); }
 .kp-ov-icon { flex: none; width: 1.25rem; height: 1.25rem; color: var(--kp-accent); }
