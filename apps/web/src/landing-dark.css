@@ -1,0 +1,111 @@
+/* Landing only: dark wine scene. Set via html[data-scene='dark'] from Landing.tsx; every other route stays light.
+   Hologram files stay untouched (shaders are on the light-page branch): if the head reads wrong, the laptop screen is kept lighter. */
+html[data-scene='dark'] {
+  --bg: #0d0709;
+  --surface: #150b0f;
+  --surface-2: #1d1015;
+  --ink: #f6eff1;
+  --muted: #b9adb1;
+  --line: rgb(255 255 255 / 0.12);
+  --signal-bright: #e0607e;
+  --signal: #e0607e;
+  --signal-soft: #ff8fab;
+  --k-text: var(--ink);
+  --k-text-muted: var(--muted);
+  --k-surface: var(--surface);
+  --k-surface-2: var(--surface-2);
+  --k-hairline: rgb(255 255 255 / 0.14);
+  color-scheme: dark;
+}
+html[data-scene='dark'] body { background: radial-gradient(ellipse 90% 60% at 50% 0%, #1a0b10, #0d0709 70%) fixed, #0d0709; color: var(--ink); }
+
+/* Header + footer */
+html[data-scene='dark'] .site-header { background: rgb(13 7 9 / 0.55); backdrop-filter: blur(16px); border-bottom: 1px solid rgb(255 255 255 / 0.08); }
+html[data-scene='dark'] .site-header[data-solid='true'] { background: rgb(13 7 9 / 0.82); box-shadow: 0 1px 0 rgb(255 255 255 / 0.06); }
+html[data-scene='dark'] .site-link { color: rgb(255 255 255 / 0.7); }
+html[data-scene='dark'] .site-link:hover, html[data-scene='dark'] .site-link[aria-current='location'] { color: #fff; }
+html[data-scene='dark'] .site-link::after { background: var(--signal-bright); box-shadow: 0 0 10px var(--signal-bright); }
+html[data-scene='dark'] .site-link[aria-current='location']::after { background: var(--signal-bright); }
+html[data-scene='dark'] .site-foot { background: #0a0507; border-top-color: rgb(255 255 255 / 0.08); }
+html[data-scene='dark'] .site-foot-top { border-bottom-color: rgb(255 255 255 / 0.2); }
+html[data-scene='dark'] .site-footer-bottom, html[data-scene='dark'] .site-footer-description { color: var(--muted); }
+
+/* Buttons: wine gradient + glow; secondary = dark glass */
+html[data-scene='dark'] .k-btn.ui-btn { background: linear-gradient(135deg, #8f2740, #5c1426); border-color: rgb(224 96 126 / 0.55); color: #fff; box-shadow: 0 0 28px -6px rgb(224 96 126 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.18); }
+html[data-scene='dark'] .k-btn.ui-btn:hover:not(:disabled) { background: linear-gradient(135deg, #a32d49, #6a1830); box-shadow: 0 0 36px -4px rgb(224 96 126 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.22); }
+html[data-scene='dark'] .lp2-hero-cta .k-btn.ui-btn:nth-child(2), html[data-scene='dark'] .lp2-cta .k-btn.ui-btn { background: rgb(255 255 255 / 0.06); border-color: rgb(255 255 255 / 0.18); box-shadow: none; backdrop-filter: blur(10px); }
+html[data-scene='dark'] .lp2-cta .k-btn.ui-btn { background: #fff; color: #5c1426; }
+
+/* Scene: vignette, wine glow, horizon beam, bokeh */
+html[data-scene='dark'] .lp2-hero::before { background: radial-gradient(ellipse 60% 40% at 50% 18%, rgb(143 39 64 / 0.38), transparent 70%), radial-gradient(ellipse 55% 34% at 50% 74%, rgb(143 39 64 / 0.5), transparent 72%), radial-gradient(ellipse 120% 100% at 50% 50%, transparent 55%, rgb(0 0 0 / 0.55)); }
+.lp2-scene { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; display: none; }
+html[data-scene='dark'] .lp2-scene { display: block; }
+.lp2-beam { position: absolute; inset-inline: -10%; inset-block-end: 6%; block-size: 2px; background: linear-gradient(90deg, transparent, #ff8fab 30%, #e0607e 50%, #ff8fab 70%, transparent); box-shadow: 0 0 24px 6px rgb(224 96 126 / 0.55), 0 0 90px 24px rgb(143 39 64 / 0.4); }
+.lp2-bokeh { position: absolute; inset: 0; background:
+  radial-gradient(circle 22px at 12% 30%, rgb(224 96 126 / 0.18), transparent 70%),
+  radial-gradient(circle 34px at 86% 24%, rgb(224 96 126 / 0.14), transparent 70%),
+  radial-gradient(circle 16px at 22% 66%, rgb(255 143 171 / 0.2), transparent 70%),
+  radial-gradient(circle 28px at 78% 60%, rgb(224 96 126 / 0.16), transparent 70%),
+  radial-gradient(circle 12px at 52% 12%, rgb(255 143 171 / 0.22), transparent 70%),
+  radial-gradient(circle 20px at 92% 82%, rgb(224 96 126 / 0.15), transparent 70%); }
+@media (prefers-reduced-motion: no-preference) { html[data-scene='dark'] .lp2-bokeh { animation: bokeh 14s ease-in-out infinite alternate; } }
+@keyframes bokeh { to { transform: translateY(-14px); } }
+
+/* Hero type */
+html[data-scene='dark'] .lp2-kicker { color: var(--signal-bright); text-shadow: 0 0 18px rgb(224 96 126 / 0.6); }
+html[data-scene='dark'] .lp2-kicker span { background: linear-gradient(90deg, transparent, var(--signal-bright)); box-shadow: 0 0 8px var(--signal-bright); }
+html[data-scene='dark'] .lp2-kicker span:last-child { background: linear-gradient(270deg, transparent, var(--signal-bright)); }
+html[data-scene='dark'] .ui-h { font-family: var(--font-ui); font-weight: 700; color: #fff; letter-spacing: -0.03em; }
+html[data-scene='dark'] .lp2-hero-title { font-weight: 800; letter-spacing: -0.04em; font-size: clamp(2.5rem, 6.2vw, 5rem); }
+html[data-scene='dark'] .lp2-hero-em { background: linear-gradient(90deg, #b8324f, #ff8fab); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 22px rgb(224 96 126 / 0.45)); }
+html[data-scene='dark'] .lp2-hero-intro, html[data-scene='dark'] .lp2-lede { color: rgb(255 255 255 / 0.7); }
+html[data-scene='dark'] .ui-eyebrow { color: var(--signal-bright); }
+html[data-scene='dark'] .ui-eyebrow::before { background: var(--signal-bright); }
+
+/* Laptop: silver-dark, floor reflection, glass floats */
+html[data-scene='dark'] .lp2-lid { border-color: #2a2a2e; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 0 160px -10px rgb(224 96 126 / 0.45); background: transparent; }
+html[data-scene='dark'] .lp2-lid::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(120deg, rgb(255 255 255 / 0.22), transparent 38%); }
+html[data-scene='dark'] .lp2-base { background: linear-gradient(#8f8f96, #4a4a50); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12); }
+html[data-scene='dark'] .lp2-base::before { background: #3a3a40; }
+html[data-scene='dark'] .lp2-base::after { background: radial-gradient(ellipse 50% 100% at 50% 0, rgb(224 96 126 / 0.55), transparent 70%); filter: blur(10px); block-size: 34px; }
+html[data-scene='dark'] .lp2-float { background: rgb(20 10 14 / 0.78); border-color: rgb(255 255 255 / 0.16); color: rgb(255 255 255 / 0.64); backdrop-filter: blur(12px); box-shadow: 0 10px 30px -8px rgb(0 0 0 / 0.6), 0 0 24px -8px rgb(224 96 126 / 0.4); }
+html[data-scene='dark'] .lp2-float strong { color: #fff; font-family: var(--font-ui); font-weight: 700; }
+html[data-scene='dark'] .lp2-trusted { color: var(--muted); }
+
+/* Glass cards, numbers, tagline */
+html[data-scene='dark'] .lp2-pillars { background: transparent; }
+html[data-scene='dark'] .lp2-glass, html[data-scene='dark'] .lp2-numbers { background: rgb(255 255 255 / 0.06); border: 1px solid rgb(255 255 255 / 0.13); border-top-color: rgb(255 255 255 / 0.28); box-shadow: 0 20px 40px -20px rgb(0 0 0 / 0.7); }
+html[data-scene='dark'] .lp2-glass p { color: rgb(255 255 255 / 0.7); display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }
+html[data-scene='dark'] .lp2-glass-icon { background: rgb(255 255 255 / 0.07); color: var(--signal-bright); box-shadow: 0 0 22px -4px rgb(224 96 126 / 0.55); }
+html[data-scene='dark'] .lp2-dots i { background: rgb(255 255 255 / 0.2); }
+html[data-scene='dark'] .lp2-dots i:first-child { background: var(--signal-bright); box-shadow: 0 0 8px var(--signal-bright); }
+html[data-scene='dark'] .lp2-glass--hot { background: linear-gradient(160deg, rgb(143 39 64 / 0.95), rgb(80 16 34 / 0.95)); border-color: rgb(224 96 126 / 0.7); box-shadow: 0 0 44px -6px rgb(224 96 126 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.25); }
+html[data-scene='dark'] .lp2-glass--hot :is(.ui-h, p) { color: #fff; opacity: 1; }
+html[data-scene='dark'] .lp2-glass--hot .lp2-glass-icon { background: rgb(255 255 255 / 0.14); color: #fff; }
+html[data-scene='dark'] .lp2-glass--hot .lp2-dots i:first-child { background: #fff; box-shadow: 0 0 8px #fff; }
+html[data-scene='dark'] .lp2-numbers dd { font-family: var(--font-ui); font-weight: 700; color: #fff; }
+html[data-scene='dark'] .lp2-numbers dt { color: rgb(255 255 255 / 0.6); }
+html[data-scene='dark'] .lp2-numbers dl > div { border-color: rgb(255 255 255 / 0.12); }
+html[data-scene='dark'] .lp2-tagline { color: rgb(255 255 255 / 0.6); }
+html[data-scene='dark'] .lp2-tagline span { background: linear-gradient(90deg, transparent, var(--signal-bright)); box-shadow: 0 0 10px rgb(224 96 126 / 0.7); }
+html[data-scene='dark'] .lp2-tagline span:last-child { background: linear-gradient(270deg, transparent, var(--signal-bright)); }
+
+/* Remaining sections on the dark scene */
+html[data-scene='dark'] .lp2-band { background: transparent; border-top-color: rgb(255 255 255 / 0.08); }
+html[data-scene='dark'] .lp2-band--tint { background: rgb(255 255 255 / 0.025); }
+html[data-scene='dark'] .lp2-band--wine { background: linear-gradient(160deg, #5c1426, #2a0a14); border-top: 0; }
+html[data-scene='dark'] .lp2-band--wine .ui-eyebrow::before { background: #fff; }
+html[data-scene='dark'] .lp2-triple li { background: rgb(255 255 255 / 0.05); border-color: rgb(255 255 255 / 0.18); }
+html[data-scene='dark'] .lp2-tile, html[data-scene='dark'] .lp2-trust li, html[data-scene='dark'] .lp2-pack, html[data-scene='dark'] .lp2-demo, html[data-scene='dark'] .ui-card { background: rgb(255 255 255 / 0.05); border-color: rgb(255 255 255 / 0.13); }
+html[data-scene='dark'] .lp2-tile--1 { background: linear-gradient(160deg, #8f2740, #5c1426); border-color: rgb(224 96 126 / 0.6); }
+html[data-scene='dark'] .lp2-tile-icon { background: rgb(255 255 255 / 0.08); color: var(--signal-bright); }
+html[data-scene='dark'] .lp2-tile--1 .lp2-tile-icon { background: rgb(255 255 255 / 0.16); color: #fff; }
+html[data-scene='dark'] .lp2-tile .lp2-tile-benefit { color: #fff; border-color: rgb(255 255 255 / 0.15); }
+html[data-scene='dark'] .lp2-audience { background: rgb(255 255 255 / 0.05); }
+html[data-scene='dark'] .lp2-pack-title { border-bottom-color: rgb(224 96 126 / 0.5); }
+html[data-scene='dark'] .lp2-steps li, html[data-scene='dark'] .lp2-steps li:last-child { border-color: rgb(255 255 255 / 0.18); }
+html[data-scene='dark'] .lp2-cols article { border-top-color: var(--signal-bright); }
+html[data-scene='dark'] :is(.lp2-num, .lp2-step-n, .lp2-stats dd, .site-foot-claim, .lp-plan-price) { font-family: var(--font-ui); font-weight: 700; color: #fff; }
+html[data-scene='dark'] .lp2-check { color: var(--signal-bright); }
+html[data-scene='dark'] .ui-input, html[data-scene='dark'] .ui-link { color: var(--ink); }
+html[data-scene='dark'] .lp :is(a, button):focus-visible { outline-color: var(--signal-bright); }

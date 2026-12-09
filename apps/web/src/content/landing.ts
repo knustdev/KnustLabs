@@ -7,6 +7,7 @@ export interface NavItem {
 
 /** Each id must match a <section id> in Landing.tsx (checked in landing.test.ts). */
 export const NAV: readonly NavItem[] = [
+  { id: 'hero', label: 'Início' },
   { id: 'produto', label: 'Produto' },
   { id: 'recursos', label: 'Recursos' },
   { id: 'como-funciona', label: 'Como funciona' },

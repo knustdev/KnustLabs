@@ -177,3 +177,4 @@
 /* Header v3: plain centered nav, active link underlined in wine. */
 .site-link { padding-inline: var(--space-2); }
 .site-link[aria-current='location']::after { background: var(--signal); height: 2px; }
+.site-link::after { inset-inline: 0; margin-inline: auto; inline-size: 1.5rem; }

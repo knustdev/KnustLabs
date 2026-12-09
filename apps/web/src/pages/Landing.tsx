@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge } from '../components/Badge';
 import { buttonClasses } from '../components/Button';
@@ -13,6 +14,14 @@ import { Eyebrow, Heading, TextLink } from '../components/Typography';
 import { FAQ, FEATURES, HERO, PROBLEMS, PRODUCT, PRODUCT_STATS, RESOURCE_CARDS, RESOURCES_SECTION, SETUP_DETAILS, STEPS, TRUST } from '../content/landing';
 import '../landing.css';
 import '../landing-v2.css';
+import '../landing-dark.css';
+
+const PILLARS = [
+  'Oito agentes com funções separadas, da organização à validação.',
+  'Oito skills para entregar, planejar, revisar e triar.',
+  'Regras de código, segurança e custo com rubricas de nota.',
+  'Escolhe skill, agente e modelo de cada pedido.',
+] as const;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -44,9 +53,16 @@ function ResourceIcon({ index }: { index: number }) {
 }
 
 export function Landing() {
+  useEffect(() => {
+    document.documentElement.dataset.scene = 'dark';
+    return () => {
+      delete document.documentElement.dataset.scene;
+    };
+  }, []);
   return (
     <div className="lp">
       <section id="hero" tabIndex={-1} aria-labelledby="hero-title" className="lp2-hero">
+        <div className="lp2-scene" aria-hidden="true"><i className="lp2-beam" /><i className="lp2-bokeh" /></div>
         <Container>
           <div className="lp2-hero-copy">
             <p className="lp2-kicker" data-enter="1"><span aria-hidden="true" />Knust AI Setup<span aria-hidden="true" /></p>
@@ -55,37 +71,43 @@ export function Landing() {
             </Heading>
             <p className="lp2-hero-intro" data-enter="3">{HERO.subtitle}</p>
           </div>
-          <div className="lp2-screen" data-enter="4">
-            <div className="lp2-screen-bar" aria-hidden="true"><i /><i /><i /><span>Knust AI Setup</span></div>
-            <div className="lp2-screen-body" aria-hidden="true">
-              <div id="hero-visual" className="lp-hero-visual lp2-stage-visual">
-                <HoloFallback />
-              </div>
-              <div className="lp2-float lp2-float--a">
-                <span>Pacote</span>
-                <strong>8 agentes</strong>
-                <span>8 skills especializadas</span>
-              </div>
-              <div className="lp2-float lp2-float--b">
-                <span>Instalador</span>
-                <strong>Backup antes de alterar</strong>
-                <span>Claude Code, Codex ou ambos</span>
-              </div>
-              <div className="lp2-stage-hud"><StatusHud /></div>
-            </div>
-            <p className="lp2-trusted">Compatível com <Badge>Claude Code</Badge> <Badge>Codex</Badge></p>
+          <div className="lp2-hero-cta" data-enter="4">
+            <Link to="/#planos" className={buttonClasses({ size: 'lg' })}>Ver planos</Link>
+            <Link to="/#produto" className={buttonClasses({ size: 'lg', variant: 'secondary' })}>Conhecer o Setup</Link>
           </div>
+          <div className="lp2-laptop" data-enter="4">
+            <div className="lp2-lid" aria-hidden="true">
+              <div className="lp2-screen-body">
+                <div id="hero-visual" className="lp-hero-visual lp2-stage-visual">
+                  <HoloFallback />
+                </div>
+                <div className="lp2-float lp2-float--a">
+                  <span>Pacote</span>
+                  <strong>8 agentes</strong>
+                  <span>8 skills especializadas</span>
+                </div>
+                <div className="lp2-float lp2-float--b">
+                  <span>Instalador</span>
+                  <strong>Backup antes de alterar</strong>
+                  <span>Claude Code, Codex ou ambos</span>
+                </div>
+                <div className="lp2-stage-hud"><StatusHud /></div>
+              </div>
+            </div>
+            <div className="lp2-base" aria-hidden="true" />
+          </div>
+          <p className="lp2-trusted">Compatível com <Badge>Claude Code</Badge> <Badge>Codex</Badge></p>
         </Container>
       </section>
 
       <section aria-label="Pilares do pacote" className="lp2-pillars">
         <Container>
           <ul className="lp2-glass-grid" data-reveal-group>
-            {RESOURCE_CARDS.slice(0, 4).map(({ title, description }, index) => (
+            {RESOURCE_CARDS.slice(0, 4).map(({ title }, index) => (
               <li key={title} data-reveal className={index === 1 ? 'lp2-glass lp2-glass--hot' : 'lp2-glass'}>
                 <span className="lp2-glass-icon"><ResourceIcon index={index} /></span>
                 <Heading level={3} size="md">{title}</Heading>
-                <p>{description}</p>
+                <p>{PILLARS[index]}</p>
                 <span className="lp2-dots" aria-hidden="true"><i /><i /><i /></span>
               </li>
             ))}
@@ -98,10 +120,6 @@ export function Landing() {
                   <dt>{label}</dt>
                 </div>
               ))}
-              <div>
-                <dd>1</dd>
-                <dt>Instalador, com backup</dt>
-              </div>
             </dl>
             <Link to="/#planos" className={buttonClasses({ size: 'lg' }) + ' lp2-pill'}>Ver planos <span aria-hidden="true">→</span></Link>
           </div>
