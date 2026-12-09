@@ -18,7 +18,15 @@
   display: grid;
   gap: var(--space-4);
   min-width: 0;
-  padding-top: var(--space-4);
+  margin-top: var(--space-4);
+  padding: var(--space-6);
+  background: var(--bg);
+  border: 1px solid var(--kp-line);
+  border-radius: var(--radius-3);
+}
+
+@media (min-width: 48rem) {
+  .kp-prod-tabs .ui-tablist { flex-wrap: wrap; overflow-x: visible; }
 }
 
 .kp-prod-panel code,

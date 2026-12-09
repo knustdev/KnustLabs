@@ -187,7 +187,10 @@ export async function fetchAuthUser(token: string, fetchImpl: typeof fetch = fet
   try {
     const res = await fetchImpl(`${base}/auth/v1/user`, { headers: { apikey: anon, authorization: `Bearer ${token}` } });
     if (res.status === 401) return 'unauthorized';
-    if (!res.ok) return null;
+    if (!res.ok) {
+      const code = ((await res.json().catch(() => ({}))) as { error_code?: string }).error_code;
+      return code === 'session_not_found' ? 'unauthorized' : null;
+    }
     const email = ((await res.json().catch(() => null)) as { email?: unknown } | null)?.email;
     return typeof email === 'string' && email ? { email } : null;
   } catch {
@@ -210,7 +213,8 @@ export async function signOutOthers(
       headers: { apikey: anon, authorization: `Bearer ${token}` },
     });
     if (res.ok) return { ok: true };
-    if (res.status === 401) return fail('Sua sessão expirou. Entre novamente.', true);
+    const code = ((await res.json().catch(() => ({}))) as { error_code?: string }).error_code;
+    if (res.status === 401 || code === 'session_not_found') return fail('Sua sessão expirou. Entre novamente.', true);
     if (res.status === 429) return fail('Muitas tentativas. Aguarde alguns minutos.');
     return fail('Não foi possível encerrar as outras sessões. Tente novamente.');
   } catch {

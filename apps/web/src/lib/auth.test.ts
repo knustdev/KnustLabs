@@ -105,6 +105,11 @@ describe('fetchAuthUser', () => {
   it('returns unauthorized on 401', async () => {
     expect(await fetchAuthUser('tok', (async () => new Response('{}', { status: 401 })) as typeof fetch)).toBe('unauthorized');
   });
+  it('treats a revoked session (403 session_not_found) as unauthorized', async () => {
+    const revoked = (async () => new Response(JSON.stringify({ error_code: 'session_not_found' }), { status: 403 })) as typeof fetch;
+    expect(await fetchAuthUser('tok', revoked)).toBe('unauthorized');
+    expect(await signOutOthers('tok', revoked)).toMatchObject({ ok: false, unauthorized: true });
+  });
   it('returns null on server error, missing e-mail or network failure', async () => {
     expect(await fetchAuthUser('tok', (async () => new Response('{}', { status: 503 })) as typeof fetch)).toBeNull();
     expect(await fetchAuthUser('tok', (async () => new Response('{}', { status: 200 })) as typeof fetch)).toBeNull();

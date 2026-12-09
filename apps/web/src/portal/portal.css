@@ -3,7 +3,10 @@
 .kp-shell { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: 17rem minmax(0, 1fr); background: var(--bg); color: var(--ink); font-family: var(--font-ui); }
 .kp-backdrop { display: none; }
 .kp-body { min-width: 0; display: flex; flex-direction: column; }
-.kp-body > .kp-main { flex: 1 1 auto; }
+.kp-body > .kp-main { flex: 1 1 auto; min-width: 0; max-width: 100%; }
+/* Itens de grid/flex não podem impor largura mínima do conteúdo (evita rolagem horizontal no mobile). */
+.kp-main :where(section, li, figure, form, nav, article, div) { min-width: 0; }
+.kp-main :where(pre, .ui-tablist, .kp-settings-nav ul) { max-width: 100%; overflow-x: auto; }
 .kp-menu-btn { display: none; }
 
 /* Topbar interna (desktop e mobile). */
