@@ -29,7 +29,7 @@ function Band({ alt = false, children }: { alt?: boolean; children: ReactNode })
 
 function Head({ title, intro }: { title: string; intro?: string }) {
   return (
-    <div className="lp-head">
+    <div className="lp-head" data-reveal>
       <Heading level={2} size="xl">{title}</Heading>
       {intro && <p className="lp-lede">{intro}</p>}
     </div>
@@ -60,12 +60,12 @@ export function Landing() {
         <Container>
           <Grid className="lp-hero-grid">
             <Col lg={6} className="lp-hero-copy">
-              <Eyebrow>Knust Labs / Knust AI Setup</Eyebrow>
-              <Heading level={1} size="display" id="hero-title" className="lp-hero-title">
+              <Eyebrow data-enter="1">Knust Labs / Knust AI Setup</Eyebrow>
+              <Heading level={1} size="display" id="hero-title" data-enter="2" className="lp-hero-title">
                 {HERO.title} <span className="lp-hero-em">{HERO.emphasis}</span>
               </Heading>
-              <p className="lp-hero-intro">{HERO.subtitle}</p>
-              <div className="lp-actions">
+              <p className="lp-hero-intro" data-enter="3">{HERO.subtitle}</p>
+              <div className="lp-actions" data-enter="4">
                 <Link to="/#produto" className={buttonClasses({ size: 'lg' })}>
                   Conhecer o Knust AI Setup
                 </Link>
@@ -84,7 +84,7 @@ export function Landing() {
               <p className="lp-hero-note">{HERO.tagline}</p>
             </Col>
             <Col lg={6} aria-hidden="true">
-              <div className="lp-frame">
+              <div className="lp-frame" data-enter="3">
                 <div className="lp-frame-bar">
                   <span className="lp-mono">Fig. 01 / Inteligência digital</span>
                   <span className="lp-frame-mark">K /</span>
@@ -113,9 +113,9 @@ export function Landing() {
               />
             </Col>
             <Col lg={8}>
-              <ol className="lp-rows">
+              <ol className="lp-rows" data-reveal-group>
                 {PROBLEMS.map(({ title, description }, index) => (
-                  <li key={title} className="lp-row">
+                  <li key={title} className="lp-row" data-reveal>
                     <span className="lp-mono lp-row-n" aria-hidden="true">{pad(index + 1)}</span>
                     <div className="lp-row-body">
                       <Heading level={3} size="md">{title}</Heading>
@@ -137,7 +137,7 @@ export function Landing() {
               <div className="lp-prose">
                 {PRODUCT.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
               </div>
-              <dl className="lp-stats">
+              <dl className="lp-stats" data-reveal>
                 {PRODUCT_STATS.map(({ value, label }) => (
                   <div key={label}>
                     <dt className="lp-mono">{label}</dt>
@@ -150,7 +150,7 @@ export function Landing() {
               </p>
             </Col>
             <Col lg={7}>
-              <Card as="aside" flush aria-label="Componentes do pacote" className="lp-pack">
+              <Card as="aside" flush aria-label="Componentes do pacote" className="lp-pack" data-reveal>
                 <div className="lp-pack-bar lp-mono">
                   <span>Pacote</span>
                   <span>Knust AI Setup</span>
@@ -189,7 +189,7 @@ export function Landing() {
             </Col>
             {RESOURCE_CARDS.map(({ title, description, benefit }, index) => (
               <Col key={title} md={6} lg={4}>
-                <Card as="article" className="lp-resource">
+                <Card as="article" className="lp-resource" data-reveal>
                   <div className="lp-resource-top">
                     <ResourceIcon index={index} />
                     <span className="lp-mono" aria-hidden="true">R{pad(index + 1)}</span>
@@ -243,19 +243,19 @@ export function Landing() {
               <Head title="O que você precisa saber antes de contratar." intro={SETUP_DETAILS.planUnlocks} />
             </Col>
             <Col md={6} lg={4}>
-              <Card variant="panel" as="article" className="lp-details-card">
+              <Card variant="panel" as="article" className="lp-details-card" data-reveal>
                 <Heading level={3} size="md">Requisitos</Heading>
                 <ul>{SETUP_DETAILS.requirements.map((r) => <li key={r}>{r}</li>)}</ul>
               </Card>
             </Col>
             <Col md={6} lg={4}>
-              <Card variant="panel" as="article" className="lp-details-card">
+              <Card variant="panel" as="article" className="lp-details-card" data-reveal>
                 <Heading level={3} size="md">Como funciona a instalação</Heading>
                 <ul>{SETUP_DETAILS.install.map((r) => <li key={r}>{r}</li>)}</ul>
               </Card>
             </Col>
             <Col md={12} lg={4}>
-              <Card variant="panel" as="article" className="lp-details-card">
+              <Card variant="panel" as="article" className="lp-details-card" data-reveal>
                 <Heading level={3} size="md">Ainda em definição</Heading>
                 <ul>
                   {SETUP_DETAILS.policies.map((p) => (
@@ -293,9 +293,9 @@ export function Landing() {
               />
             </Col>
             <Col lg={8}>
-              <ul className="lp-rows">
+              <ul className="lp-rows" data-reveal-group>
                 {TRUST.map(({ title, description, status }, index) => (
-                  <li key={title} className="lp-trust-row">
+                  <li key={title} className="lp-trust-row" data-reveal>
                     <span className="lp-mono lp-row-n" aria-hidden="true">G{pad(index + 1)}</span>
                     <div className="lp-row-body">
                       <Heading level={3} size="md">{title}</Heading>
@@ -325,7 +325,7 @@ export function Landing() {
 
       <Band alt>
         <Section id="cta" tabIndex={-1} index={10} label="Próximo passo">
-          <Card variant="panel" className="lp-cta">
+          <Card variant="panel" className="lp-cta" data-reveal>
             <Eyebrow>Knust AI Setup</Eyebrow>
             <Heading level={2} size="xl">Uma estrutura melhor transforma sua forma de desenvolver.</Heading>
             <p>Conheça o Knust AI Setup e leve mais organização ao seu ambiente de desenvolvimento com inteligência artificial.</p>

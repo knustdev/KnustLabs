@@ -33,7 +33,7 @@
 .site-link {
   position: relative;
   padding-block: var(--space-2);
-  font-family: var(--font-code);
+  font-family: var(--font-ui);
   font-size: var(--text-12);
   letter-spacing: var(--tracking-normal);
   color: var(--muted);
@@ -93,7 +93,7 @@
   display: block;
   padding: var(--space-3) var(--space-1);
   border-bottom: 1px solid var(--line);
-  font-family: var(--font-code);
+  font-family: var(--font-ui);
   font-size: var(--text-14);
   color: var(--ink);
   text-decoration: none;
@@ -113,7 +113,7 @@
 .site-footer { background: var(--surface); border-top: 1px solid var(--line); padding-block: var(--space-12) var(--space-8); }
 .site-footer .site-footer-title {
   margin: 0 0 var(--space-4);
-  font-family: var(--font-code);
+  font-family: var(--font-ui);
   font-size: var(--text-12);
   font-weight: var(--weight-regular);
   letter-spacing: var(--tracking-wide);
@@ -129,7 +129,10 @@
   margin-top: var(--space-12);
   padding-top: var(--space-6);
   border-top: 1px solid var(--line);
-  font-family: var(--font-code);
+  font-family: var(--font-ui);
   font-size: var(--text-12);
   color: var(--muted);
 }
+
+.site-link::after { background: var(--accent-ink); }
+.site-header[data-solid='true'] { box-shadow: 0 1px 0 rgb(10 10 10 / 0.06); }
