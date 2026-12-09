@@ -179,6 +179,45 @@ export async function updatePassword(
   }
 }
 
+/** Reads the signed-in user's real e-mail from Supabase Auth: data | 'unauthorized' | null (unavailable). */
+export async function fetchAuthUser(token: string, fetchImpl: typeof fetch = fetch): Promise<{ email: string } | 'unauthorized' | null> {
+  const base = import.meta.env.VITE_SUPABASE_URL ?? '';
+  const anon = import.meta.env.VITE_SUPABASE_ANON_KEY ?? '';
+  if (!base || !anon) return null;
+  try {
+    const res = await fetchImpl(`${base}/auth/v1/user`, { headers: { apikey: anon, authorization: `Bearer ${token}` } });
+    if (res.status === 401) return 'unauthorized';
+    if (!res.ok) return null;
+    const email = ((await res.json().catch(() => null)) as { email?: unknown } | null)?.email;
+    return typeof email === 'string' && email ? { email } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Revokes every other session of this user (keeps the current one). */
+export async function signOutOthers(
+  token: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ ok: true } | { ok: false; unauthorized: boolean; message: string }> {
+  const base = import.meta.env.VITE_SUPABASE_URL ?? '';
+  const anon = import.meta.env.VITE_SUPABASE_ANON_KEY ?? '';
+  const fail = (message: string, unauthorized = false) => ({ ok: false as const, unauthorized, message });
+  if (!base || !anon) return fail('Serviço indisponível no momento. Tente novamente mais tarde.');
+  try {
+    const res = await fetchImpl(`${base}/auth/v1/logout?scope=others`, {
+      method: 'POST',
+      headers: { apikey: anon, authorization: `Bearer ${token}` },
+    });
+    if (res.ok) return { ok: true };
+    if (res.status === 401) return fail('Sua sessão expirou. Entre novamente.', true);
+    if (res.status === 429) return fail('Muitas tentativas. Aguarde alguns minutos.');
+    return fail('Não foi possível encerrar as outras sessões. Tente novamente.');
+  } catch {
+    return fail('Sem conexão. Tente novamente.');
+  }
+}
+
 /** Creates the account after payment: POST /account/claim {sessionId, password}. */
 export async function claimAccount(
   sessionId: string,
