@@ -45,3 +45,32 @@ a, button, [role='button'], summary { touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }
+
+/* ---- Interaction primitives (hover/click). transform/opacity only; opt-in classes for any surface, portal included. ----
+   .ix-lift  card/tile: rises on hover, settles on press
+   .ix-press any clickable: scales down on press
+   .ix-pop   icon/chip: grows slightly on hover
+   .ix-turn  close/expand icon: rotates on hover (90deg) */
+@media (prefers-reduced-motion: no-preference) {
+  .ix-lift, .ix-press, .ix-pop, .ix-turn, .lp-plan, .lp2-tile, .site-cta, .kn-header-cta, .modal .ui-modal-close {
+    transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
+  }
+  .ix-press:active, .site-cta:active, .kn-header-cta:active, .lp-plan:active, .modal .ui-modal-close:active { transform: scale(0.96); }
+  .ix-lift:active, .lp2-tile:active { transform: translateY(0) scale(0.985); }
+
+  /* Modal: rises from below with a soft scale; backdrop blurs in; exits faster than it enters. */
+  .modal.ui-modal[open] { animation: ix-modal-in 280ms var(--ease-out) both; }
+  .modal.ui-modal.closing { animation: ix-modal-out 180ms var(--ease) both; }
+}
+@keyframes ix-modal-in { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes ix-modal-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(8px) scale(0.98); } }
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .ix-lift:hover, .lp-plan:hover, .lp2-tile:hover { transform: translateY(-3px); box-shadow: var(--shadow-2); }
+  .lp-plan:hover { border-color: var(--ink); }
+  .ix-pop:hover { transform: scale(1.06); }
+  .ix-turn:hover, .modal .ui-modal-close:hover { transform: rotate(90deg); }
+  .site-cta:hover, .kn-header-cta:hover { transform: translateY(-1px); }
+  .lp2-tile:hover .lp2-tile-icon { transform: scale(1.08); }
+  .lp2-tile-icon { transition: transform var(--duration-fast) var(--ease-out); }
+}
