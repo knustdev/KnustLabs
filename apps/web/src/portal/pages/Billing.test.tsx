@@ -30,7 +30,7 @@ describe('Billing', () => {
     expect(h).toContain('Ativo');
     expect(h).toContain('Próxima cobrança');
     expect(h).toContain('15/01/2027');
-    expect(h).toContain('Gerenciar assinatura');
+    expect(h).toContain('Gerenciar cobrança');
   });
 
   it('shows access end date when cancellation is scheduled', () => {
@@ -43,7 +43,7 @@ describe('Billing', () => {
     const h = render('ready', lifetime);
     expect(h).toContain('Pagamento único, sem renovação');
     expect(h).toContain('Vitalício');
-    expect(h).not.toContain('Gerenciar assinatura');
+    expect(h).not.toContain('Gerenciar cobrança');
     expect(h).not.toContain('Próxima cobrança');
   });
 
@@ -51,7 +51,7 @@ describe('Billing', () => {
     const h = render('ready', inactive);
     expect(h).toContain('Nenhuma assinatura ativa');
     expect(h).toContain('href="/#planos"');
-    expect(h).not.toContain('Gerenciar assinatura');
+    expect(h).not.toContain('Gerenciar cobrança');
   });
 
   it('shows loading and unavailable states without entitlement', () => {

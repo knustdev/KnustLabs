@@ -1,0 +1,44 @@
+.kp-dl-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.kp-dl-zip {
+  flex: none;
+  color: var(--signal);
+}
+
+.kp-dl-facts {
+  display: grid;
+  gap: var(--space-3);
+  font-size: 0.875rem;
+}
+
+.kp-dl-facts > div {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.kp-dl-facts dt {
+  font-weight: var(--weight-medium);
+}
+
+.kp-dl-facts dd {
+  margin: 0;
+}
+
+.kp-dl-hash {
+  font-family: var(--font-ui);
+  overflow-wrap: anywhere;
+}
+
+.kp-dl-code {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-2);
+  background: var(--surface);
+  font-family: var(--font-ui);
+  font-size: 0.8125rem;
+  overflow-x: auto;
+}

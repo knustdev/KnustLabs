@@ -7,6 +7,7 @@ import { PortalState } from '../components/PortalState';
 import { UnavailableCard } from '../components/UnavailableCard';
 import { usePortalData } from '../usePortalData';
 import { useRemote, type Remote } from '../useRemote';
+import './Billing.css';
 
 const STATUS_LABEL: Record<PaymentStatus, string> = {
   unpaid: 'Não pago',
@@ -20,9 +21,7 @@ const STATUS_LABEL: Record<PaymentStatus, string> = {
   incomplete: 'Incompleta',
 };
 
-const Tag = ({ children }: { children: string }) => (
-  <span className="ml-2 rounded-full border border-hairline px-2 py-0.5 text-xs text-muted">{children}</span>
-);
+const Tag = ({ children }: { children: string }) => <span className="kp-billing-tag">{children}</span>;
 
 export function PaymentHistory({ payments }: { payments: Remote<PaymentItem[]> }) {
   if (payments.state === 'loading') return <PortalState variant="loading" title="Carregando histórico de pagamentos" />;
@@ -41,29 +40,31 @@ export function PaymentHistory({ payments }: { payments: Remote<PaymentItem[]> }
     );
   return (
     <section className="kp-card" aria-labelledby="pay-history">
-      <h2 id="pay-history" className="m-0 mb-3 text-base font-semibold">Histórico de pagamentos</h2>
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+      <h2 id="pay-history" className="kp-billing-h2">
+        Histórico de pagamentos
+      </h2>
+      <div className="kp-billing-scroll">
+        <table className="kp-billing-table">
           <caption className="sr-only">Pagamentos e assinaturas da sua conta</caption>
           <thead>
-            <tr className="text-muted">
-              <th scope="col" className="py-2 pr-4 font-medium">Plano</th>
-              <th scope="col" className="py-2 pr-4 font-medium">Tipo</th>
-              <th scope="col" className="py-2 pr-4 font-medium">Status</th>
-              <th scope="col" className="py-2 font-medium">Data</th>
+            <tr>
+              <th scope="col">Plano</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Status</th>
+              <th scope="col">Data</th>
             </tr>
           </thead>
           <tbody>
             {payments.data.map((p, i) => (
-              <tr key={`${p.date}-${i}`} className="border-t border-hairline">
-                <td className="py-2 pr-4">{planName(p.planId)}</td>
-                <td className="py-2 pr-4">{p.kind === 'subscription' ? 'Assinatura' : 'Compra única'}</td>
-                <td className="py-2 pr-4">
+              <tr key={`${p.date}-${i}`}>
+                <td>{planName(p.planId)}</td>
+                <td>{p.kind === 'subscription' ? 'Assinatura' : 'Compra única'}</td>
+                <td>
                   {STATUS_LABEL[p.status] ?? p.status}
                   {p.refunded && <Tag>Reembolsado</Tag>}
                   {p.disputed && <Tag>Contestado</Tag>}
                 </td>
-                <td className="py-2">{formatDate(p.date) ?? '—'}</td>
+                <td>{formatDate(p.date) ?? '—'}</td>
               </tr>
             ))}
           </tbody>
@@ -117,7 +118,7 @@ export function Billing() {
           variant="empty"
           title="Nenhuma assinatura ativa"
           action={
-            <Link to={{ pathname: '/', hash: 'planos' }} className="text-sm text-accent-text underline underline-offset-4">
+            <Link to={{ pathname: '/', hash: 'planos' }} className="kp-billing-link">
               Ver planos
             </Link>
           }
@@ -136,25 +137,23 @@ export function Billing() {
     <>
       {header}
       <section className="kp-card" aria-label="Sua assinatura">
-        <dl className="grid gap-3 text-sm sm:grid-cols-[max-content_1fr] sm:gap-x-6">
-          <dt className="text-muted">Plano</dt>
-          <dd className="text-fg">{planName(ent.planId)}</dd>
-          <dt className="text-muted">Modalidade</dt>
-          <dd className="text-fg">
-            {ent.kind === 'lifetime' ? 'Vitalício' : ent.kind === 'subscription' ? 'Assinatura recorrente' : 'Não informada'}
-          </dd>
-          <dt className="text-muted">Status</dt>
-          <dd className="text-fg">Ativo</dd>
+        <dl className="kp-billing-dl">
+          <dt>Plano</dt>
+          <dd>{planName(ent.planId)}</dd>
+          <dt>Modalidade</dt>
+          <dd>{ent.kind === 'lifetime' ? 'Vitalício' : ent.kind === 'subscription' ? 'Assinatura recorrente' : 'Não informada'}</dd>
+          <dt>Situação</dt>
+          <dd>Ativo</dd>
           {ent.kind === 'lifetime' && (
             <>
-              <dt className="text-muted">Cobrança</dt>
-              <dd className="text-fg">Pagamento único, sem renovação</dd>
+              <dt>Cobrança</dt>
+              <dd>Pagamento único, sem renovação</dd>
             </>
           )}
           {isSubscription && nextDate && (
             <>
-              <dt className="text-muted">{ent.cancelAtPeriodEnd ? 'Acesso até' : 'Próxima cobrança'}</dt>
-              <dd className="text-fg">
+              <dt>{ent.cancelAtPeriodEnd ? 'Acesso até' : 'Próxima cobrança'}</dt>
+              <dd>
                 {nextDate}
                 {ent.cancelAtPeriodEnd && ' (cancelamento agendado)'}
               </dd>
@@ -162,15 +161,15 @@ export function Billing() {
           )}
         </dl>
         {isSubscription && (
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="kp-billing-actions">
             <Button loading={busy} onClick={() => void manage()}>
-              Gerenciar assinatura
+              Gerenciar cobrança
             </Button>
           </div>
         )}
         {error && (
-          <p role="alert" className="mt-4 text-sm kp-danger">
-            Não foi possível abrir o gerenciamento agora. Tente novamente em instantes.
+          <p role="alert" className="kp-billing-error">
+            Não foi possível abrir o gerenciamento de cobrança agora. Tente novamente em instantes.
           </p>
         )}
       </section>

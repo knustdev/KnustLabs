@@ -1,0 +1,15 @@
+.kp-billing-dl { display: grid; gap: var(--space-3); margin: 0; font-size: var(--text-14); }
+.kp-billing-dl dt { color: var(--muted); }
+.kp-billing-dl dd { margin: 0; color: var(--ink); }
+.kp-billing-h2 { margin: 0 0 var(--space-3); font: var(--weight-strong) var(--text-18)/var(--leading-snug) var(--font-display); color: var(--accent-ink); }
+.kp-billing-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-6); }
+.kp-billing-error { margin: var(--space-4) 0 0; font-size: var(--text-14); color: var(--danger); }
+.kp-billing-link { font-size: var(--text-14); color: var(--accent-ink); text-decoration: underline; text-underline-offset: 4px; }
+.kp-billing-scroll { overflow-x: auto; }
+.kp-billing-table { width: 100%; border-collapse: collapse; font-size: var(--text-14); text-align: left; }
+.kp-billing-table th { padding: var(--space-2) var(--space-4) var(--space-2) 0; font-weight: var(--weight-medium); color: var(--muted); }
+.kp-billing-table td { padding: var(--space-3) var(--space-4) var(--space-3) 0; border-top: 1px solid var(--line); color: var(--ink); }
+.kp-billing-tag { margin-left: var(--space-2); padding: 0.125rem var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-pill); font-size: var(--text-12); color: var(--muted); }
+@media (min-width: 40rem) {
+  .kp-billing-dl { grid-template-columns: max-content 1fr; column-gap: var(--space-6); }
+}

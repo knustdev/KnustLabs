@@ -1,0 +1,95 @@
+/* Assistente IA. Light only, white/off-white/ink/wine. Animations: transform + opacity only. */
+
+.as-badge { margin: var(--space-3) 0 0; display: inline-block; padding: var(--space-1) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface); color: var(--signal); font-family: var(--font-ui); font-size: var(--text-12); font-weight: var(--weight-medium); }
+
+/* ---------- holo ---------- */
+.ah { display: grid; place-items: center; color: var(--signal); }
+.ah-md { width: 11rem; height: 11rem; }
+.ah-sm { width: 4.5rem; height: 4.5rem; }
+.ah-svg { width: 100%; height: 100%; overflow: visible; }
+.ah-stop-a { stop-color: #ffffff; }
+.ah-stop-b { stop-color: var(--surface-2); }
+.ah-stop-c { stop-color: var(--signal); stop-opacity: 0.28; }
+.ah-stop-d { stop-color: var(--signal); stop-opacity: 0; }
+.ah-halo { fill: none; stroke: var(--signal); stroke-opacity: 0.1; stroke-width: 1; }
+.ah-ring { fill: none; stroke: var(--signal); stroke-opacity: 0.35; stroke-width: 1; stroke-dasharray: 2 5; }
+.ah-ring-thin { stroke-opacity: 0.5; stroke-dasharray: none; }
+.ah-node { fill: var(--signal); }
+.ah-node-soft { fill: var(--signal-soft); }
+.ah-shoulders { fill: none; stroke: var(--ink); stroke-opacity: 0.55; stroke-width: 1.5; stroke-linecap: round; }
+.ah-head { stroke: var(--ink); stroke-opacity: 0.7; stroke-width: 1.5; }
+.ah-visor { fill: none; stroke: var(--signal); stroke-width: 2; stroke-linecap: round; }
+.ah-pulse { fill: none; stroke: var(--signal); stroke-width: 1; opacity: 0; }
+.ah-beam { opacity: 0.7; }
+.ah-dots circle { fill: var(--signal); opacity: 0; }
+.ah-orbit, .ah-pulse, .ah-beam, .ah-dots circle, .ah-halo { transform-box: fill-box; transform-origin: center; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ah-orbit-a { animation: ah-spin 28s linear infinite; }
+  .ah-orbit-b { animation: ah-spin 40s linear infinite reverse; }
+  .ah-halo { animation: ah-breathe 6s ease-in-out infinite; }
+  .ah[data-state='listening'] .ah-pulse { animation: ah-ping 1.8s ease-out infinite; }
+  .ah[data-state='thinking'] .ah-orbit-a { animation-duration: 6s; }
+  .ah[data-state='thinking'] .ah-orbit-b { animation-duration: 9s; }
+  .ah[data-state='thinking'] .ah-dots circle { animation: ah-dot 1.2s ease-in-out infinite; }
+  .ah[data-state='thinking'] .ah-dots circle:nth-child(2) { animation-delay: 0.15s; }
+  .ah[data-state='thinking'] .ah-dots circle:nth-child(3) { animation-delay: 0.3s; }
+  .ah[data-state='responding'] .ah-pulse { animation: ah-ping 1.2s ease-out 2; }
+  .ah[data-state='responding'] .ah-beam { animation: ah-breathe 1.2s ease-in-out infinite; }
+}
+.ah[data-state='thinking'] .ah-dots circle { opacity: 0.8; }
+.ah[data-state='listening'] .ah-pulse { opacity: 0.4; }
+.ah[data-state='responding'] .ah-beam { opacity: 1; }
+
+@keyframes ah-spin { to { transform: rotate(360deg); } }
+@keyframes ah-breathe { 0%, 100% { transform: scale(1); opacity: 0.7; } 50% { transform: scale(1.04); opacity: 1; } }
+@keyframes ah-ping { 0% { transform: scale(1); opacity: 0.5; } 100% { transform: scale(1.6); opacity: 0; } }
+@keyframes ah-dot { 0%, 100% { transform: scale(0.7); opacity: 0.3; } 50% { transform: scale(1.3); opacity: 1; } }
+
+/* ---------- chat ---------- */
+.ac { display: flex; flex-direction: column; gap: var(--space-4); max-width: 44rem; font-family: var(--font-ui); color: var(--ink); }
+.ac-holo { display: flex; justify-content: center; }
+.ac-log { display: flex; flex-direction: column; gap: var(--space-3); min-height: 8rem; max-height: 26rem; overflow-y: auto; padding: var(--space-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-4); }
+.ac-hint, .ac-thinking { margin: 0; color: var(--muted); font-size: var(--text-14); }
+.ac-msg { max-width: 85%; padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-3); font-size: var(--text-14); line-height: 1.5; overflow-wrap: anywhere; }
+.ac-msg p { margin: 0; }
+.ac-user { align-self: flex-end; background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.ac-assistant { align-self: flex-start; background: var(--bg); }
+.ac-who { display: block; margin-bottom: var(--space-1); font-size: var(--text-12); font-weight: var(--weight-medium); opacity: 0.7; }
+.ac-links { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+.ac-links a, .ac-handoff a, .ac-unavailable a { color: var(--signal); text-decoration: underline; text-underline-offset: 2px; }
+.ac-handoff { margin-top: var(--space-2) !important; }
+.ac-unavailable { padding: var(--space-4); background: var(--bg); border: 1px solid var(--signal); border-radius: var(--radius-3); font-size: var(--text-14); }
+.ac-unavailable p { margin: var(--space-1) 0 0; color: var(--muted); }
+.ac-suggest { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.ac-chip { min-height: 2.25rem; padding: 0 var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: var(--text-12); cursor: pointer; transition: transform var(--duration-base) var(--ease-out), opacity var(--duration-base) var(--ease-out); }
+.ac-chip:disabled, .ac-send:disabled { opacity: 0.5; cursor: not-allowed; }
+.ac-form { display: flex; gap: var(--space-2); }
+.ac-input { flex: 1; min-width: 0; min-height: 2.75rem; padding: 0 var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: var(--text-14); }
+.ac-send { min-height: 2.75rem; padding: 0 var(--space-6); border: 0; border-radius: var(--radius-pill); background: var(--signal); color: #ffffff; font-family: var(--font-ui); font-size: var(--text-14); font-weight: var(--weight-medium); cursor: pointer; transition: transform var(--duration-base) var(--ease-out); }
+.ac-input:focus-visible, .ac-chip:focus-visible, .ac-send:focus-visible, .ac-links a:focus-visible, .ad-fab:focus-visible, .ad-close:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.ac-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ac-compact .ac-log { max-height: 14rem; }
+.ac-compact .ac-suggest { max-height: 5.5rem; overflow-y: auto; }
+
+@media (hover: hover) {
+  .ac-chip:not(:disabled):hover { transform: translateY(-1px); border-color: var(--signal); color: var(--signal); }
+  .ac-send:not(:disabled):hover { transform: translateY(-1px); }
+}
+.ac-chip:not(:disabled):active, .ac-send:not(:disabled):active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) {
+  .ac-chip, .ac-send { transition: none; }
+  .ac-chip:not(:disabled):hover, .ac-send:not(:disabled):hover, .ac-chip:not(:disabled):active, .ac-send:not(:disabled):active { transform: none; }
+}
+
+/* ---------- dock ---------- */
+.ad { position: fixed; right: var(--space-4); bottom: var(--space-4); z-index: var(--z-modal, 50); display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-3); font-family: var(--font-ui); }
+.ad-fab { min-height: 2.75rem; padding: 0 var(--space-6); border: 0; border-radius: var(--radius-pill); background: var(--ink); color: var(--bg); font-family: var(--font-ui); font-size: var(--text-14); font-weight: var(--weight-medium); box-shadow: var(--shadow-1); cursor: pointer; }
+.ad-panel { width: min(24rem, calc(100vw - 2rem)); max-height: calc(100dvh - 7rem); overflow-y: auto; padding: var(--space-4); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-4); box-shadow: var(--shadow-2); }
+.ad-panel[hidden] { display: none; }
+.ad-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); font-size: var(--text-14); font-weight: var(--weight-medium); }
+.ad-close { width: 2.25rem; height: 2.25rem; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--bg); color: var(--ink); font-size: var(--text-18); cursor: pointer; }
+@media (prefers-reduced-motion: no-preference) {
+  .ad-panel:not([hidden]) { animation: ad-rise var(--duration-base) var(--ease-out); }
+}
+@keyframes ad-rise { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }

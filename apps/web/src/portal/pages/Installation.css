@@ -1,0 +1,18 @@
+/* Página Instalação. */
+.kp-install-dl { margin: 0 0 var(--space-4); font: var(--text-14)/var(--leading-body) var(--font-ui); color: var(--muted); }
+.kp-install-dl a { color: var(--signal); }
+.kp-install-tabs { display: flex; gap: var(--space-2); margin-bottom: var(--space-4); }
+.kp-install-tab { padding: var(--space-2) var(--space-4); font: var(--weight-medium) var(--text-14)/1.2 var(--font-ui); color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: var(--radius-pill); cursor: pointer; }
+.kp-install-tab[aria-selected='true'] { color: var(--accent-ink); border-color: var(--signal); background: color-mix(in srgb, var(--signal) 8%, transparent); }
+.kp-install-tab:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.kp-install-progress { margin: 0 0 var(--space-4); font: var(--weight-medium) var(--text-14)/1.4 var(--font-ui); color: var(--accent-ink); }
+.kp-install-saved { font-weight: normal; color: var(--muted); }
+.kp-install-steps { list-style: none; margin: 0 0 var(--space-6); padding: 0; }
+.kp-install-step { display: grid; gap: var(--space-3); }
+.kp-install-step.is-done { border-color: color-mix(in srgb, var(--success) 40%, var(--line)); }
+.kp-install-step-title { margin: 0; font: var(--weight-strong) var(--text-18)/var(--leading-snug) var(--font-display); color: var(--accent-ink); }
+.kp-install-num { display: inline-block; min-width: 1.6em; color: var(--signal); }
+.kp-install-body { margin: 0; font: var(--text-14)/var(--leading-body) var(--font-ui); color: var(--muted); }
+.kp-install-warning { margin: 0; padding: var(--space-3); font: var(--text-14)/var(--leading-body) var(--font-ui); color: var(--ink); background: var(--surface-2); border-left: 3px solid var(--signal); border-radius: var(--radius-1); }
+.kp-install-check { display: inline-flex; align-items: center; gap: var(--space-2); justify-self: start; font: var(--text-14)/1.4 var(--font-ui); color: var(--ink); cursor: pointer; }
+.kp-install-check input:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
