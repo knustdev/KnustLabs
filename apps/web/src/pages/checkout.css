@@ -2,14 +2,14 @@
 .co-main { display: grid; gap: var(--space-6); align-content: start; }
 @media (min-width: 64rem) { .co-sticky { position: sticky; top: 6rem; } }
 
-.co-steps { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: var(--space-6) 0 0; padding: 0; list-style: none; counter-reset: s; font-family: var(--font-code); font-size: var(--text-12); letter-spacing: var(--tracking-wide); text-transform: uppercase; color: var(--muted); }
+.co-steps { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: var(--space-6) 0 0; padding: 0; list-style: none; counter-reset: s; font-family: var(--font-ui); font-size: var(--text-12); letter-spacing: var(--tracking-wide); text-transform: uppercase; color: var(--muted); }
 .co-steps li { counter-increment: s; display: flex; align-items: center; gap: var(--space-2); }
 .co-steps li::before { content: counter(s); display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border: 1px solid var(--line); border-radius: var(--radius-1); font-size: var(--text-12); }
 .co-steps li[data-state='done']::before { color: var(--ink); border-color: var(--ink); }
 .co-steps li[data-state='current'] { color: var(--ink); font-weight: var(--weight-strong); }
 .co-steps li[data-state='current']::before { background: var(--signal); border-color: var(--signal); color: #fff; }
 
-.co-h { margin: 0; padding: 0; font-family: var(--font-code); font-size: var(--text-12); font-weight: var(--weight-strong); letter-spacing: var(--tracking-wide); text-transform: uppercase; color: var(--muted); }
+.co-h { margin: 0; padding: 0; font-family: var(--font-ui); font-size: var(--text-12); font-weight: var(--weight-strong); letter-spacing: var(--tracking-wide); text-transform: uppercase; color: var(--muted); }
 fieldset.ui-card > legend { float: left; width: 100%; }
 fieldset.ui-card > .co-choices { clear: both; }
 .co-text { margin: var(--space-4) 0 0; font-size: var(--text-14); line-height: var(--leading-body); color: var(--muted); }
@@ -26,7 +26,7 @@ fieldset.ui-card > .co-choices { clear: both; }
 .co-choice-body { display: grid; gap: var(--space-1); min-width: 0; }
 .co-choice-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .co-choice-sub { font-size: var(--text-14); color: var(--muted); }
-.co-choice-save { font-family: var(--font-code); font-size: var(--text-12); color: var(--success); }
+.co-choice-save { font-family: var(--font-ui); font-size: var(--text-12); color: var(--success); }
 .co-choice-price { display: grid; justify-items: end; text-align: right; line-height: 1.25; }
 .co-choice-price b { font-size: var(--text-18); font-variant-numeric: tabular-nums; }
 .co-choice-price small, .co-was { font-size: var(--text-12); color: var(--muted); }
@@ -55,11 +55,11 @@ fieldset.ui-card > .co-choices { clear: both; }
 .co-accept { display: flex; gap: var(--space-3); align-items: flex-start; margin: var(--space-6) 0 var(--space-4); font-size: var(--text-14); line-height: 1.5; color: var(--muted); }
 .co-accept input { margin-top: 0.2rem; width: 1rem; height: 1rem; accent-color: var(--signal); flex: none; }
 .co-accept input:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
-.co-hint { margin: var(--space-3) 0 0; font-family: var(--font-code); font-size: var(--text-12); text-align: center; color: var(--muted); }
+.co-hint { margin: var(--space-3) 0 0; font-family: var(--font-ui); font-size: var(--text-12); text-align: center; color: var(--muted); }
 
 .co-cols { display: grid; gap: var(--space-6); margin-top: var(--space-4); }
 @media (min-width: 40rem) { .co-cols { grid-template-columns: 1fr 1fr; gap: var(--space-8); } }
-.co-h3 { margin: var(--space-6) 0 0; font-family: var(--font-code); font-size: var(--text-12); font-weight: var(--weight-strong); letter-spacing: var(--tracking-wide); text-transform: uppercase; color: var(--muted); }
+.co-h3 { margin: var(--space-6) 0 0; font-family: var(--font-ui); font-size: var(--text-12); font-weight: var(--weight-strong); letter-spacing: var(--tracking-wide); text-transform: uppercase; color: var(--muted); }
 .co-cols .co-h3:first-child { margin-top: 0; }
 .co-policies { display: grid; gap: var(--space-3); margin: var(--space-3) 0 0; padding: 0; list-style: none; font-size: var(--text-14); color: var(--muted); }
 .co-policies li { display: flex; gap: var(--space-3); align-items: flex-start; }

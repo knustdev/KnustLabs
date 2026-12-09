@@ -1,21 +1,27 @@
 import { FOOTER_LINKS, NAV } from '../content/landing';
-import { Col, Container, Grid } from './Container';
+import { Link } from 'react-router-dom';
+import { buttonClasses } from './Button';
+import { Container } from './Container';
 import { Wordmark } from './Wordmark';
 import { Heading, TextLink } from './Typography';
 import './site-shell.css';
 
 export function Footer() {
   return (
-    <footer className="k-layer site-footer">
+    <footer className="k-layer site-foot">
       <Container>
-        <Grid>
-          <Col lg={6}>
+        <div className="site-foot-top">
+          <p className="site-foot-claim">Estrutura para quem constrói software com IA.</p>
+          <Link to="/#planos" className={buttonClasses({ size: 'lg' })}>Ver planos</Link>
+        </div>
+        <div className="site-foot-grid">
+          <div className="site-foot-brand">
             <Wordmark />
             <p className="site-footer-description">
               A Knust Labs desenvolve sistemas, automações e ferramentas para quem constrói software.
             </p>
-          </Col>
-          <Col as="nav" aria-label="Rodapé: seções" md={6} lg={3}>
+          </div>
+          <nav aria-label="Rodapé: seções">
             <Heading level={2} size="sm" className="site-footer-title">Explore</Heading>
             <ul>
               {NAV.map((item) => (
@@ -24,8 +30,8 @@ export function Footer() {
                 </li>
               ))}
             </ul>
-          </Col>
-          <Col as="nav" aria-label="Rodapé: legal" md={6} lg={3}>
+          </nav>
+          <nav aria-label="Rodapé: legal">
             <Heading level={2} size="sm" className="site-footer-title">Informações</Heading>
             <ul>
               {FOOTER_LINKS.map((link) => (
@@ -34,8 +40,8 @@ export function Footer() {
                 </li>
               ))}
             </ul>
-          </Col>
-        </Grid>
+          </nav>
+        </div>
         <div className="site-footer-bottom">
           <span>© {new Date().getFullYear()} Knust Labs</span>
           <span>Knust AI Setup</span>

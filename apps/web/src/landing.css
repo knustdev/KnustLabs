@@ -8,7 +8,7 @@
 .lp p { margin: 0; }
 .lp ul, .lp ol, .lp dl { margin: 0; padding: 0; list-style: none; }
 
-.lp-mono { font-family: var(--font-code); font-size: var(--text-12); letter-spacing: var(--tracking-wide); text-transform: uppercase; color: var(--muted); }
+.lp-mono { font-family: var(--font-ui); font-size: var(--text-12); letter-spacing: var(--tracking-wide); text-transform: uppercase; color: var(--muted); }
 .lp-lede { margin-top: var(--space-4); max-width: 38rem; color: var(--muted); font-size: var(--text-18); }
 .lp-prose { display: grid; gap: var(--space-4); max-width: 36rem; color: var(--muted); font-size: var(--text-16); }
 .lp-head { margin-bottom: var(--space-4); }
@@ -35,7 +35,7 @@
 .lp-frame { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-2); }
 .lp-frame-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-4); }
 .lp-frame-bar--end { border-top: 1px solid var(--line); }
-.lp-frame-mark { font-family: var(--font-code); color: var(--ink); }
+.lp-frame-mark { font-family: var(--font-ui); color: var(--ink); }
 .lp-hero-visual { position: relative; display: grid; align-items: center; min-height: 24rem; }
 
 /* ---- Rows (problema, seguranca) ---- */
@@ -47,7 +47,7 @@
 
 /* ---- Produto ---- */
 .lp-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-8); padding-top: var(--space-4); border-top: 1px solid var(--line); }
-.lp-stats dd { margin: var(--space-1) 0 0; color: var(--signal); font-family: var(--font-code); font-size: var(--text-32); font-weight: var(--weight-strong); line-height: 1; }
+.lp-stats dd { margin: var(--space-1) 0 0; color: var(--signal); font-family: var(--font-display); font-size: var(--text-32); font-weight: var(--weight-strong); line-height: 1; }
 .lp-below { margin-top: var(--space-6); }
 .lp-pack-bar { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); }
 .lp-pack li { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); }
@@ -114,9 +114,9 @@
 .lp-plan-pick { min-height: 1.2em; color: var(--signal); }
 .lp-plan-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .lp-plan-heading h3 { margin: 0; font-size: var(--text-18); font-weight: var(--weight-strong); }
-.lp-plan-badge { padding: 2px var(--space-2); border: 1px solid var(--signal); border-radius: var(--radius-2); color: var(--signal); font-family: var(--font-code); font-size: var(--text-12); letter-spacing: var(--tracking-wide); text-transform: uppercase; }
+.lp-plan-badge { padding: 2px var(--space-2); border: 1px solid var(--signal); border-radius: var(--radius-2); color: var(--signal); font-family: var(--font-ui); font-size: var(--text-12); letter-spacing: var(--tracking-wide); text-transform: uppercase; }
 .lp-plan-was { color: var(--muted); font-size: var(--text-14); }
-.lp-plan-price { color: var(--ink); font-family: var(--font-code); font-size: var(--text-32); font-weight: var(--weight-strong); line-height: 1.1; }
+.lp-plan-price { color: var(--ink); font-family: var(--font-display); font-size: var(--text-32); font-weight: var(--weight-strong); line-height: 1.1; }
 .lp-plan-promo { display: grid; gap: var(--space-1); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-2); background: var(--surface); color: var(--muted); font-size: var(--text-14); }
 .lp-plan-promo strong { color: var(--ink); }
 .lp-plan-benefits { display: grid; gap: var(--space-3); margin-top: var(--space-2); padding-top: var(--space-4); border-top: 1px solid var(--line); font-size: var(--text-14); }

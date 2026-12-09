@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Container } from '../components/Container';
+import { KnustMark } from '../components/Logo';
 import { Field } from '../components/Field';
 import { Notice } from '../components/Notice';
 import { Eyebrow, Heading, TextLink } from '../components/Typography';
@@ -56,7 +57,17 @@ export function Login() {
   return (
     <div className="site-page site-page--center">
       <Container>
-        <Card as="section" aria-labelledby="login-title" className="site-narrow">
+        <div className="login-split">
+        <aside className="login-aside" aria-hidden="true">
+          <KnustMark className="login-aside-mark" />
+          <p className="login-aside-title">Sua conta Knust Labs.</p>
+          <ul>
+            <li>Downloads do pacote</li>
+            <li>Licença e dispositivos</li>
+            <li>Assinatura e pagamentos</li>
+          </ul>
+        </aside>
+        <Card as="section" aria-labelledby="login-title" className="login-card">
           <Eyebrow>Minha conta</Eyebrow>
           <Heading level={1} id="login-title">
             Entrar
@@ -105,6 +116,7 @@ export function Login() {
             <TextLink to="/#planos">Criar conta escolhendo um plano</TextLink>
           </p>
         </Card>
+        </div>
       </Container>
     </div>
   );
