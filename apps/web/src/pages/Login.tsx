@@ -1,8 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../components/Button';
-import { saveSession, signInWithPassword, type LoginNotice } from '../lib/auth';
-import './checkout.css';
+import { Card } from '../components/Card';
+import { Container } from '../components/Container';
+import { Field } from '../components/Field';
+import { Notice } from '../components/Notice';
+import { Eyebrow, Heading, TextLink } from '../components/Typography';
+import { saveSession, sendPasswordReset, signInWithPassword, type LoginNotice } from '../lib/auth';
 
 const NOTICES: Record<LoginNotice, string> = {
   link: 'Esse link é inválido ou já foi usado. Peça um novo link e abra-o uma única vez, no mesmo navegador.',
@@ -16,6 +20,23 @@ export function Login() {
   const [password, setPassword] = useState('');
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
+
+  const [info, setInfo] = useState<string | null>(null);
+
+  const resetPassword = async () => {
+    const addr = email.trim().toLowerCase();
+    setInfo(null);
+    if (!addr) {
+      setError('Digite o e-mail da compra para receber o link.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const r = await sendPasswordReset(addr);
+    if (r.ok) setInfo(r.message);
+    else setError(r.message);
+    setBusy(false);
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -33,56 +54,58 @@ export function Login() {
   };
 
   return (
-    <div className="kc-result">
-      <section className="kc-result-card" aria-labelledby="login-title">
-        <p className="text-sm tracking-[0.18em] text-muted uppercase">Minha conta</p>
-        <h1 id="login-title" className="mt-3 font-serif text-4xl font-semibold tracking-tight">
-          Entrar
-        </h1>
-        {notice && (
-          <p role="alert" className="mt-6 text-sm text-[color:var(--k-danger)]">
-            {NOTICES[notice]}
-          </p>
-        )}
-        <form onSubmit={(e) => void submit(e)} className="mt-6 grid gap-4">
-          <label className="grid gap-2 text-sm text-muted">
-            E-mail da compra
-            <input
+    <div className="site-page site-page--center">
+      <Container>
+        <Card as="section" aria-labelledby="login-title" className="site-narrow">
+          <Eyebrow>Minha conta</Eyebrow>
+          <Heading level={1} id="login-title">
+            Entrar
+          </Heading>
+          {notice && (
+            <Notice tone="error" className="mt-6">
+              {NOTICES[notice]}
+            </Notice>
+          )}
+          <form onSubmit={(e) => void submit(e)} className="site-stack site-stack--lg mt-6">
+            <Field
+              label="E-mail da compra"
               type="email"
               required
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="rounded-full border border-line bg-surface px-5 py-3 text-fg outline-none focus-visible:border-accent"
             />
-          </label>
-          <label className="grid gap-2 text-sm text-muted">
-            Senha
-            <input
+            <Field
+              label="Senha"
               type="password"
               required
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="rounded-full border border-line bg-surface px-5 py-3 text-fg outline-none focus-visible:border-accent"
             />
-          </label>
-          <Button type="submit" size="lg" loading={busy}>
-            Entrar
-          </Button>
-          {error && (
-            <p role="alert" className="text-sm text-[color:var(--k-danger)]">
-              {error}
-            </p>
+            <Button type="submit" size="lg" loading={busy}>
+              Entrar
+            </Button>
+            {error && <Notice tone="error">{error}</Notice>}
+          </form>
+          <p className="mt-4 text-sm text-muted">
+            Esqueceu a senha, ou comprou com um e-mail que já tinha conta?{' '}
+            <button type="button" className="underline" onClick={() => void resetPassword()} disabled={busy}>
+              Enviar link para definir a senha
+            </button>
+            . Digite o e-mail acima antes.
+          </p>
+          {info && (
+            <Notice tone="info" className="mt-4">
+              {info}
+            </Notice>
           )}
-        </form>
-        <p className="mt-6 text-sm text-muted">
-          Ainda não tem conta? Ela é criada ao final da compra.{' '}
-          <Link to="/#planos" className="text-accent-text underline underline-offset-4">
-            Criar conta escolhendo um plano
-          </Link>
-        </p>
-      </section>
+          <p className="mt-6 text-sm text-muted">
+            Ainda não tem conta? Ela é criada ao final da compra.{' '}
+            <TextLink to="/#planos">Criar conta escolhendo um plano</TextLink>
+          </p>
+        </Card>
+      </Container>
     </div>
   );
 }

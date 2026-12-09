@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { claimAccount, magicLinkError, parseAuthError, parseAuthHash, sendMagicLink, signInWithPassword } from './auth';
+import { claimAccount, magicLinkError, parseAuthError, parseAuthHash, sendMagicLink, sendPasswordReset, signInWithPassword, updatePassword } from './auth';
 
 describe('parseAuthHash', () => {
   it('reads token and expiry from the magic-link fragment', () => {
@@ -61,5 +61,34 @@ describe('signInWithPassword / claimAccount', () => {
   ])('claim 409 %s points to login', async (code, re) => {
     const f = (async () => new Response(JSON.stringify({ error: { code } }), { status: 409 })) as typeof fetch;
     expect(await claimAccount('cs_1', 'senha-forte', f)).toMatchObject({ ok: false, message: expect.stringMatching(re) });
+  });
+});
+
+describe('password recovery', () => {
+  it('reset answer never reveals whether the account exists', async () => {
+    const f = (async () => new Response('{}', { status: 200 })) as typeof fetch;
+    const r = await sendPasswordReset('a@b.co', 'https://x/conta/configuracoes', f);
+    expect(r).toMatchObject({ ok: true, message: expect.stringMatching(/Se existir uma conta/) });
+  });
+  it('reset maps rate limit and server errors to friendly text', async () => {
+    expect(await sendPasswordReset('a@b.co', 'https://x', (async () => new Response('{}', { status: 429 })) as typeof fetch)).toMatchObject({ ok: false, message: expect.stringMatching(/Muitos envios/) });
+    expect(await sendPasswordReset('a@b.co', 'https://x', (async () => new Response('{}', { status: 500 })) as typeof fetch)).toMatchObject({ ok: false });
+  });
+  it('updatePassword rejects short passwords without calling the network', async () => {
+    const f = vi.fn() as unknown as typeof fetch;
+    expect(await updatePassword('t', '1234567', f)).toMatchObject({ ok: false });
+    expect(f).not.toHaveBeenCalled();
+  });
+  it('updatePassword sends PUT with the bearer token and maps errors', async () => {
+    const f = vi.fn(async () => new Response('{}', { status: 200 }));
+    expect(await updatePassword('tok', 'senha-forte-1', f as unknown as typeof fetch)).toEqual({ ok: true });
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toMatch(/\/auth\/v1\/user$/);
+    expect(init.method).toBe('PUT');
+    expect((init.headers as Record<string, string>).authorization).toBe('Bearer tok');
+    const same = (async () => new Response(JSON.stringify({ error_code: 'same_password' }), { status: 422 })) as typeof fetch;
+    expect(await updatePassword('tok', 'senha-forte-1', same)).toMatchObject({ ok: false, message: expect.stringMatching(/diferente/) });
+    const expired = (async () => new Response('{}', { status: 401 })) as typeof fetch;
+    expect(await updatePassword('tok', 'senha-forte-1', expired)).toMatchObject({ ok: false, message: expect.stringMatching(/sessão expirou/) });
   });
 });

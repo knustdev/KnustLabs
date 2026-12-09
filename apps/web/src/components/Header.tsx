@@ -4,7 +4,9 @@ import { NAV } from '../content/landing';
 import { getActiveSection, subscribeActiveSection } from '../lib/activeSection';
 import { buttonClasses } from './Button';
 import { Wordmark } from './Wordmark';
+import { Container } from './Container';
 import './commercial-redesign.css';
+import './site-shell.css';
 
 type MenuState = 'closed' | 'open' | 'closing';
 
@@ -52,36 +54,36 @@ export function Header() {
       onBlur={(event) => {
         if (open && !event.currentTarget.contains(event.relatedTarget)) setMenu('closing');
       }}
-      className="k-header kn-header sticky top-0 z-50"
+      className="site-header"
       data-solid={scrolled || menu !== 'closed'}
     >
-      <div className="kn-header-inner">
+      <Container className="site-header-inner">
         <Wordmark />
-        <nav aria-label="Principal" className="hidden items-center gap-4 lg:flex xl:gap-7">
+        <nav aria-label="Principal" className="site-nav hidden lg:flex">
           {NAV.map((n) => (
             <Link
               key={n.id}
               to={{ pathname: '/', hash: n.id }}
               aria-current={active === n.id ? 'location' : undefined}
-              className="k-nav-link kn-header-link"
+              className="site-link"
             >
               {n.label}
             </Link>
           ))}
         </nav>
-        <div className="kn-header-tools">
+        <div className="site-header-tools">
           <span className="hidden lg:block">
-            <Link to="/entrar" className="k-nav-link kn-header-link">
+            <Link to="/entrar" className="site-link">
               Entrar
             </Link>
           </span>
-          <Link to={{ pathname: '/', hash: 'planos' }} className={buttonClasses({ variant: 'secondary', className: 'kn-header-cta max-sm:hidden whitespace-nowrap' })}>
+          <Link to={{ pathname: '/', hash: 'planos' }} className={buttonClasses({ className: 'site-cta max-sm:hidden whitespace-nowrap' })}>
             Ver planos
           </Link>
           <button
             ref={toggleRef}
             type="button"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-hairline text-fg transition-colors duration-[var(--k-duration)] hover:border-accent lg:hidden"
+            className="site-toggle inline-flex items-center justify-center lg:hidden"
             aria-expanded={open}
             aria-controls="menu-mobile"
             aria-label={open ? 'Fechar menu' : 'Abrir menu'}
@@ -92,7 +94,7 @@ export function Header() {
             </svg>
           </button>
         </div>
-      </div>
+      </Container>
       {menu !== 'closed' && (
         <nav
           id="menu-mobile"
@@ -100,32 +102,33 @@ export function Header() {
           aria-hidden={!open || undefined}
           inert={!open}
           data-phase={menu}
-          className="kn-header-menu lg:hidden"
+          className="site-menu lg:hidden"
           onAnimationEnd={(event) => {
-            if (event.target === event.currentTarget && event.animationName === 'kn-menu-out') {
+            if (event.target === event.currentTarget && event.animationName === 'site-menu-out') {
               setMenu((state) => state === 'closing' ? 'closed' : state);
             }
           }}
         >
-          <ul className="flex flex-col">
+          <Container className="site-menu-inner">
+          <ul>
             {NAV.map((n) => (
               <li key={n.id}>
                 <Link
                   to={{ pathname: '/', hash: n.id }}
                   onClick={() => setMenu('closing')}
                   aria-current={active === n.id ? 'location' : undefined}
-                  className="kn-header-menu-link"
+                  className="site-menu-link"
                 >
                   {n.label}
                 </Link>
               </li>
             ))}
             <li>
-              <Link to="/entrar" onClick={() => setMenu('closing')} className="kn-header-menu-link">
+              <Link to="/entrar" onClick={() => setMenu('closing')} className="site-menu-link">
                 Entrar / Minha conta
               </Link>
             </li>
-            <li className="pt-3">
+            <li className="site-menu-cta">
               <Link
                 to={{ pathname: '/', hash: 'planos' }}
                 onClick={() => setMenu('closing')}
@@ -135,6 +138,7 @@ export function Header() {
               </Link>
             </li>
           </ul>
+          </Container>
         </nav>
       )}
     </header>

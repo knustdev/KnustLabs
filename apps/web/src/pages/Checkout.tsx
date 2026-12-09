@@ -1,7 +1,12 @@
 import { useId, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { PLANS, formatPrice, monthlyEquivalentCents, planCheckoutState, savingsCents, type Plan } from '@knust/shared';
+import { Badge } from '../components/Badge';
 import { Button } from '../components/Button';
+import { Card } from '../components/Card';
+import { Col, Container, Grid } from '../components/Container';
+import { Notice } from '../components/Notice';
+import { Eyebrow, Heading, TextLink } from '../components/Typography';
 import { SETUP_DETAILS } from '../content/landing';
 import { createCheckoutSession } from '../lib/checkout';
 import { buildPlanDetails } from '../lib/planDetails';
@@ -11,7 +16,7 @@ const DEFAULT_PLAN = 'anual';
 
 function Check() {
   return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" className="kc-check" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" className="co-check" aria-hidden="true">
       <path d="M5 12.5l4.5 4.5L19 7.5" />
     </svg>
   );
@@ -21,22 +26,22 @@ function PlanChoice({ plan, selected, onSelect }: { plan: Plan; selected: boolea
   const d = buildPlanDetails(plan);
   const save = savingsCents(plan);
   return (
-    <label className="kc-choice" data-selected={selected}>
-      <input type="radio" name="plano" value={plan.id} checked={selected} onChange={onSelect} className="kc-sr" />
-      <span className="kc-radio" aria-hidden="true" />
-      <span className="kc-choice-body">
-        <span className="kc-choice-top">
+    <label className="co-choice" data-selected={selected}>
+      <input type="radio" name="plano" value={plan.id} checked={selected} onChange={onSelect} className="co-sr" />
+      <span className="co-radio" aria-hidden="true" />
+      <span className="co-choice-body">
+        <span className="co-choice-top">
           <strong>{plan.name}</strong>
-          {plan.badge && <span className="kc-badge">Promoção</span>}
+          {plan.badge && <Badge tone="signal">Promoção</Badge>}
         </span>
-        <span className="kc-choice-sub">{d.description}</span>
+        <span className="co-choice-sub">{d.description}</span>
         {save > 0 && (
-          <span className="kc-choice-save">Economize {formatPrice(save, plan.currency)} no ano</span>
+          <span className="co-choice-save">Economize {formatPrice(save, plan.currency)} no ano</span>
         )}
       </span>
-      <span className="kc-choice-price">
+      <span className="co-choice-price">
         {plan.compareAtCents !== undefined && (
-          <s className="kc-was">{formatPrice(plan.compareAtCents, plan.currency)}</s>
+          <s className="co-was">{formatPrice(plan.compareAtCents, plan.currency)}</s>
         )}
         <b>{d.priceLabel}</b>
         {d.intervalLabel && <small>{d.intervalLabel}</small>}
@@ -51,13 +56,13 @@ function Summary({ plan }: { plan: Plan }) {
   const perMonth = monthlyEquivalentCents(plan);
   const monthly = PLANS.find((p) => p.interval === 'month');
   return (
-    <dl className="kc-lines">
+    <dl className="co-lines">
       <div>
         <dt>Plano {plan.name}</dt>
         <dd>{plan.compareAtCents !== undefined ? formatPrice(plan.compareAtCents, plan.currency) : d.priceLabel}</dd>
       </div>
       {save > 0 && (
-        <div className="kc-promo-line">
+        <div className="co-promo-line">
           <dt>
             Promoção anual
             {monthly?.priceCents != null && (
@@ -67,14 +72,14 @@ function Summary({ plan }: { plan: Plan }) {
           <dd>− {formatPrice(save, plan.currency)}</dd>
         </div>
       )}
-      <div className="kc-total">
+      <div className="co-total">
         <dt>Total hoje</dt>
         <dd>
           {d.priceLabel}
           {d.intervalLabel && <small>{d.intervalLabel}</small>}
         </dd>
       </div>
-      {perMonth !== null && <p className="kc-note">Equivale a {formatPrice(perMonth, plan.currency)} por mês.</p>}
+      {perMonth !== null && <p className="co-note">Equivale a {formatPrice(perMonth, plan.currency)} por mês.</p>}
     </dl>
   );
 }
@@ -105,16 +110,16 @@ export function Checkout() {
   };
 
   return (
-    <section className="kc" aria-labelledby="checkout-title">
-      <div className="kc-wrap">
-        <Link to={{ pathname: '/', hash: 'planos' }} className="kc-back">
+    <div className="site-page">
+      <Container as="section" aria-labelledby="checkout-title">
+        <TextLink to="/#planos" className="site-back">
           ← Voltar aos planos
-        </Link>
-        <p className="kc-kicker">Contratação · Knust AI Setup</p>
-        <h1 id="checkout-title" className="kc-title">
+        </TextLink>
+        <Eyebrow className="mt-6">Contratação · Knust AI Setup</Eyebrow>
+        <Heading level={1} size="xl" id="checkout-title">
           Finalize a sua assinatura
-        </h1>
-        <ol className="kc-steps" aria-label="Etapas">
+        </Heading>
+        <ol className="co-steps" aria-label="Etapas">
           <li data-state="done">Plano</li>
           <li data-state="current" aria-current="step">
             Revisão
@@ -122,11 +127,11 @@ export function Checkout() {
           <li>Pagamento seguro</li>
         </ol>
 
-        <div className="kc-grid">
-          <div className="kc-main">
-            <fieldset className="kc-card">
-              <legend className="kc-h">1. Escolha o plano</legend>
-              <div className="kc-choices">
+        <Grid className="mt-8 items-start">
+          <Col lg={8} className="co-main">
+            <Card as="fieldset">
+              <legend className="co-h">1. Escolha o plano</legend>
+              <div className="co-choices">
                 {PLANS.map((p) => (
                   <PlanChoice
                     key={p.id}
@@ -139,13 +144,12 @@ export function Checkout() {
                   />
                 ))}
               </div>
-            </fieldset>
-
-            <section className="kc-card" aria-labelledby="kc-incl">
-              <h2 id="kc-incl" className="kc-h">
+            </Card>
+            <Card as="section" aria-labelledby="co-incl">
+              <h2 id="co-incl" className="co-h">
                 2. O que está incluído
               </h2>
-              <ul className="kc-list">
+              <ul className="co-list">
                 {d.benefits.map((b) => (
                   <li key={b}>
                     <Check />
@@ -154,22 +158,21 @@ export function Checkout() {
                 ))}
               </ul>
               {d.terms.length > 0 && (
-                <ul className="kc-terms">
+                <ul className="co-terms">
                   {d.terms.map((t) => (
                     <li key={t}>{t}</li>
                   ))}
                 </ul>
               )}
-            </section>
-
-            <section className="kc-card" aria-labelledby="kc-setup">
-              <h2 id="kc-setup" className="kc-h">
+            </Card>
+            <Card as="section" aria-labelledby="co-setup">
+              <h2 id="co-setup" className="co-h">
                 Sobre o Setup
               </h2>
-              <div className="kc-cols">
+              <div className="co-cols">
                 <div>
-                  <h3 className="kc-h3">Requisitos</h3>
-                  <ul className="kc-list">
+                  <h3 className="co-h3">Requisitos</h3>
+                  <ul className="co-list">
                     {SETUP_DETAILS.requirements.map((r) => (
                       <li key={r}>
                         <Check />
@@ -177,12 +180,12 @@ export function Checkout() {
                       </li>
                     ))}
                   </ul>
-                  <h3 className="kc-h3">O que cada plano libera</h3>
-                  <p className="kc-text">{SETUP_DETAILS.planUnlocks}</p>
+                  <h3 className="co-h3">O que cada plano libera</h3>
+                  <p className="co-text">{SETUP_DETAILS.planUnlocks}</p>
                 </div>
                 <div>
-                  <h3 className="kc-h3">Como funciona a instalação</h3>
-                  <ul className="kc-list">
+                  <h3 className="co-h3">Como funciona a instalação</h3>
+                  <ul className="co-list">
                     {SETUP_DETAILS.install.map((r) => (
                       <li key={r}>
                         <Check />
@@ -192,28 +195,27 @@ export function Checkout() {
                   </ul>
                 </div>
               </div>
-              <h3 className="kc-h3">Ainda em definição</h3>
-              <ul className="kc-policies">
+              <h3 className="co-h3">Ainda em definição</h3>
+              <ul className="co-policies">
                 {SETUP_DETAILS.policies.map((p) => (
                   <li key={p.title}>
-                    <span className="kc-badge kc-badge-soft">Planejado</span>
+                    <Badge>Planejado</Badge>
                     <span>
                       <strong>{p.title}.</strong> {p.text}
                     </span>
                   </li>
                 ))}
               </ul>
-            </section>
-
-            <section className="kc-card" aria-labelledby="kc-pay">
-              <h2 id="kc-pay" className="kc-h">
+            </Card>
+            <Card as="section" aria-labelledby="co-pay">
+              <h2 id="co-pay" className="co-h">
                 3. Pagamento
               </h2>
-              <p className="kc-text">
+              <p className="co-text">
                 Você será levado à página de pagamento da Stripe para informar os dados. Os meios disponíveis aparecem
                 lá. Alguns, como Pix, podem levar alguns minutos para confirmar.
               </p>
-              <ul className="kc-trust">
+              <ul className="co-list">
                 <li>
                   <Check />
                   Pagamento processado pela Stripe, em reais.
@@ -227,24 +229,23 @@ export function Checkout() {
                   O acesso é liberado somente depois da confirmação do pagamento.
                 </li>
               </ul>
-            </section>
-          </div>
-
-          <aside className="kc-aside" aria-label="Resumo do pedido">
-            <div className="kc-card kc-sticky">
-              <h2 className="kc-h">Resumo do pedido</h2>
+            </Card>
+          </Col>
+          <Col as="aside" lg={4} aria-label="Resumo do pedido">
+            <Card variant="panel" className="co-sticky">
+              <h2 className="co-h">Resumo do pedido</h2>
               <Summary plan={plan} />
-              <label className="kc-accept">
+              <label className="co-accept">
                 <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
                 <span>
                   Li e aceito os{' '}
-                  <Link to="/termos" target="_blank" rel="noopener">
+                  <TextLink to="/termos" target="_blank" rel="noopener">
                     Termos de uso
-                  </Link>{' '}
+                  </TextLink>{' '}
                   e a{' '}
-                  <Link to="/privacidade" target="_blank" rel="noopener">
+                  <TextLink to="/privacidade" target="_blank" rel="noopener">
                     Política de privacidade
-                  </Link>
+                  </TextLink>
                   .
                 </span>
               </label>
@@ -258,17 +259,17 @@ export function Checkout() {
               >
                 Ir para o pagamento seguro
               </Button>
-              {!accepted && <p className="kc-hint">Aceite os termos para continuar.</p>}
+              {!accepted && <p className="co-hint">Aceite os termos para continuar.</p>}
               {error && (
-                <p id={errorId} role="alert" className="kc-error">
+                <Notice tone="error" id={errorId} className="mt-4">
                   {error}
-                </p>
+                </Notice>
               )}
-              <p className="kc-lock">Ambiente de teste da Stripe. Nenhuma cobrança real é feita.</p>
-            </div>
-          </aside>
-        </div>
-      </div>
-    </section>
+              <p className="co-hint">Pagamento seguro processado pela Stripe.</p>
+            </Card>
+          </Col>
+        </Grid>
+      </Container>
+    </div>
   );
 }

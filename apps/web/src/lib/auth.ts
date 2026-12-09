@@ -124,7 +124,60 @@ export async function signInWithPassword(
   }
 }
 
+const RESET_SENT = 'Se existir uma conta com esse e-mail, enviamos um link para definir a senha. Confira a caixa de entrada e o spam.';
+
+/** Sends a password-set/recovery link. The answer never reveals whether the e-mail has an account. */
+export async function sendPasswordReset(
+  email: string,
+  redirectTo: string = `${window.location.origin}/conta/configuracoes`,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ ok: true; message: string } | { ok: false; message: string }> {
+  const base = import.meta.env.VITE_SUPABASE_URL ?? '';
+  const anon = import.meta.env.VITE_SUPABASE_ANON_KEY ?? '';
+  if (!base || !anon) return { ok: false, message: 'Serviço indisponível no momento. Tente novamente mais tarde.' };
+  try {
+    const res = await fetchImpl(`${base}/auth/v1/recover?redirect_to=${encodeURIComponent(redirectTo)}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', apikey: anon },
+      body: JSON.stringify({ email }),
+    });
+    if (res.status === 429) return { ok: false, message: 'Muitos envios seguidos. Aguarde alguns minutos e tente de novo.' };
+    if (res.status >= 500) return { ok: false, message: 'Não foi possível enviar o link. Tente novamente em instantes.' };
+    return { ok: true, message: RESET_SENT };
+  } catch {
+    return { ok: false, message: 'Sem conexão. Tente novamente.' };
+  }
+}
+
 export const MIN_PASSWORD = 8;
+
+/** Sets a new password for the signed-in user (also used after a recovery link). */
+export async function updatePassword(
+  token: string,
+  password: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  const base = import.meta.env.VITE_SUPABASE_URL ?? '';
+  const anon = import.meta.env.VITE_SUPABASE_ANON_KEY ?? '';
+  if (!base || !anon) return { ok: false, message: 'Serviço indisponível no momento. Tente novamente mais tarde.' };
+  if (password.length < MIN_PASSWORD) return { ok: false, message: `Use ao menos ${MIN_PASSWORD} caracteres.` };
+  try {
+    const res = await fetchImpl(`${base}/auth/v1/user`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', apikey: anon, authorization: `Bearer ${token}` },
+      body: JSON.stringify({ password }),
+    });
+    if (res.ok) return { ok: true };
+    const code = ((await res.json().catch(() => ({}))) as { error_code?: string }).error_code;
+    if (res.status === 401 || code === 'session_not_found') return { ok: false, message: 'Sua sessão expirou. Peça um novo link em Entrar.' };
+    if (code === 'same_password') return { ok: false, message: 'A nova senha precisa ser diferente da atual.' };
+    if (code === 'weak_password') return { ok: false, message: 'Senha fraca. Misture letras e números.' };
+    if (res.status === 429) return { ok: false, message: 'Muitas tentativas. Aguarde alguns minutos.' };
+    return { ok: false, message: 'Não foi possível alterar a senha. Tente novamente.' };
+  } catch {
+    return { ok: false, message: 'Sem conexão. Tente novamente.' };
+  }
+}
 
 /** Creates the account after payment: POST /account/claim {sessionId, password}. */
 export async function claimAccount(
@@ -143,7 +196,7 @@ export async function claimAccount(
     if (res.status === 409) {
       const code = ((await res.json().catch(() => ({}))) as { error?: { code?: string } }).error?.code;
       if (code === 'already_claimed') return { ok: false, message: 'Conta já criada. Entre com a sua senha.' };
-      if (code === 'account_exists') return { ok: false, message: 'Já existe uma conta com esse e-mail. Entre com a sua senha.' };
+      if (code === 'account_exists') return { ok: false, message: 'Já existe uma conta com esse e-mail. Entre com a sua senha ou use "Esqueci minha senha" na página Entrar.' };
       if (code === 'session_expired') return { ok: false, message: 'Este link de pagamento expirou. Entre com o e-mail da compra.' };
       return { ok: false, message: 'Pagamento ainda não confirmado. Aguarde um instante e tente de novo.' };
     }

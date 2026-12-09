@@ -4,6 +4,7 @@ import { buildPlanDetails } from '../lib/planDetails';
 import { Link } from 'react-router-dom';
 import { Button, buttonClasses } from './Button';
 import { Modal } from './Modal';
+import { Notice } from './Notice';
 
 const OPTIONS: { interval: BillingInterval; label: string }[] = [
   { interval: 'month', label: 'Mensal' },
@@ -13,7 +14,7 @@ const OPTIONS: { interval: BillingInterval; label: string }[] = [
 
 function Check() {
   return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" className="mt-0.5 shrink-0 text-accent-text" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" className="lp-plan-check" aria-hidden="true">
       <path d="M5 12.5l4.5 4.5L19 7.5" />
     </svg>
   );
@@ -22,7 +23,7 @@ function Check() {
 function Promo({ d }: { d: ReturnType<typeof buildPlanDetails> }) {
   if (!d.compareAtLabel) return null;
   return (
-    <div className="kn-plan-promo">
+    <div className="lp-plan-promo">
       <p>
         <s>{d.compareAtLabel}</s> <strong>Economize {d.savingsLabel}</strong>
       </p>
@@ -46,17 +47,17 @@ function PlanCard({ plan, selected }: { plan: Plan; selected: boolean }) {
     </Button>
   );
   return (
-    <article aria-label={`Plano ${plan.name}`} className="kn-plan" data-selected={selected} data-glow>
-      <p className="kn-plan-pick" aria-hidden={!selected}>{selected ? 'Modalidade escolhida' : ' '}</p>
-      <div className="kn-plan-heading">
+    <article aria-label={`Plano ${plan.name}`} className="lp-plan" data-selected={selected}>
+      <p className="lp-plan-pick lp-mono" aria-hidden={!selected}>{selected ? 'Modalidade escolhida' : ' '}</p>
+      <div className="lp-plan-heading">
         <h3>{plan.name}</h3>
-        {d.badge ? <span className="kn-plan-badge">Promoção</span> : <span>{d.availabilityLabel}</span>}
+        {d.badge ? <span className="lp-plan-badge">Promoção</span> : <span>{d.availabilityLabel}</span>}
       </div>
-      {d.compareAtLabel && <s className="kn-plan-was">{d.compareAtLabel}</s>}
-      <p className="kn-plan-price">{d.priceLabel}</p>
+      {d.compareAtLabel && <s className="lp-plan-was">{d.compareAtLabel}</s>}
+      <p className="lp-plan-price">{d.priceLabel}</p>
       {d.intervalLabel && <p className="mt-1 text-sm text-muted">{d.intervalLabel}</p>}
       <Promo d={d} />
-      <ul className="kn-plan-benefits">
+      <ul className="lp-plan-benefits">
         {d.benefits.map((b) => (
           <li key={b} className="flex gap-3">
             <Check />
@@ -71,7 +72,7 @@ function PlanCard({ plan, selected }: { plan: Plan; selected: boolean }) {
           ))}
         </ul>
       )}
-      <div className="kn-plan-actions">
+      <div className="lp-plan-actions">
         {cta}
         <Button variant="secondary" size="lg" fullWidth aria-haspopup="dialog" onClick={() => setDetailsOpen(true)}>
           Detalhes do plano
@@ -122,7 +123,7 @@ export function PlanCards() {
   };
   return (
     <div>
-      <div role="radiogroup" aria-label="Modalidade de cobrança" className="kn-billing">
+      <div role="radiogroup" aria-label="Modalidade de cobrança" className="lp-billing">
         {OPTIONS.map((o, i) => (
           <button
             key={o.interval}
@@ -135,21 +136,21 @@ export function PlanCards() {
             tabIndex={billing === o.interval ? 0 : -1}
             onKeyDown={(e) => onKeyDown(e, i)}
             onClick={() => setBilling(o.interval)}
-            className="kn-billing-option"
+            className="lp-billing-option"
           >
             {o.label}
           </button>
         ))}
       </div>
-      <div className="kn-plan-grid">
+      <div className="lp-plan-grid">
         {PLANS.map((p) => (
           <PlanCard key={p.id} plan={p} selected={p.interval === billing} />
         ))}
       </div>
-      <p className="mx-auto mt-8 max-w-2xl text-center text-sm text-muted">
-        Pagamento processado pela Stripe. Valores em reais, em modo de teste. Condições, política de cancelamento e de
+      <Notice className="lp-plan-note">
+        Pagamento processado pela Stripe. Valores em reais. Condições, política de cancelamento e de
         dispositivos serão publicadas antes da abertura das vendas.
-      </p>
+      </Notice>
     </div>
   );
 }

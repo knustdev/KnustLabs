@@ -223,7 +223,7 @@ export const FAQ: readonly FaqItem[] = [
     id: 'assinatura',
     question: 'Como funciona a assinatura?',
     answer:
-      'Há três modalidades: mensal (R$ 49,90 por mês), anual (R$ 598,80 por ano) e vitalício (R$ 170,00, pagamento único). Valores em modo de teste. As condições e a política de cancelamento serão publicadas antes da abertura das vendas.',
+      'Há três modalidades: mensal (R$ 49,90 por mês), anual (R$ 598,80 por ano) e vitalício (R$ 170,00, pagamento único). As condições e a política de cancelamento serão publicadas antes da abertura das vendas.',
   },
   {
     id: 'receber',

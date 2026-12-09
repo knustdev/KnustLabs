@@ -10,7 +10,7 @@ describe('landing content', () => {
 
   it('has a <section id> in Landing.tsx for every nav item', () => {
     const src = readFileSync(new URL('../pages/Landing.tsx', import.meta.url), 'utf8');
-    for (const n of NAV) expect(src).toMatch(new RegExp(`<section id="${n.id}"`));
+    for (const n of NAV) expect(src).toMatch(new RegExp(`<(?:Section|section) id="${n.id}"`));
   });
 
   it('has unique FAQ ids and complete entries', () => {
