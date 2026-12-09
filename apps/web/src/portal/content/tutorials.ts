@@ -30,6 +30,13 @@ export interface Tutorial {
   blocks: TutorialBlock[];
   next?: string;
   video?: TutorialVideo;
+  /** Links internos de apoio (downloads, instalação etc.). */
+  materials?: TutorialMaterial[];
+}
+
+export interface TutorialMaterial {
+  label: string;
+  to: string;
 }
 
 export interface TutorialCategory {
@@ -39,15 +46,14 @@ export interface TutorialCategory {
 
 export const TUTORIAL_CATEGORIES: TutorialCategory[] = [
   { id: 'comece', title: 'Comece por aqui' },
-  { id: 'claude', title: 'Instalação com Claude Code' },
-  { id: 'codex', title: 'Instalação com Codex' },
-  { id: 'config', title: 'Configuração inicial' },
-  { id: 'uso', title: 'Utilização do setup' },
-  { id: 'skills', title: 'Skills e agentes' },
-  { id: 'automacoes', title: 'Automações' },
+  { id: 'claude', title: 'Claude Code' },
+  { id: 'codex', title: 'Codex' },
+  { id: 'instalacao', title: 'Instalação' },
+  { id: 'config', title: 'Configuração' },
+  { id: 'skills', title: 'Agentes e skills' },
+  { id: 'automacoes', title: 'Automações e utilização' },
   { id: 'personalizacao', title: 'Personalização' },
   { id: 'problemas', title: 'Solução de problemas' },
-  { id: 'atualizacoes', title: 'Atualizações' },
 ];
 
 export interface PlannedVideo {
@@ -93,6 +99,7 @@ function installBlocks(trackId: 'claude' | 'codex'): TutorialBlock[] {
   return track.steps.flatMap((s, i): TutorialBlock[] => [
     { type: 'heading', text: `${i + 1}. ${s.title}` },
     { type: 'paragraph', text: s.body },
+    ...(s.tip ? [{ type: 'paragraph', text: s.tip } as const] : []),
     ...(s.warning ? [{ type: 'warning', text: s.warning } as const] : []),
     ...(s.commands ?? []).map(command),
   ]);
@@ -103,6 +110,11 @@ const findCommand = (text: string): InstallCommand => {
   if (!c) throw new Error(`Comando fora de install.ts: ${text}`);
   return c;
 };
+
+const INSTALL_MATERIALS: TutorialMaterial[] = [
+  { label: 'Downloads do pacote', to: '/conta/downloads' },
+  { label: 'Instalação com progresso salvo', to: '/conta/instalacao' },
+];
 
 const group = (title: string) => PRODUCT_GROUPS.find((g) => g.title === title)?.items ?? [];
 
@@ -178,24 +190,50 @@ export const TUTORIALS: Tutorial[] = [
     slug: 'instalar-com-claude-code',
     title: 'Instalar com Claude Code',
     description: 'Passo a passo para instalar o Setup Knust só para o Claude Code, do pré-requisito à primeira utilização.',
-    category: 'claude',
+    category: 'instalacao',
     level: 'Iniciante',
     next: 'configuracao-inicial',
+    materials: INSTALL_MATERIALS,
     blocks: installBlocks('claude'),
   },
   {
     slug: 'instalar-com-codex',
     title: 'Instalar com Codex',
     description: 'Passo a passo para instalar o Setup Knust só para o Codex, do pré-requisito à primeira utilização.',
-    category: 'codex',
+    category: 'instalacao',
     level: 'Iniciante',
     next: 'configuracao-inicial',
+    materials: INSTALL_MATERIALS,
     blocks: installBlocks('codex'),
   },
   {
+    slug: 'claude-code-plugins',
+    title: 'Claude Code: ativar os plugins',
+    description: 'Como confirmar e instalar os plugins context-mode e caveman no Claude Code.',
+    category: 'claude',
+    level: 'Iniciante',
+    next: 'configuracao-inicial',
+    blocks: [
+      { type: 'paragraph', text: 'Abra o Claude Code. Se os plugins context-mode e caveman não estiverem ativos, rode os comandos abaixo.' },
+      ...['/plugin marketplace add mksglu/context-mode', '/plugin install context-mode@context-mode', '/plugin marketplace add JuliusBrussee/caveman', '/plugin install caveman@caveman'].map((c) => command(findCommand(c))),
+    ],
+  },
+  {
+    slug: 'codex-hooks',
+    title: 'Codex: aprovar os hooks',
+    description: 'Como aprovar os hooks do Setup Knust no Codex e reiniciar o aplicativo.',
+    category: 'codex',
+    level: 'Iniciante',
+    next: 'configuracao-inicial',
+    blocks: [
+      { type: 'paragraph', text: 'Abra o Codex e aprove os hooks em Settings > Hooks. Reinicie o Codex.' },
+      { type: 'warning', text: INSTALL_TRACKS.find((t) => t.id === 'codex')!.steps.find((s) => s.id === 'configuracao')!.warning! },
+    ],
+  },
+  {
     slug: 'configuracao-inicial',
-    title: 'Configuração inicial e como desfazer',
-    description: 'Onde fica o cofre, como mudar o local, os plugins do Claude Code, os hooks do Codex e como restaurar o backup.',
+    title: 'Cofre do segundo cérebro e como desfazer',
+    description: 'Onde fica o cofre, como mudar o local e como restaurar o backup.',
     category: 'config',
     level: 'Iniciante',
     next: 'utilizacao-do-setup',
@@ -204,21 +242,15 @@ export const TUTORIALS: Tutorial[] = [
       { type: 'paragraph', text: 'O cofre padrão é Documentos\\segundo cérebro (dentro do OneDrive, se existir). Para outro local, use --cofre.' },
       command(findCommand('node instalar.mjs ambos --cofre "D:\\Meu Cofre"')),
       { type: 'warning', text: 'Nunca grave segredos no cofre: ele sincroniza na nuvem.' },
-      { type: 'heading', text: 'Claude Code' },
-      { type: 'paragraph', text: 'Abra o Claude Code. Se os plugins context-mode e caveman não estiverem ativos, rode os comandos abaixo.' },
-      ...['/plugin marketplace add mksglu/context-mode', '/plugin install context-mode@context-mode', '/plugin marketplace add JuliusBrussee/caveman', '/plugin install caveman@caveman'].map((c) => command(findCommand(c))),
-      { type: 'heading', text: 'Codex' },
-      { type: 'paragraph', text: 'Abra o Codex e aprove os hooks em Settings > Hooks. Reinicie o Codex.' },
-      { type: 'warning', text: INSTALL_TRACKS.find((t) => t.id === 'codex')!.steps.find((s) => s.id === 'configuracao')!.warning! },
       { type: 'heading', text: 'Desfazer' },
       { type: 'paragraph', text: UNDO_TEXT },
     ],
   },
   {
     slug: 'utilizacao-do-setup',
-    title: 'Utilização do setup',
+    title: 'Utilização do setup e automações',
     description: 'Como pedir as coisas: o roteador escolhe a skill, o agente e o modelo sozinho.',
-    category: 'uso',
+    category: 'automacoes',
     level: 'Intermediário',
     next: 'skills-e-agentes',
     blocks: [

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { SPEEDS, VideoPlayer, clamp, formatTime, nextSpeed } from './VideoPlayer';
@@ -55,5 +57,12 @@ describe('VideoPlayer markup', () => {
     const h = renderToStaticMarkup(<VideoPlayer title="Teste" src="/videos/a.mp4" />);
     expect(h).not.toContain('Legendas');
     expect(h).not.toContain('Próximo vídeo');
+  });
+});
+
+describe('VideoPlayer.css', () => {
+  it('uses design tokens only: no hex or rgb colors', () => {
+    const css = readFileSync(resolve(__dirname, 'VideoPlayer.css'), 'utf8');
+    expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}|rgb\(/);
   });
 });
