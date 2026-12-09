@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { AssistantHolo, type HoloState } from './AssistantHolo';
 import { sendAssistantMessage, type AssistantSource } from './api';
 import '../pages/Assistant.css';
@@ -13,6 +13,18 @@ export const SUGGESTIONS = [
   'Onde encontro os tutoriais?',
 ] as const;
 
+const CONTEXTUAL: Record<string, readonly string[]> = {
+  '/conta/downloads': ['Qual arquivo devo baixar?', 'Como verifico o download?', 'Meu sistema é compatível?'],
+  '/conta/instalacao': ['Como instalo o setup?', 'Como configuro o Claude Code?', 'Como utilizo com Codex?'],
+  '/conta/tutoriais': ['Onde encontro os tutoriais?', 'Por onde começo?', 'Como configuro o Claude Code?'],
+  '/conta/suporte': ['Estou enfrentando um erro.', 'Como abro um chamado?', 'Como instalo o setup?'],
+};
+
+/** Suggestions follow the page the user is on; unknown pages get the general list. */
+export function suggestionsFor(pathname: string): readonly string[] {
+  return CONTEXTUAL[pathname.replace(/\/+$/, '')] ?? SUGGESTIONS;
+}
+
 export const UNAVAILABLE_TITLE = 'Assistente indisponível no momento';
 
 export const FALLBACK_LINKS = [
@@ -24,7 +36,7 @@ export const FALLBACK_LINKS = [
 type Msg = { id: number; role: 'user' | 'assistant'; text: string; sources?: AssistantSource[]; handoff?: boolean };
 type Status = 'idle' | 'sending' | 'unavailable' | 'unauthorized';
 
-export function Unavailable({ expired = false }: { expired?: boolean }) {
+export function Unavailable({ expired = false, onRetry }: { expired?: boolean; onRetry?: () => void }) {
   return (
     <div className="ac-unavailable" role="status">
       <strong>{expired ? 'Sua sessão expirou' : UNAVAILABLE_TITLE}</strong>
@@ -42,6 +54,11 @@ export function Unavailable({ expired = false }: { expired?: boolean }) {
               </li>
             ))}
           </ul>
+          {onRetry && (
+            <button type="button" className="ac-retry" onClick={onRetry}>
+              Tentar novamente
+            </button>
+          )}
         </>
       )}
     </div>
@@ -65,6 +82,8 @@ export function AssistantChat({
   const conversationId = useRef<string | undefined>(undefined);
   const nextId = useRef(1);
   const endRef = useRef<HTMLDivElement>(null);
+  const lastMessage = useRef('');
+  const suggestions = suggestionsFor(useLocation().pathname);
 
   useEffect(() => {
     endRef.current?.scrollIntoView?.({ block: 'end' });
@@ -82,6 +101,7 @@ export function AssistantChat({
   async function send(raw: string) {
     const message = raw.trim();
     if (!message || status === 'sending') return;
+    lastMessage.current = message;
     setMessages((m) => [...m, { id: nextId.current++, role: 'user', text: message }]);
     setValue('');
     setResponding(false);
@@ -140,12 +160,17 @@ export function AssistantChat({
           </div>
         ))}
         {status === 'sending' && <p className="ac-thinking">Processando sua pergunta…</p>}
-        {(status === 'unavailable' || status === 'unauthorized') && <Unavailable expired={status === 'unauthorized'} />}
+        {(status === 'unavailable' || status === 'unauthorized') && (
+          <Unavailable
+            expired={status === 'unauthorized'}
+            onRetry={status === 'unavailable' ? () => void send(lastMessage.current) : undefined}
+          />
+        )}
         <div ref={endRef} />
       </div>
 
       <ul className="ac-suggest" aria-label="Sugestões de perguntas">
-        {SUGGESTIONS.map((s) => (
+        {suggestions.map((s) => (
           <li key={s}>
             <button type="button" className="ac-chip" disabled={status === 'sending'} onClick={() => void send(s)}>
               {s}
