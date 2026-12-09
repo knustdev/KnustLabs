@@ -1,8 +1,18 @@
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import type { Entitlement } from '../../lib/account';
-import { PRODUCT_GROUPS, PRODUCT_REQUIREMENTS, PRODUCT_VERSION } from '../content/product';
+import { UNDO_TEXT } from '../content/install';
+import {
+  PRODUCT_GROUPS,
+  PRODUCT_INSTALL_FLAGS,
+  PRODUCT_OS,
+  PRODUCT_REQUIREMENTS,
+  PRODUCT_TOOLS,
+  PRODUCT_VERSION,
+} from '../content/product';
+import { AGENTS, REQUESTS, SKILLS } from '../content/tutorials';
 import { ProductView } from './Product';
 
 const ent = (active: boolean, planId: string | null = 'anual'): Entitlement => ({
@@ -21,6 +31,24 @@ const pv = (e: Entitlement | null, status: 'loading' | 'ready' | 'unavailable' =
   );
 
 const group = (title: string) => PRODUCT_GROUPS.find((g) => g.title === title);
+/** Texto como aparece no HTML renderizado (aspas escapadas). */
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const TAB_NAMES = [
+  'Visão geral',
+  'Incluído',
+  'Funcionalidades',
+  'Agentes',
+  'Skills',
+  'Regras e rubricas',
+  'Roteador de modelos',
+  'Segundo cérebro',
+  'Monitor de limites',
+  'Instalador',
+  'Compatibilidade',
+  'Requisitos técnicos',
+  'Histórico de versões',
+];
 
 describe('conteúdo do produto', () => {
   it('lista os 8 agentes e as 8 skills knust-* em nomes reais', () => {
@@ -29,6 +57,22 @@ describe('conteúdo do produto', () => {
     for (const item of [...(group('Agentes')?.items ?? []), ...(group('Skills')?.items ?? [])]) {
       expect(item).toMatch(/^knust-[a-z-]+$/);
     }
+  });
+
+  it('agentes e skills têm descrição para cada nome da lista', () => {
+    expect(AGENTS.map((a) => a.name)).toEqual(group('Agentes')?.items);
+    expect(SKILLS.map((s) => s.name)).toEqual(group('Skills')?.items);
+    for (const item of [...AGENTS, ...SKILLS]) expect(item.description.length).toBeGreaterThan(20);
+  });
+
+  it('monitor de limites é grupo próprio, separado de ponte', () => {
+    expect(group('Monitor de limites')?.items.some((i) => i.includes('85%'))).toBe(true);
+    expect(group('Ponte e monitor de limites')).toBeUndefined();
+    expect(group('Ponte')?.items.some((i) => i.includes('Codex'))).toBe(true);
+  });
+
+  it('flags do instalador vêm de --cofre e --aceito', () => {
+    expect(PRODUCT_INSTALL_FLAGS.map((f) => f.flag)).toEqual(['--cofre <pasta>', '--aceito']);
   });
 
   it('não declara versão: o pacote não traz número de versão', () => {
@@ -41,24 +85,62 @@ describe('conteúdo do produto', () => {
 });
 
 describe('ProductView', () => {
-  it('ativo: mostra plano, finalidade, requisitos, sistema testado e links', () => {
+  it('ativo: mostra plano, finalidade, versão e links na visão geral', () => {
     const h = pv(ent(true, 'vitalicio'));
     expect(h).toContain('Vitalício');
     expect(h).toContain('Ambiente completo para o Claude Code e o Codex');
     expect(h).toContain('definida na entrega');
-    expect(h).toContain('Node.js 20 ou superior');
-    expect(h).toContain('Testado no Windows 11');
-    expect(h).toContain('O que está incluído no seu acesso');
-    expect(h).toContain('knust-organizer');
     expect(h).toContain('href="/conta/downloads"');
     expect(h).toContain('href="/conta/instalacao"');
-    expect(h).toContain('Nenhuma atualização registrada');
   });
 
-  it('ativo: mantém as seções complementares', () => {
+  it('ativo: tem 13 abas com nomes fixos, cada uma com painel', () => {
     const h = pv(ent(true));
-    expect(h).toContain('Materiais complementares');
-    expect(h).toContain('Atualizações');
+    expect(h.match(/role="tab"/g)).toHaveLength(13);
+    expect(h.match(/role="tabpanel"/g)).toHaveLength(13);
+    for (const name of TAB_NAMES) expect(h).toContain(`>${name}</button>`);
+  });
+
+  it('ativo: envolve as abas em área que rola na horizontal no mobile', () => {
+    expect(pv(ent(true))).toContain('class="kp-prod-tabs"');
+    expect(readFileSync(new URL('./Product.css', import.meta.url), 'utf8')).toMatch(/\.kp-prod-tabs \.ui-tablist\s*\{[^}]*overflow-x:\s*auto/);
+  });
+
+  it('ativo: agentes e skills exibem a descrição de cada item', () => {
+    const h = pv(ent(true));
+    for (const item of [...AGENTS, ...SKILLS]) expect(h).toContain(esc(item.description));
+  });
+
+  it('ativo: funcionalidades mostra os pedidos e quem atende', () => {
+    const h = pv(ent(true));
+    for (const [pedido, atende] of REQUESTS) {
+      expect(h).toContain(esc(pedido));
+      expect(h).toContain(esc(atende));
+    }
+  });
+
+  it('ativo: instalador mostra flags e texto de desfazer', () => {
+    const h = pv(ent(true));
+    expect(h).toContain(esc(UNDO_TEXT));
+    expect(h).toContain('--cofre &lt;pasta&gt;');
+    expect(h).toContain('--aceito');
+  });
+
+  it('ativo: compatibilidade e requisitos técnicos', () => {
+    const h = pv(ent(true));
+    for (const t of PRODUCT_TOOLS) expect(h).toContain(t);
+    expect(h).toContain(PRODUCT_OS);
+    for (const r of PRODUCT_REQUIREMENTS) expect(h).toContain(r);
+  });
+
+  it('ativo: histórico de versões é vazio e honesto', () => {
+    const h = pv(ent(true));
+    expect(h).toContain('Nenhuma versão publicada');
+    expect(h).not.toContain('Atualizações');
+  });
+
+  it('ativo: mantém a seção de materiais complementares', () => {
+    expect(pv(ent(true))).toContain('Materiais complementares');
   });
 
   it('inativo: sem links de downloads ou instalação', () => {
@@ -66,13 +148,14 @@ describe('ProductView', () => {
     expect(h).toContain('Sem acesso ativo');
     expect(h).not.toContain('/conta/downloads');
     expect(h).not.toContain('/conta/instalacao');
+    expect(h).not.toContain('role="tab"');
   });
 
   it('loading e indisponível: estados do PortalState, sem conteúdo do produto', () => {
     expect(pv(null, 'loading')).toContain('Carregando produto');
     const u = pv(null, 'unavailable');
     expect(u).toContain('Produto indisponível');
-    expect(u).not.toContain('O que está incluído');
+    expect(u).not.toContain('role="tab"');
   });
 
   it('sem style inline (CSP) e sem número de versão inventado', () => {

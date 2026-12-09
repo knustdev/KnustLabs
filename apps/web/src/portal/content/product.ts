@@ -69,11 +69,12 @@ export const PRODUCT_GROUPS: ProductGroup[] = [
     ],
   },
   {
-    title: 'Ponte e monitor de limites',
-    items: [
-      'Ponte entre Codex e Claude Code.',
-      'Monitor de limites para Claude Code e Codex, com pausa aos 85%.',
-    ],
+    title: 'Ponte',
+    items: ['Ponte entre Codex e Claude Code.'],
+  },
+  {
+    title: 'Monitor de limites',
+    items: ['Monitor de limites para Claude Code e Codex, com pausa aos 85%.'],
   },
   {
     title: 'Instalador',
@@ -82,6 +83,12 @@ export const PRODUCT_GROUPS: ProductGroup[] = [
       'Faz backup antes de alterar qualquer arquivo existente.',
     ],
   },
+];
+
+/** Flags do instalador (instalar.mjs), conforme content/install.ts. */
+export const PRODUCT_INSTALL_FLAGS: { flag: string; description: string }[] = [
+  { flag: '--cofre <pasta>', description: 'Escolhe outro local para o cofre do segundo cérebro. Padrão: Documentos\\segundo cérebro.' },
+  { flag: '--aceito', description: 'Aceita a licença sem digitar ACEITO. Sem o aceite, o instalador não instala nada.' },
 ];
 
 export const PRODUCT_REQUIREMENTS: string[] = [
