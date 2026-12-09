@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useActiveSection } from '../hooks/useActiveSection';
 import { useFaceStateSync } from '../hooks/useFaceStateSync';
+import { useReveal } from '../hooks/useReveal';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { HoloErrorBoundary } from './HoloErrorBoundary';
@@ -33,7 +34,9 @@ export function Layout() {
   useScrollToHash();
   useActiveSection();
   useFaceStateSync();
-  const isHome = useLocation().pathname === '/';
+  const { pathname } = useLocation();
+  useReveal(pathname);
+  const isHome = pathname === '/';
   return (
     <>
       <a href="#conteudo" className="skip-link">

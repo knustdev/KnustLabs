@@ -1,8 +1,10 @@
 @import 'tailwindcss';
+@import './design/fonts.css';
 @import '@knust/ui/tokens.css';
 @import './design/tokens.css';
 @import './design/holo-protected.css';
 @import './design/components.css';
+@import './design/motion.css';
 
 @theme inline {
   --color-bg: var(--k-bg);
@@ -25,7 +27,7 @@
   --color-glass: var(--k-glass);
   --color-hud: var(--k-hud);
   --font-sans: var(--k-font-sans);
-  --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
+  --font-serif: var(--font-display);
   --font-mono: var(--k-font-mono);
   --shadow-soft: var(--k-shadow-sm);
   --shadow-lift: var(--k-shadow-md);

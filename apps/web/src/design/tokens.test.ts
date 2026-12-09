@@ -11,7 +11,10 @@ const required = [
   '--weight-regular', '--weight-strong', '--tracking-tight', '--tracking-wide',
   '--space-1', '--space-2', '--space-4', '--space-8', '--space-16', '--space-24', '--space-32',
   '--radius-1', '--radius-2', '--radius-3', '--shadow-1', '--z-content', '--z-header', '--z-modal',
-  '--duration-fast', '--duration-base', '--ease', '--grid-max', '--grid-margin', '--grid-gutter',
+  '--duration-fast', '--duration-base', '--ease',
+  '--font-display', '--accent-ink', '--weight-medium', '--leading-snug', '--radius-4', '--radius-pill',
+  '--shadow-2', '--shadow-3', '--duration-press', '--duration-slow', '--duration-reveal',
+  '--ease-out', '--ease-in-out', '--ease-drawer', '--grid-max', '--grid-margin', '--grid-gutter',
 ];
 
 function hsl(hex: string) {
@@ -28,6 +31,10 @@ function hsl(hex: string) {
 }
 
 describe('design tokens', () => {
+  it('accent ink is near black', () => {
+    expect(hsl(decl('--accent-ink') ?? '#ffffff').l).toBeLessThan(0.1);
+  });
+
   it.each(required)('defines %s', (name) => {
     expect(decl(name)).toBeTruthy();
   });

@@ -40,33 +40,17 @@
 
 .kn-wordmark {
   align-items: center;
-  color: var(--k-text);
+  color: var(--ink);
   display: inline-flex;
-  font-size: .84rem;
-  font-weight: 700;
-  gap: .7rem;
-  letter-spacing: .16em;
   min-height: 2.75rem;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
-.kn-wordmark-mark {
-  align-items: center;
-  border: 1px solid var(--kn-wine-line);
-  color: var(--k-accent-text);
-  display: grid;
-  grid-template-columns: repeat(3, 2px);
-  gap: 3px;
-  height: 1.75rem;
-  justify-content: center;
-  rotate: 45deg;
-  width: 1.75rem;
-}
-
-.kn-wordmark-mark i { background: currentColor; height: .55rem; }
-.kn-wordmark-mark i:nth-child(2) { height: .85rem; }
-.kn-wordmark-mark i:nth-child(3) { height: .38rem; }
+.kn-logo { align-items: center; display: inline-flex; gap: .6rem; }
+.kn-logo-mark { block-size: 1.75rem; inline-size: 1.75rem; flex: none; }
+.kn-logo-text { align-items: baseline; display: inline-flex; gap: .3rem; line-height: 1; }
+.kn-logo-name { font: var(--weight-strong) 1.2rem/1 var(--font-display); letter-spacing: -0.01em; }
+.kn-logo-sub { color: var(--muted); font: var(--weight-regular) .95rem/1 var(--font-ui); }
 
 .kn-header-link {
   color: var(--k-text-muted);
@@ -185,6 +169,5 @@
 }
 
 @media (max-width: 30rem) {
-  .kn-wordmark { gap: .55rem; letter-spacing: .12em; }
-  .kn-wordmark-mark { height: 1.55rem; width: 1.55rem; }
+  .kn-logo-mark { block-size: 1.55rem; inline-size: 1.55rem; }
 }

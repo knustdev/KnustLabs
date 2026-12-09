@@ -96,3 +96,9 @@ Quantização: posições int16 normalizadas com escala uniforme 1,0886 e transl
 ### Olhos
 
 Os olhos do modelo (`eye.L/.R`, esferas de 0,0117 m de raio) não são exportados. Suas posições, já em unidades de cena, estão em `EYE_MODEL` (`facePoints.ts`): centros `(±0.1548, 0.016, 0.41)`, raio `0.055`. O globo procedural é desenhado nessa posição.
+
+## Fontes (redesign)
+
+- `apps/web/public/fonts/hanken-grotesk-var-latin.woff2`: Hanken Grotesk variável, subset latin. Licença SIL OFL 1.1. Origem: Google Fonts (fonts.gstatic.com, v12), baixado em 2026-12-08.
+- `apps/web/public/fonts/source-serif-4-var-latin.woff2`: Source Serif 4 variável (eixos opsz e wght), subset latin. Licença SIL OFL 1.1. Origem: Google Fonts (fonts.gstatic.com, v15), baixado em 2026-12-08.
+- Hospedadas no próprio site: a CSP não tem `font-src`. Fallbacks com métricas ajustadas em `src/design/fonts.css`.

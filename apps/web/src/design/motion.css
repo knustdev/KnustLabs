@@ -1,0 +1,47 @@
+/* Motion system. Only transform/opacity/clip-path. Interruptible (transitions, not keyframes). Nothing inline (CSP). */
+html { -webkit-tap-highlight-color: transparent; }
+a, button, [role='button'], summary { touch-action: manipulation; }
+
+/* Reveal on scroll: hidden only with JS + motion allowed. Stagger via nth-child (max 6). */
+@media (prefers-reduced-motion: no-preference) {
+  html.js [data-reveal] {
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity var(--duration-reveal) var(--ease-out), transform var(--duration-reveal) var(--ease-out);
+  }
+  html.js [data-reveal].is-in { opacity: 1; transform: none; }
+  html.js [data-reveal-group] > [data-reveal]:nth-child(2) { transition-delay: 40ms; }
+  html.js [data-reveal-group] > [data-reveal]:nth-child(3) { transition-delay: 80ms; }
+  html.js [data-reveal-group] > [data-reveal]:nth-child(4) { transition-delay: 120ms; }
+  html.js [data-reveal-group] > [data-reveal]:nth-child(5) { transition-delay: 160ms; }
+  html.js [data-reveal-group] > [data-reveal]:nth-child(n + 6) { transition-delay: 200ms; }
+
+  /* Hero entrance: title, lede, actions in sequence. */
+  html.js [data-enter] { animation: enter var(--duration-reveal) var(--ease-out) both; }
+  html.js [data-enter='2'] { animation-delay: 60ms; }
+  html.js [data-enter='3'] { animation-delay: 120ms; }
+  html.js [data-enter='4'] { animation-delay: 180ms; }
+
+  /* Press feedback. */
+  .k-btn.ui-btn, .ui-card--link { transition: transform var(--duration-press) var(--ease-out), background-color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease), box-shadow var(--duration-fast) var(--ease); }
+  .k-btn.ui-btn:active:not(:disabled), .ui-card--link:active { transform: scale(0.97); }
+
+  /* Route change (View Transitions, opt-in via viewTransition on links). */
+  ::view-transition-old(root) { animation: vt-out 120ms var(--ease) both; }
+  ::view-transition-new(root) { animation: vt-in 200ms var(--ease-out) both; }
+}
+@keyframes enter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Hover only for real pointers. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .ui-card--link { transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease); }
+  .ui-card--link:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); }
+  .ui-link { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; transition: background-size var(--duration-base) var(--ease-out); }
+  .ui-link:hover { background-size: 100% 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}
