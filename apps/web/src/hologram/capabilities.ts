@@ -22,8 +22,9 @@ export interface RenderEnv {
 }
 
 /**
- * saveData is handled by chooseQuality (low tier), not by disabling 3D. Reduced motion keeps the 3D head but as a
- * single static frame (HoloFace.renderStill): many Windows setups report it, and the SVG fallback is not the product.
+ * saveData is handled by chooseQuality (low tier), not by disabling 3D. Reduced motion keeps the 3D head as a
+ * gentle loop (HoloFace.setGentle: halved head motion, no orbit, scan or flicker): many Windows setups report it,
+ * and the SVG fallback is not the product.
  */
 export function shouldRender3D({ webgl }: RenderEnv): boolean {
   return webgl;

@@ -30,7 +30,7 @@ describe('shouldRender3D', () => {
   it('false without webgl', () => {
     expect(shouldRender3D({ webgl: false, reducedMotion: false, saveData: false })).toBe(false);
   });
-  it('false with reduced motion', () => {
+  it('true with reduced motion (gentle loop)', () => {
     expect(shouldRender3D({ webgl: true, reducedMotion: true, saveData: false })).toBe(true);
   });
   it('saveData alone still renders (quality handles it)', () => {

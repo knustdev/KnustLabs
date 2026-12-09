@@ -36,6 +36,7 @@ export function HoloStage() {
     let cancelled = false;
     let teardown: (() => void) | undefined;
     let current: HoloFaceInstance | undefined;
+    let refresh: (() => void) | undefined;
 
     const boot = (face: HoloFaceInstance, canvas: HTMLCanvasElement): (() => void) => {
       const desktopPointer = window.matchMedia('(pointer: fine)').matches;
@@ -63,8 +64,8 @@ export function HoloStage() {
           if (layout.mode === 'paused') {
             face.stop();
             resetPointer();
-          } else if (!reduced.matches) {
-            face.setFpsCap(layout.fps);
+          } else {
+            face.setFpsCap(reduced.matches ? Math.min(layout.fps, 30) : layout.fps);
             face.start();
           }
         }
@@ -80,10 +81,14 @@ export function HoloStage() {
           offsetY: -(top + height / 2 - vh / 2) * wpp,
           opacity: 1,
         });
-        if (reduced.matches && layout.mode !== 'paused') face.renderStill();
       };
       const schedule = (): void => {
         if (raf === 0) raf = requestAnimationFrame(apply);
+      };
+
+      refresh = () => {
+        appliedMode = undefined;
+        schedule();
       };
 
       const io = 'IntersectionObserver' in window ? new IntersectionObserver(schedule) : undefined;
@@ -110,6 +115,7 @@ export function HoloStage() {
       window.addEventListener('scroll', schedule, { passive: true });
       if (desktopPointer) window.addEventListener('pointermove', onPointer, { passive: true });
 
+      face.setGentle(reduced.matches);
       face.setState(getFaceState());
       if (isIntroActive() && !reduced.matches) face.playIntro(INTRO_MS);
       const offState = subscribeFaceState(() => {
@@ -178,12 +184,8 @@ export function HoloStage() {
     const cancelIdle = whenIdle(load);
     const onReduce = (): void => {
       if (!current) return;
-      if (reduced.matches) {
-        current.stop();
-        current.renderStill();
-      } else {
-        current.start();
-      }
+      current.setGentle(reduced.matches);
+      refresh?.();
     };
     reduced.addEventListener('change', onReduce);
 

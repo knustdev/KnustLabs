@@ -19,6 +19,7 @@
   --font-ui: 'Hanken Grotesk', 'Hanken Fallback', ui-sans-serif, system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
   --font-display: 'Source Serif 4', 'Source Serif Fallback', Georgia, 'Times New Roman', serif;
   --k-font-sans: var(--font-ui);
+  --k-font-mono: var(--font-ui);
   --k-bg: var(--bg);
   --font-code: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace;
   --text-12: 0.75rem;
