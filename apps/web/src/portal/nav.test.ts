@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { PORTAL_NAV, PORTAL_SEARCH_CATALOG } from './nav';
+import { PORTAL_NAV, PORTAL_NAV_GROUPS, PORTAL_SEARCH_CATALOG } from './nav';
 import { TUTORIALS } from './content/tutorials';
 
 test('nav has 10 items in order with unique routes', () => {
@@ -30,5 +30,18 @@ test('search catalog targets are under /conta and exist as nav or tutorial route
   for (const e of PORTAL_SEARCH_CATALOG) {
     expect(e.to.startsWith('/conta')).toBe(true);
     expect(routes.has(e.to)).toBe(true);
+  }
+});
+
+test('nav groups cover every route once, in order', () => {
+  expect(PORTAL_NAV_GROUPS.map((g) => g.title)).toEqual(['Principal', 'Conteúdo', 'Conta']);
+  const grouped = PORTAL_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.to));
+  expect(grouped).toEqual(PORTAL_NAV.map((n) => n.to));
+});
+
+test('search catalog exposes the real sections of product, downloads, tutorials and settings', () => {
+  const labels = PORTAL_SEARCH_CATALOG.map((e) => e.label);
+  for (const label of ['Integrações e ferramentas', 'Sistemas operacionais', 'Arquivo principal', 'Instalação e configuração', 'Recursos adicionais', 'Comece por aqui', 'Solução de problemas', 'Sessões ativas', 'Preferências', 'Notificações']) {
+    expect(labels).toContain(label);
   }
 });

@@ -22,4 +22,10 @@ describe('NotificationsPanel', () => {
     expect(h).toContain('15/01/2027');
     expect(h.match(/Não lida/g)).toHaveLength(1);
   });
+
+  it('omits the date when the stored value is not a valid date', () => {
+    const h = renderToStaticMarkup(<NotificationsPanel items={[{ id: '3', type: 'aviso', title: 'Sem data', date: 'nao-e-data', read: true }]} />);
+    expect(h).toContain('Sem data');
+    expect(h).not.toContain('<time');
+  });
 });

@@ -1,3 +1,5 @@
+import { formatDate } from '../../lib/account';
+
 export interface NotificationItem {
   id: string;
   type: string;
@@ -5,11 +7,6 @@ export interface NotificationItem {
   date: string;
   read: boolean;
   href?: string;
-}
-
-function formatDate(iso: string): string | null {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('pt-BR');
 }
 
 /** Notification list, mounted in the topbar bell. Callers pass real items only (none today). */

@@ -1,9 +1,16 @@
+import { readFileSync } from 'node:fs';
+import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { PortalTopbar } from './components/PortalTopbar';
 import { PORTAL_NAV } from './nav';
-import { PortalSidebar } from './PortalShell';
+import { PortalShell, PortalSidebar } from './PortalShell';
+
+vi.mock('./usePortalData', () => ({
+  PortalDataProvider: ({ children }: { children: ReactNode }) => children,
+  usePortalData: () => ({ logout: () => undefined }),
+}));
 
 const html = (path: string, collapsed = false) =>
   renderToStaticMarkup(
@@ -61,4 +68,28 @@ test('topbar: breadcrumbs, search combobox, assistant link, empty notifications,
   expect(h).toContain('href="/conta/assistente"');
   expect(h).toContain('Nenhuma notificação');
   expect(h).toContain('Minha conta');
+});
+
+test('sidebar groups links under labelled sections', () => {
+  const h = html('/conta');
+  for (const group of ['Principal', 'Conteúdo', 'Conta']) {
+    expect(h).toContain(`>${group}</p>`);
+  }
+  expect(h.indexOf('>Principal</p>')).toBeLessThan(h.indexOf('>Conteúdo</p>'));
+  expect(h.indexOf('>Conteúdo</p>')).toBeLessThan(h.indexOf('>Conta</p>'));
+});
+
+test('shell mounts the toast region inside .kp-shell', () => {
+  const h = renderToStaticMarkup(
+    <MemoryRouter initialEntries={['/conta']}>
+      <PortalShell />
+    </MemoryRouter>,
+  );
+  expect(h.indexOf('class="kp-toast-region"')).toBeGreaterThan(h.indexOf('class="kp-shell"'));
+});
+
+test('portal.css uses only --kp-* tokens for the replaced variables and no glass card', () => {
+  const css = readFileSync(new URL('./portal.css', import.meta.url), 'utf8');
+  expect(css).not.toMatch(/--accent-ink|--surface-2/);
+  expect(css.match(/\.kp-card \{[^}]*\}/)?.[0]).not.toMatch(/k-glass|backdrop-filter/);
 });

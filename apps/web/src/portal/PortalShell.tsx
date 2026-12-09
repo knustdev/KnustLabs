@@ -3,8 +3,9 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Wordmark } from '../components/Wordmark';
 import { useReveal } from '../hooks/useReveal';
 import { PortalTopbar } from './components/PortalTopbar';
+import { ToastProvider } from './components/Toast';
 import { readCollapsed, writeCollapsed } from './collapse';
-import { PORTAL_NAV } from './nav';
+import { PORTAL_NAV_GROUPS } from './nav';
 import { PortalDataProvider, usePortalData } from './usePortalData';
 import './portal.css';
 
@@ -41,20 +42,25 @@ export function PortalSidebar({
         )}
       </div>
       <nav aria-label="Portal do cliente" className="kp-nav">
-        <ul>
-          {PORTAL_NAV.map((item) => (
-            <li key={item.to}>
-              <NavLink to={item.to} end={item.to === '/conta'} onClick={onNavigate} viewTransition title={collapsed ? item.label : undefined} className="kp-link ix-press">
-                <svg {...ICON_PROPS}>
-                  {item.icon.map((d) => (
-                    <path key={d} d={d} />
-                  ))}
-                </svg>
-                <span className="kp-label">{item.label}</span>
-              </NavLink>
-            </li>
-          ))}
-        </ul>
+        {PORTAL_NAV_GROUPS.map((group) => (
+          <div key={group.title} className="kp-nav-group-block">
+            <p className="kp-nav-group">{group.title}</p>
+            <ul>
+              {group.items.map((item) => (
+                <li key={item.to}>
+                  <NavLink to={item.to} end={item.to === '/conta'} onClick={onNavigate} viewTransition title={collapsed ? item.label : undefined} className="kp-link ix-press">
+                    <svg {...ICON_PROPS}>
+                      {item.icon.map((d) => (
+                        <path key={d} d={d} />
+                      ))}
+                    </svg>
+                    <span className="kp-label">{item.label}</span>
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </nav>
       <div className="kp-sidebar-foot">
         <div className="kp-profile">
@@ -112,24 +118,26 @@ function Frame() {
 
   return (
     <div className="kp-shell" data-open={open || undefined} data-collapsed={collapsed || undefined}>
-      <a href="#portal-conteudo" className="skip-link">
-        Ir para o conteúdo
-      </a>
-      <PortalSidebar id="portal-sidebar" onLogout={logout} onNavigate={() => setOpen(false)} collapsed={collapsed} onToggleCollapse={toggleCollapse} />
-      <div className="kp-backdrop" aria-hidden="true" onClick={() => setOpen(false)} />
-      <div className="kp-body">
-        <PortalTopbar
-          onLogout={logout}
-          menuButton={
-            <button ref={toggleRef} type="button" className="kp-menu-btn ix-press" aria-expanded={open} aria-controls="portal-sidebar" onClick={() => setOpen((o) => !o)}>
-              <span aria-hidden="true">☰</span> Menu
-            </button>
-          }
-        />
-        <main id="portal-conteudo" ref={mainRef} tabIndex={-1} className="kp-main">
-          <Outlet />
-        </main>
-      </div>
+      <ToastProvider>
+        <a href="#portal-conteudo" className="skip-link">
+          Ir para o conteúdo
+        </a>
+        <PortalSidebar id="portal-sidebar" onLogout={logout} onNavigate={() => setOpen(false)} collapsed={collapsed} onToggleCollapse={toggleCollapse} />
+        <div className="kp-backdrop" aria-hidden="true" onClick={() => setOpen(false)} />
+        <div className="kp-body">
+          <PortalTopbar
+            onLogout={logout}
+            menuButton={
+              <button ref={toggleRef} type="button" className="kp-menu-btn ix-press" aria-expanded={open} aria-controls="portal-sidebar" onClick={() => setOpen((o) => !o)}>
+                <span aria-hidden="true">☰</span> Menu
+              </button>
+            }
+          />
+          <main id="portal-conteudo" ref={mainRef} tabIndex={-1} className="kp-main">
+            <Outlet />
+          </main>
+        </div>
+      </ToastProvider>
     </div>
   );
 }
