@@ -36,7 +36,6 @@ export function buildCheckoutParams(planId: CheckoutPlanId, env: ServerEnv): Str
     billing_address_collection: 'auto',
     phone_number_collection: { enabled: true },
     automatic_tax: { enabled: false },
-    allow_promotion_codes: true,
     submit_type: 'auto',
     name_collection: { individual: { enabled: true, optional: true } },
     integration_identifier: 'hosted_web_0001',

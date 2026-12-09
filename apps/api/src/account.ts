@@ -110,6 +110,54 @@ export function registerAccountRoutes(
       .send(buildZip(files));
   });
 
+  // Read-only portal data. Never exposes Stripe ids.
+  app.get('/me/downloads', limit, async (req, reply) => {
+    const email = await authenticate(req, reply);
+    if (!email) return reply;
+    const copies = await deps.store!.listCopies(email, 50);
+    return reply.send({ items: copies.map((c) => ({ id: c.id, planId: c.planId, createdAt: c.createdAt.toISOString() })) });
+  });
+
+  app.get('/me/payments', limit, async (req, reply) => {
+    const email = await authenticate(req, reply);
+    if (!email) return reply;
+    const { subscriptions, purchases } = await deps.store!.getAccess(email);
+    const items = [
+      ...purchases.map((p) => ({
+        kind: 'purchase' as const,
+        planId: p.planId,
+        status: p.paymentStatus,
+        date: p.createdAt.toISOString(),
+        refunded: p.refundedAt !== null,
+        disputed: p.disputedAt !== null,
+      })),
+      ...subscriptions.map((x) => ({
+        kind: 'subscription' as const,
+        planId: x.planId,
+        status: x.status,
+        date: x.updatedAt.toISOString(),
+        refunded: false,
+        disputed: false,
+      })),
+    ].sort((l, r) => r.date.localeCompare(l.date));
+    return reply.send({ items });
+  });
+
+  app.get('/me/license', limit, async (req, reply) => {
+    const email = await authenticate(req, reply);
+    if (!email) return reply;
+    const ent = await resolveEntitlement(deps.store!, email);
+    const [latest] = await deps.store!.listCopies(email, 1);
+    const used = await deps.store!.countCopiesSince(email, new Date(Date.now() - 86_400_000));
+    return reply.send({
+      ...ent,
+      licensee: email,
+      latestCopy: latest ? { id: latest.id, createdAt: latest.createdAt.toISOString() } : null,
+      downloadsLast24h: used,
+      downloadsPerDay: COPIES_PER_DAY,
+    });
+  });
+
   // Customer Portal for subscribers. Lifetime purchases have no Stripe customer to manage.
   app.post('/billing/portal', limit, async (req, reply) => {
     const email = await authenticate(req, reply);

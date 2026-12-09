@@ -39,6 +39,12 @@ export interface BillingStore {
   recordCopy(copy: CopyRecord): Promise<void>;
   /** How many copies this e-mail generated since `since`. */
   countCopiesSince(email: string, since: Date): Promise<number>;
+  /** True when this session was not claimed before (atomic). */
+  claimSession(sessionId: string, email: string): Promise<boolean>;
+  /** Frees a claim so the buyer can retry after a failure. */
+  releaseClaim(sessionId: string): Promise<void>;
+  /** Newest first. Read-only. */
+  listCopies(email: string, limit: number): Promise<(CopyRecord & { createdAt: Date })[]>;
   /** Read-only: everything the buyer with this (verified) email owns. */
   getAccess(email: string): Promise<AccessRecords>;
   hasEvent(id: string): Promise<boolean>;
@@ -63,6 +69,7 @@ export interface PurchaseRow {
   stripePaymentIntentId: string | null;
   refundedAt: Date | null;
   disputedAt: Date | null;
+  createdAt: Date;
 }
 
 export interface SubscriptionRow extends SubscriptionInput {
@@ -79,6 +86,7 @@ export type MemoryStore = BillingStore & {
 
 export function createMemoryStore(): MemoryStore {
   const events = new Set<string>();
+  const claims = new Set<string>();
   const customers = new Map<string, string>();
   const subscriptions = new Map<string, SubscriptionRow>();
   const purchases = new Map<string, PurchaseRow>();
@@ -96,6 +104,20 @@ export function createMemoryStore(): MemoryStore {
     },
     async countCopiesSince(email, since) {
       return copies.filter((c) => c.email === email.toLowerCase() && c.createdAt >= since).length;
+    },
+    async claimSession(sessionId) {
+      if (claims.has(sessionId)) return false;
+      claims.add(sessionId);
+      return true;
+    },
+    async releaseClaim(sessionId) {
+      claims.delete(sessionId);
+    },
+    async listCopies(email, limit) {
+      return copies
+        .filter((c) => c.email === email.toLowerCase())
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+        .slice(0, limit);
     },
     async getAccess(email) {
       const lower = email.toLowerCase();
@@ -134,6 +156,7 @@ export function createMemoryStore(): MemoryStore {
         email: input.email.toLowerCase(),
         refundedAt: existing?.refundedAt ?? null,
         disputedAt: existing?.disputedAt ?? null,
+        createdAt: existing?.createdAt ?? new Date(),
       });
     },
     async markPurchaseRefunded(pi, at) {
@@ -182,6 +205,25 @@ export function createSupabaseStore(url: string, serviceRoleKey: string): Billin
       fail('countCopiesSince', error);
       return count ?? 0;
     },
+    async claimSession(sessionId, email) {
+      const { error } = await db.from('account_claims').insert({ stripe_checkout_session_id: sessionId, email: email.toLowerCase() });
+      if (error?.code === '23505') return false;
+      fail('claimSession', error);
+      return true;
+    },
+    async releaseClaim(sessionId) {
+      fail('releaseClaim', (await db.from('account_claims').delete().eq('stripe_checkout_session_id', sessionId)).error);
+    },
+    async listCopies(email, limit) {
+      const { data, error } = await db
+        .from('setup_copies')
+        .select('id, email, plan_id, created_at')
+        .eq('email', email.toLowerCase())
+        .order('created_at', { ascending: false })
+        .limit(limit);
+      fail('listCopies', error);
+      return (data ?? []).map((r) => ({ id: r.id, email: r.email, planId: r.plan_id, createdAt: new Date(r.created_at) }));
+    },
     async getAccess(email) {
       const lower = email.toLowerCase();
       const subs = await db.from('subscriptions').select('*').eq('email', lower);
@@ -208,6 +250,7 @@ export function createSupabaseStore(url: string, serviceRoleKey: string): Billin
           stripePaymentIntentId: r.stripe_payment_intent_id,
           refundedAt: r.refunded_at ? new Date(r.refunded_at) : null,
           disputedAt: r.disputed_at ? new Date(r.disputed_at) : null,
+          createdAt: new Date(r.created_at),
         })),
       };
     },

@@ -8,6 +8,7 @@ import type { ServerEnv } from '@knust/validation';
 import { createSupabaseStore, createSupabaseTemplateSource, type BillingStore } from './billing/store.js';
 import { createSupabaseAuth, registerAccountRoutes, type AuthVerifier, type StripePortalClient } from './account.js';
 import type { TemplateSource } from './setup-copy.js';
+import { createSupabaseAccountAdmin, registerClaimRoutes, type AccountAdmin, type StripeClaimClient } from './claim.js';
 import { registerCheckoutRoutes, type StripeCheckoutClient } from './checkout.js';
 import { registerWebhookRoutes, type StripeWebhookClient, type WebhookSalesAlerts } from './webhooks.js';
 import { createSupabaseSalesAlertStore } from './billing/sales-alerts-store.js';
@@ -15,7 +16,8 @@ import { createSalesAlertDispatcher } from './sales-alerts.js';
 import { registerSalesAlertRoutes } from './sales-alerts-routes.js';
 
 export interface AppDeps {
-  stripe?: StripeCheckoutClient & Partial<StripeWebhookClient> & Partial<StripePortalClient>;
+  stripe?: StripeCheckoutClient & Partial<StripeWebhookClient> & Partial<StripePortalClient> & Partial<StripeClaimClient>;
+  admin?: AccountAdmin;
   auth?: AuthVerifier;
   template?: TemplateSource;
   store?: BillingStore;
@@ -59,6 +61,12 @@ export async function buildApp(env: ServerEnv, deps: AppDeps = {}): Promise<Fast
       ? createSupabaseTemplateSource(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY)
       : undefined);
   registerAccountRoutes(app, { env, stripe, store, auth, template });
+  const admin =
+    deps.admin ??
+    (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY
+      ? createSupabaseAccountAdmin(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY)
+      : undefined);
+  registerClaimRoutes(app, { env, stripe, admin, store });
 
   // Consistent error shape; never leak internals on 5xx.
   app.setErrorHandler((err: { statusCode?: number; message: string }, req, reply) => {

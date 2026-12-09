@@ -64,4 +64,21 @@ describe('account routes', () => {
     expect(portal).toHaveBeenCalledWith({ customer: 'cus_ana', return_url: 'https://app.example.com/conta' });
     expect((await get(app, '/billing/portal', 'tok-bia', 'POST')).statusCode).toBe(404);
   });
+  it('portal data: needs login and is scoped to the caller', async () => {
+    const { app, store } = await setup();
+    for (const url of ['/me/downloads', '/me/payments', '/me/license']) expect((await get(app, url)).statusCode).toBe(401);
+    await store.upsertPurchase({ stripeCheckoutSessionId: 'cs_9', email: 'ana@example.com', planId: 'vitalicio', paymentStatus: 'paid', stripePaymentIntentId: 'pi_9' });
+    await store.recordCopy({ id: 'KN-AAA', email: 'ana@example.com', planId: 'vitalicio' });
+    const downloads = (await get(app, '/me/downloads', 'tok-ana')).json();
+    expect(downloads.items).toHaveLength(1);
+    expect(downloads.items[0]).toMatchObject({ id: 'KN-AAA', planId: 'vitalicio' });
+    const payments = (await get(app, '/me/payments', 'tok-ana')).json();
+    expect(payments.items[0]).toMatchObject({ kind: 'purchase', planId: 'vitalicio', status: 'paid', refunded: false });
+    expect(JSON.stringify(payments)).not.toContain('pi_9');
+    expect(JSON.stringify(payments)).not.toContain('cs_9');
+    const license = (await get(app, '/me/license', 'tok-ana')).json();
+    expect(license).toMatchObject({ active: true, kind: 'lifetime', licensee: 'ana@example.com', downloadsLast24h: 1, latestCopy: { id: 'KN-AAA' } });
+    expect((await get(app, '/me/downloads', 'tok-bia')).json().items).toEqual([]);
+    expect((await get(app, '/me/license', 'tok-bia')).json()).toMatchObject({ active: false, latestCopy: null });
+  });
 });
