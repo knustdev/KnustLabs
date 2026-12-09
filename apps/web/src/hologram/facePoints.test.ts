@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_PITCH, MAX_YAW } from './holoMath';
-import { MAX_PUPIL, NECK_FADE, eyeAnchors, revealAt, sampleCount } from './facePoints';
+import { NECK_FADE, eyeAnchors, revealAt, sampleCount } from './facePoints';
 
 describe('sampleCount', () => {
   it('maps each tier to its particle budget', () => {
