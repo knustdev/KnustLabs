@@ -30,7 +30,7 @@ describe('Billing', () => {
     expect(h).toContain('Ativo');
     expect(h).toContain('Próxima cobrança');
     expect(h).toContain('15/01/2027');
-    expect(h).toContain('Gerenciar assinatura');
+    expect(h).toContain('Gerenciar cobrança');
   });
 
   it('shows access end date when cancellation is scheduled', () => {
@@ -43,7 +43,7 @@ describe('Billing', () => {
     const h = render('ready', lifetime);
     expect(h).toContain('Pagamento único, sem renovação');
     expect(h).toContain('Vitalício');
-    expect(h).not.toContain('Gerenciar assinatura');
+    expect(h).not.toContain('Gerenciar cobrança');
     expect(h).not.toContain('Próxima cobrança');
   });
 
@@ -51,7 +51,7 @@ describe('Billing', () => {
     const h = render('ready', inactive);
     expect(h).toContain('Nenhuma assinatura ativa');
     expect(h).toContain('href="/#planos"');
-    expect(h).not.toContain('Gerenciar assinatura');
+    expect(h).not.toContain('Gerenciar cobrança');
   });
 
   it('shows loading and unavailable states without entitlement', () => {
@@ -99,6 +99,45 @@ describe('Billing', () => {
     expect(h).not.toMatch(/R\$\s?\d|\d+,\d{2}/);
   });
 
+  it('shows value as not informed: the API carries no price', () => {
+    const h = render('ready', sub);
+    expect(h).toContain('Valor');
+    expect(h).toContain('Não informado');
+  });
+  it('subscription: renewal in its own section', () => {
+    const h = render('ready', sub);
+    expect(h).toContain('Dados da assinatura');
+    expect(h).toContain('Renovação');
+    expect(h).toContain('Automática');
+    expect(h).toContain('Gerenciamento');
+  });
+  it('scheduled cancellation: renewal says it stops after the period', () => {
+    const h = render('ready', { ...sub, cancelAtPeriodEnd: true });
+    expect(h).toContain('Não renova após o período atual');
+    expect(h).not.toContain('Automática');
+  });
+  it('subscription without period end: next charge not informed', () => {
+    const h = render('ready', { ...sub, currentPeriodEnd: null });
+    expect(h).toContain('Próxima cobrança');
+    expect(h).toContain('Não informada');
+  });
+  it('lifetime: no renewal sections, manage explains there is no billing portal', () => {
+    const h = render('ready', lifetime);
+    expect(h).not.toContain('Dados da assinatura');
+    expect(h).not.toContain('Automática');
+    expect(h).toContain('Gerenciamento');
+    expect(h).toContain('não há assinatura nem portal de cobrança');
+  });
+  it('history uses global Table and Badge, no inline style', () => {
+    const h = hist({
+      state: 'ready',
+      data: [{ kind: 'purchase', planId: 'mensal', status: 'paid', date: '2026-12-01T10:00:00Z', refunded: true, disputed: false }],
+    });
+    expect(h).toContain('class="ui-table"');
+    expect(h).toContain('ui-badge ui-badge--warning');
+    expect(h).not.toContain('kp-billing-tag');
+    expect(h).not.toContain('style=');
+  });
   it('never prints an invented monetary value', () => {
     for (const ent of [sub, lifetime, inactive]) expect(render('ready', ent)).not.toMatch(/R\$\s?\d|\d+,\d{2}/);
   });

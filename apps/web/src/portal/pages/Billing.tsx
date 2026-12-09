@@ -1,12 +1,18 @@
-import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
-import { fetchPayments, formatDate, openPortal, planName, type PaymentItem, type PaymentStatus } from '../../lib/account';
+import { DataList, Table, type TableColumn } from '../../components/DataList';
+import { fetchPayments, formatDate, planName, type PaymentItem, type PaymentStatus } from '../../lib/account';
+import { Callout } from '../components/Callout';
 import { PageHeader } from '../components/PageHeader';
 import { PortalState } from '../components/PortalState';
 import { UnavailableCard } from '../components/UnavailableCard';
+import '../components/surfaces.css';
+import { useBillingPortal } from '../useBillingPortal';
 import { usePortalData } from '../usePortalData';
 import { useRemote, type Remote } from '../useRemote';
+import './Billing.css';
 
 const STATUS_LABEL: Record<PaymentStatus, string> = {
   unpaid: 'Não pago',
@@ -20,9 +26,51 @@ const STATUS_LABEL: Record<PaymentStatus, string> = {
   incomplete: 'Incompleta',
 };
 
-const Tag = ({ children }: { children: string }) => (
-  <span className="ml-2 rounded-full border border-hairline px-2 py-0.5 text-xs text-muted">{children}</span>
-);
+type Surface = 'main' | 'secondary' | 'status' | 'instruction';
+
+/** Each financial section sits on its own surface so the page reads in parts. */
+function Section({
+  id,
+  title,
+  description,
+  surface,
+  className,
+  children,
+}: {
+  id: string;
+  title: string;
+  description?: string;
+  surface: Surface;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section aria-labelledby={id} className={['kp-surface', `kp-surface--${surface}`, 'kp-billing-section', className].filter(Boolean).join(' ')}>
+      <h2 id={id} className="kp-billing-h2">
+        {title}
+      </h2>
+      {description && <p className="kp-billing-desc">{description}</p>}
+      {children}
+    </section>
+  );
+}
+
+const HISTORY_COLUMNS: readonly TableColumn<PaymentItem>[] = [
+  { key: 'plan', header: 'Plano', cell: (p) => planName(p.planId) },
+  { key: 'kind', header: 'Tipo', cell: (p) => (p.kind === 'subscription' ? 'Assinatura' : 'Compra única') },
+  {
+    key: 'status',
+    header: 'Status',
+    cell: (p) => (
+      <>
+        {STATUS_LABEL[p.status] ?? p.status}
+        {p.refunded && <Badge tone="warning">Reembolsado</Badge>}
+        {p.disputed && <Badge tone="danger">Contestado</Badge>}
+      </>
+    ),
+  },
+  { key: 'date', header: 'Data', cell: (p) => formatDate(p.date) ?? '—' },
+];
 
 export function PaymentHistory({ payments }: { payments: Remote<PaymentItem[]> }) {
   if (payments.state === 'loading') return <PortalState variant="loading" title="Carregando histórico de pagamentos" />;
@@ -40,56 +88,21 @@ export function PaymentHistory({ payments }: { payments: Remote<PaymentItem[]> }
       </PortalState>
     );
   return (
-    <section className="kp-card" aria-labelledby="pay-history">
-      <h2 id="pay-history" className="m-0 mb-3 text-base font-semibold">Histórico de pagamentos</h2>
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <caption className="sr-only">Pagamentos e assinaturas da sua conta</caption>
-          <thead>
-            <tr className="text-muted">
-              <th scope="col" className="py-2 pr-4 font-medium">Plano</th>
-              <th scope="col" className="py-2 pr-4 font-medium">Tipo</th>
-              <th scope="col" className="py-2 pr-4 font-medium">Status</th>
-              <th scope="col" className="py-2 font-medium">Data</th>
-            </tr>
-          </thead>
-          <tbody>
-            {payments.data.map((p, i) => (
-              <tr key={`${p.date}-${i}`} className="border-t border-hairline">
-                <td className="py-2 pr-4">{planName(p.planId)}</td>
-                <td className="py-2 pr-4">{p.kind === 'subscription' ? 'Assinatura' : 'Compra única'}</td>
-                <td className="py-2 pr-4">
-                  {STATUS_LABEL[p.status] ?? p.status}
-                  {p.refunded && <Tag>Reembolsado</Tag>}
-                  {p.disputed && <Tag>Contestado</Tag>}
-                </td>
-                <td className="py-2">{formatDate(p.date) ?? '—'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <Section id="pay-history" title="Histórico de pagamentos" surface="secondary" className="kp-billing-history">
+      <Table
+        caption="Pagamentos e assinaturas da sua conta"
+        columns={HISTORY_COLUMNS}
+        rows={payments.data}
+        rowKey={(p) => `${p.kind}-${p.planId}-${p.date}`}
+      />
+    </Section>
   );
 }
 
 export function Billing() {
   const { token, status, entitlement: ent } = usePortalData();
   const payments = useRemote(fetchPayments, token);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
-
-  const manage = async () => {
-    if (busy) return;
-    setBusy(true);
-    setError(false);
-    const url = await openPortal(token);
-    if (url) window.location.assign(url);
-    else {
-      setError(true);
-      setBusy(false);
-    }
-  };
+  const { busy, error, manage } = useBillingPortal(token);
 
   const header = <PageHeader title="Assinatura e cobrança" />;
   const history = <PaymentHistory payments={payments} />;
@@ -117,7 +130,7 @@ export function Billing() {
           variant="empty"
           title="Nenhuma assinatura ativa"
           action={
-            <Link to={{ pathname: '/', hash: 'planos' }} className="text-sm text-accent-text underline underline-offset-4">
+            <Link to={{ pathname: '/', hash: 'planos' }} className="kp-billing-link">
               Ver planos
             </Link>
           }
@@ -129,51 +142,67 @@ export function Billing() {
     );
   }
 
-  const nextDate = ent.currentPeriodEnd ? formatDate(ent.currentPeriodEnd) : null;
   const isSubscription = ent.kind === 'subscription';
+  const isLifetime = ent.kind === 'lifetime';
+  const nextDate = ent.currentPeriodEnd ? formatDate(ent.currentPeriodEnd) : null;
+  const modality = isLifetime ? 'Vitalício' : isSubscription ? 'Assinatura recorrente' : 'Não informada';
 
   return (
     <>
       {header}
-      <section className="kp-card" aria-label="Sua assinatura">
-        <dl className="grid gap-3 text-sm sm:grid-cols-[max-content_1fr] sm:gap-x-6">
-          <dt className="text-muted">Plano</dt>
-          <dd className="text-fg">{planName(ent.planId)}</dd>
-          <dt className="text-muted">Modalidade</dt>
-          <dd className="text-fg">
-            {ent.kind === 'lifetime' ? 'Vitalício' : ent.kind === 'subscription' ? 'Assinatura recorrente' : 'Não informada'}
-          </dd>
-          <dt className="text-muted">Status</dt>
-          <dd className="text-fg">Ativo</dd>
-          {ent.kind === 'lifetime' && (
-            <>
-              <dt className="text-muted">Cobrança</dt>
-              <dd className="text-fg">Pagamento único, sem renovação</dd>
-            </>
-          )}
-          {isSubscription && nextDate && (
-            <>
-              <dt className="text-muted">{ent.cancelAtPeriodEnd ? 'Acesso até' : 'Próxima cobrança'}</dt>
-              <dd className="text-fg">
-                {nextDate}
-                {ent.cancelAtPeriodEnd && ' (cancelamento agendado)'}
-              </dd>
-            </>
-          )}
-        </dl>
+      <Section id="billing-plan" title="Plano atual" surface="main">
+        <DataList
+          items={[
+            { label: 'Plano', value: planName(ent.planId), highlight: true },
+            { label: 'Situação', value: <Badge tone="success">Ativo</Badge> },
+          ]}
+        />
+      </Section>
+      <Section id="billing-modality" title="Modalidade de cobrança" surface="secondary">
+        <DataList
+          items={[
+            { label: 'Modalidade', value: modality },
+            { label: 'Valor', value: 'Não informado' },
+          ]}
+        />
+        {isLifetime && <p className="kp-billing-desc">Pagamento único, sem renovação.</p>}
+      </Section>
+      {isSubscription && (
+        <Section id="billing-next" title={ent.cancelAtPeriodEnd ? 'Acesso até' : 'Próxima cobrança'} surface="status">
+          <p className="kp-billing-value">
+            {nextDate ?? 'Não informada'}
+            {ent.cancelAtPeriodEnd && ' (cancelamento agendado)'}
+          </p>
+        </Section>
+      )}
+      {isSubscription && (
+        <Section id="billing-data" title="Dados da assinatura" surface="main">
+          <DataList
+            items={[{ label: 'Renovação', value: ent.cancelAtPeriodEnd ? 'Não renova após o período atual' : 'Automática' }]}
+          />
+        </Section>
+      )}
+      <Section
+        id="billing-manage"
+        title="Gerenciamento"
+        surface="instruction"
+        description={
+          isSubscription
+            ? 'Troque o cartão, veja faturas ou cancele no portal de pagamento da Stripe.'
+            : 'Licença vitalícia: não há assinatura nem portal de cobrança para gerenciar.'
+        }
+      >
         {isSubscription && (
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="kp-billing-actions">
             <Button loading={busy} onClick={() => void manage()}>
-              Gerenciar assinatura
+              Gerenciar cobrança
             </Button>
           </div>
         )}
         {error && (
-          <p role="alert" className="mt-4 text-sm kp-danger">
-            Não foi possível abrir o gerenciamento agora. Tente novamente em instantes.
-          </p>
+          <Callout tone="alert">Não foi possível abrir o gerenciamento de cobrança agora. Tente novamente em instantes.</Callout>
         )}
-      </section>
+      </Section>
       {history}
     </>
   );

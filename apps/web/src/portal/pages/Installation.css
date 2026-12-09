@@ -1,0 +1,20 @@
+/* Página Instalação. Cores só por tokens --kp-* (surfaces.css). Sem estilos inline. */
+.kp-install-dl { margin: 0 0 var(--space-4); font: var(--text-14)/var(--leading-body) var(--font-ui); color: var(--kp-text-2); }
+.kp-install-dl a { color: var(--kp-accent); }
+.kp-install-progress { display: grid; gap: var(--space-2); margin-bottom: var(--space-4); }
+.kp-install-progress-text { margin: 0; font: var(--weight-medium) var(--text-14)/1.4 var(--font-ui); color: var(--kp-accent-deep); }
+.kp-install-saved { font-weight: normal; color: var(--kp-text-2); }
+.kp-install-bar { width: 100%; height: 0.6rem; accent-color: var(--kp-accent); }
+.kp-install-steps { list-style: none; margin: 0 0 var(--space-6); padding: 0; display: grid; gap: var(--space-4); }
+.kp-install-step { display: grid; gap: var(--space-3); }
+.kp-install-step.is-done { border-color: color-mix(in srgb, var(--success) 40%, var(--kp-line)); }
+.kp-install-step-title { margin: 0; font: var(--weight-strong) var(--text-18)/var(--leading-snug) var(--font-display); color: var(--kp-accent-deep); }
+.kp-install-num { display: inline-block; min-width: 1.6em; color: var(--kp-accent); }
+.kp-install-body { margin: 0; font: var(--text-14)/var(--leading-body) var(--font-ui); color: var(--kp-text-2); }
+.kp-install-check { display: inline-flex; align-items: center; gap: var(--space-2); justify-self: start; font: var(--text-14)/1.4 var(--font-ui); color: var(--kp-text); cursor: pointer; }
+.kp-install-check input:focus-visible { outline: 2px solid var(--kp-accent); outline-offset: 2px; }
+.kp-install-errors { display: grid; gap: var(--space-3); margin-bottom: var(--space-6); }
+.kp-install-error-list { margin: 0; display: grid; gap: var(--space-3); }
+.kp-install-error dt { font: var(--weight-medium) var(--text-14)/1.4 var(--font-ui); color: var(--kp-text); }
+.kp-install-error dd { margin: 0; font: var(--text-14)/var(--leading-body) var(--font-ui); color: var(--kp-text-2); }
+.kp-install-undo { margin-bottom: var(--space-6); }

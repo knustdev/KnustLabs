@@ -94,3 +94,8 @@ Fase 03: endpoint de planos na API (substitui `PLANS` em `packages/shared/src/pl
 
 ## Critérios de aceite da Fase 01
 Build/lint/typecheck/test verdes; sem segredos no repo; tokens com tema claro/escuro; docs presentes.
+
+
+## Portal do cliente v2 (2026-12-09)
+
+Estado por fatia, decisões pendentes e validação: [CUSTOMER_PORTAL_MASTERPLAN.md](CUSTOMER_PORTAL_MASTERPLAN.md) e [CUSTOMER_PORTAL_VALIDATION.md](CUSTOMER_PORTAL_VALIDATION.md). Nenhum vídeo gravado; assistente sem backend.

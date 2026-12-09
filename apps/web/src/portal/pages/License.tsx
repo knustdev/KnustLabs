@@ -1,30 +1,40 @@
-import { useState } from 'react';
-import { fetchLicense, formatDate, planName, type Entitlement, type LicenseInfo } from '../../lib/account';
+import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { DataList, Table, type DataListItem, type TableColumn } from '../../components/DataList';
+import { fetchDownloads, fetchLicense, formatDate, planName, type DownloadCopy, type Entitlement, type LicenseInfo } from '../../lib/account';
 import { PageHeader } from '../components/PageHeader';
 import { PortalState } from '../components/PortalState';
-import { UnavailableCard } from '../components/UnavailableCard';
+import { useToast } from '../components/Toast';
 import { usePortalData, type PortalStatus } from '../usePortalData';
 import { useRemote, type Remote } from '../useRemote';
+import { useCopy } from '../useCopy';
+import './License.css';
 
-function CopyButton({ value }: { value: string }) {
-  const [copied, setCopied] = useState<'idle' | 'ok' | 'fail'>('idle');
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied('ok');
-    } catch {
-      setCopied('fail');
-    }
+function CopyId({ value }: { value: string }) {
+  const { copy } = useCopy();
+  const toast = useToast();
+  const onClick = async () => {
+    const ok = await copy(value);
+    toast?.show(ok ? 'Identificador copiado.' : 'Não foi possível copiar o identificador.', ok ? 'info' : 'error');
   };
   return (
-    <>
-      <button type="button" className="ml-3 text-sm text-accent-text underline underline-offset-4" onClick={() => void copy()}>
-        Copiar
-      </button>
-      <span role="status" className="ml-2 text-sm text-muted">
-        {copied === 'ok' ? 'Copiado' : copied === 'fail' ? 'Não foi possível copiar' : ''}
-      </span>
-    </>
+    <button type="button" className="kp-license-copy ix-press" onClick={() => void onClick()}>
+      Copiar identificador
+    </button>
+  );
+}
+
+const KIND_LABEL = { lifetime: 'Vitalícia', subscription: 'Assinatura recorrente' } as const;
+
+function Section({ id, title, note, children, tone = 'main' }: { id: string; title: string; note?: string; children: ReactNode; tone?: 'main' | 'secondary' }) {
+  return (
+    <section className={`kp-surface kp-surface--${tone} kp-license-section`} aria-labelledby={id}>
+      <h2 id={id} className="kp-license-h2">
+        {title}
+      </h2>
+      {note && <p className="kp-license-note">{note}</p>}
+      {children}
+    </section>
   );
 }
 
@@ -38,53 +48,86 @@ function LicenseDetails({ license }: { license: Remote<LicenseInfo> }) {
     );
   const l = license.data;
   const end = l.currentPeriodEnd ? formatDate(l.currentPeriodEnd) : null;
+  const issued = l.latestCopy ? formatDate(l.latestCopy.createdAt) : null;
+
+  const identity: DataListItem[] = [
+    { label: 'Licenciado para', value: l.licensee ? <span className="kp-license-wrap">{l.licensee}</span> : 'Não informado' },
+    {
+      label: 'Identificador da cópia',
+      value: l.latestCopy ? (
+        <>
+          <code className="kp-license-wrap">{l.latestCopy.id}</code>
+          <CopyId value={l.latestCopy.id} />
+        </>
+      ) : (
+        'Nenhuma cópia gerada ainda'
+      ),
+    },
+  ];
+  if (issued) identity.push({ label: 'Data de emissão', value: issued });
+
+  const modality: DataListItem[] = [{ label: 'Tipo', value: l.kind ? KIND_LABEL[l.kind] : 'Não informado' }];
+  if (l.kind === 'lifetime') modality.push({ label: 'Validade', value: 'Sem expiração' });
+  if (l.kind === 'subscription' && end)
+    modality.push({
+      label: l.cancelAtPeriodEnd ? 'Válida até' : 'Renova em',
+      value: l.cancelAtPeriodEnd ? `${end} (cancelamento agendado)` : end,
+    });
+
+  const used = l.downloadsLast24h;
+  const limit = l.downloadsPerDay;
+
   return (
-    <section className="kp-card" aria-label="Detalhes da licença">
-      <dl className="grid gap-3 text-sm sm:grid-cols-[max-content_1fr] sm:gap-x-6">
-        <dt className="text-muted">Status</dt>
-        <dd className="text-fg">{l.active ? 'Ativa' : 'Inativa'}</dd>
-        <dt className="text-muted">Plano</dt>
-        <dd className="text-fg">{planName(l.planId)}</dd>
-        <dt className="text-muted">Tipo</dt>
-        <dd className="text-fg">{l.kind === 'lifetime' ? 'Vitalícia' : l.kind === 'subscription' ? 'Assinatura recorrente' : 'Não informado'}</dd>
-        {l.kind === 'lifetime' && (
+    <>
+      <Section id="license-identity" title="Identificação" note="Quem é o licenciado e a cópia emitida.">
+        <DataList items={identity} />
+      </Section>
+      <Section id="license-modality" title="Modalidade" note="Tipo de licença e o próximo marco de validade.">
+        <DataList items={modality} />
+      </Section>
+      <section className={`kp-surface ${l.active ? 'kp-surface--action' : 'kp-surface--secondary'} kp-license-status`} aria-labelledby="license-status" data-state={l.active ? 'active' : 'inactive'}>
+        <h2 id="license-status" className="kp-license-h2">
+          Status
+        </h2>
+        <p className="kp-license-state">{l.active ? 'Licença ativa' : 'Licença inativa'}</p>
+      </section>
+      <Section id="license-activations" title="Ativações" note="Cópias usadas contra o limite diário desta licença.">
+        <DataList items={[{ label: 'Limite diário', value: `${limit} cópias` }, { label: 'Usadas nas últimas 24 h', value: String(used) }]} />
+        {limit > 0 && (
           <>
-            <dt className="text-muted">Validade</dt>
-            <dd className="text-fg">Sem expiração</dd>
+            <p className="kp-license-note">{`${used} de ${limit} cópias usadas nas últimas 24 h.`}</p>
+            <progress className="kp-license-progress" max={limit} value={used} aria-label="Cópias usadas nas últimas 24 h" />
           </>
         )}
-        {l.kind === 'subscription' && end && (
-          <>
-            <dt className="text-muted">{l.cancelAtPeriodEnd ? 'Válida até' : 'Renova em'}</dt>
-            <dd className="text-fg">
-              {end}
-              {l.cancelAtPeriodEnd && ' (cancelamento agendado)'}
-            </dd>
-          </>
-        )}
-        {l.licensee && (
-          <>
-            <dt className="text-muted">Licenciado para</dt>
-            <dd className="text-fg break-all">{l.licensee}</dd>
-          </>
-        )}
-        <dt className="text-muted">Última cópia</dt>
-        <dd className="text-fg">
-          {l.latestCopy ? (
-            <>
-              <code>{l.latestCopy.id}</code>
-              <CopyButton value={l.latestCopy.id} />
-            </>
-          ) : (
-            'Nenhuma cópia gerada ainda'
-          )}
-        </dd>
-        <dt className="text-muted">Downloads nas últimas 24 h</dt>
-        <dd className="text-fg">
-          {l.downloadsLast24h} de {l.downloadsPerDay}
-        </dd>
-      </dl>
-    </section>
+      </Section>
+    </>
+  );
+}
+
+const HISTORY_COLUMNS: TableColumn<DownloadCopy>[] = [
+  { key: 'id', header: 'Identificador', cell: (c) => <code className="kp-license-wrap">{c.id}</code> },
+  { key: 'plan', header: 'Plano', cell: (c) => planName(c.planId) },
+  { key: 'date', header: 'Data', cell: (c) => formatDate(c.createdAt) ?? '—' },
+];
+
+function CopyHistory({ copies }: { copies: Remote<DownloadCopy[]> }) {
+  if (copies.state === 'loading') return <PortalState variant="loading" title="Carregando histórico de cópias" />;
+  if (copies.state === 'unavailable')
+    return (
+      <PortalState variant="unavailable" title="Histórico de cópias indisponível">
+        <p>Não foi possível carregar o histórico agora. Tente novamente em instantes.</p>
+      </PortalState>
+    );
+  if (copies.data.length === 0)
+    return (
+      <PortalState variant="empty" title="Histórico de cópias">
+        <p>Nenhuma cópia emitida ainda.</p>
+      </PortalState>
+    );
+  return (
+    <Section id="license-history" title="Histórico" note="Cada cópia emitida para esta conta.">
+      <Table caption="Cópias emitidas para esta conta" columns={HISTORY_COLUMNS} rows={copies.data} rowKey={(c) => c.id} />
+    </Section>
   );
 }
 
@@ -92,10 +135,12 @@ export function LicenseView({
   status,
   entitlement: ent,
   license,
+  copies,
 }: {
   status: PortalStatus;
   entitlement: Entitlement | null;
   license: Remote<LicenseInfo>;
+  copies: Remote<DownloadCopy[]>;
 }) {
   const accessText = !ent
     ? status === 'loading'
@@ -108,13 +153,32 @@ export function LicenseView({
   return (
     <>
       <PageHeader title="Minha licença" description="Status de acesso da sua conta." />
-      <section className="kp-card" aria-label="Status de acesso">
-        <p className="text-muted" role="status">
-          {accessText}
-        </p>
-      </section>
-      <LicenseDetails license={license} />
-      <UnavailableCard title="Dispositivos" description="A gestão de dispositivos ainda não está disponível." />
+      <div className="kp-license-page">
+        <Section id="license-summary" title="Resumo da licença">
+          <p className="kp-license-note" role="status">
+            {accessText}
+          </p>
+          {ent?.planId && <DataList items={[{ label: 'Plano', value: planName(ent.planId) }]} />}
+        </Section>
+        <LicenseDetails license={license} />
+        <Section id="license-devices" title="Dispositivos" tone="secondary">
+          <p className="kp-license-note">Gestão de dispositivos indisponível: o instalador não registra ativações.</p>
+        </Section>
+        <CopyHistory copies={copies} />
+        <Section id="license-actions" title="Ações disponíveis" tone="secondary">
+          <ul className="kp-license-links">
+            <li>
+              <Link to="/conta/downloads">Baixar o instalador</Link>
+            </li>
+            <li>
+              <Link to="/conta/assinatura">Ver assinatura e pagamentos</Link>
+            </li>
+            <li>
+              <Link to="/conta/suporte">Falar com o suporte</Link>
+            </li>
+          </ul>
+        </Section>
+      </div>
     </>
   );
 }
@@ -122,5 +186,6 @@ export function LicenseView({
 export function License() {
   const { token, status, entitlement } = usePortalData();
   const license = useRemote(fetchLicense, token);
-  return <LicenseView status={status} entitlement={entitlement} license={license} />;
+  const copies = useRemote(fetchDownloads, token);
+  return <LicenseView status={status} entitlement={entitlement} license={license} copies={copies} />;
 }

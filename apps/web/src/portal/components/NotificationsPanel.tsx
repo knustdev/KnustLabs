@@ -1,3 +1,5 @@
+import { formatDate } from '../../lib/account';
+
 export interface NotificationItem {
   id: string;
   type: string;
@@ -7,12 +9,7 @@ export interface NotificationItem {
   href?: string;
 }
 
-function formatDate(iso: string): string | null {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('pt-BR');
-}
-
-/** Notification list. Not mounted in the shell yet: callers pass real items only. */
+/** Notification list, mounted in the topbar bell. Callers pass real items only (none today). */
 export function NotificationsPanel({ items = [] }: { items?: NotificationItem[] }) {
   if (items.length === 0) {
     return (
@@ -28,7 +25,7 @@ export function NotificationsPanel({ items = [] }: { items?: NotificationItem[] 
           const date = formatDate(n.date);
           return (
             <li key={n.id} className="flex flex-wrap items-baseline gap-x-3 text-sm">
-              {n.href && /^(\/(?!\/)|https:\/\/)/.test(n.href) ? <a href={n.href}>{n.title}</a> : <span>{n.title}</span>}
+              {n.href && /^\/(?!\/)/.test(n.href) ? <a href={n.href}>{n.title}</a> : <span>{n.title}</span>}
               {!n.read && <span className="text-accent-text">Não lida</span>}
               {date && <time dateTime={n.date} className="text-muted">{date}</time>}
             </li>

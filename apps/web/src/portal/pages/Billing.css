@@ -1,0 +1,7 @@
+.kp-billing-section { display: grid; gap: var(--space-3); margin-top: var(--space-6); }
+.kp-billing-h2 { margin: 0; font: var(--weight-strong) var(--text-18)/var(--leading-snug) var(--font-display); color: var(--kp-accent-deep); }
+.kp-billing-desc { margin: 0; font-size: var(--text-14); color: var(--kp-text-2); }
+.kp-billing-value { margin: 0; font-size: var(--text-14); color: var(--kp-text); }
+.kp-billing-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.kp-billing-link { font-size: var(--text-14); color: var(--kp-accent-deep); text-decoration: underline; text-underline-offset: 4px; }
+.kp-billing-history .ui-badge { margin-left: var(--space-2); }

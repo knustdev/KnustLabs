@@ -103,3 +103,8 @@ Limitações observadas (não corrigidas):
 ## Fora deste documento
 
 Layout da landing, fluxo de checkout e login por link mágico são de outras fases e não estão descritos aqui.
+
+
+## Documentos relacionados (2026-12-09)
+
+Design system do portal (paleta, tokens, fontes, CSP, movimento): [CUSTOMER_PORTAL_DESIGN_SYSTEM.md](CUSTOMER_PORTAL_DESIGN_SYSTEM.md).

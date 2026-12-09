@@ -1,0 +1,66 @@
+/* Abas: no mobile a lista rola na horizontal sem alargar a página. */
+.kp-prod-tabs {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.kp-prod-tabs .ui-tablist {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.kp-prod-tabs .ui-tab {
+  flex: none;
+}
+
+.kp-prod-panel {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  padding-top: var(--space-4);
+}
+
+.kp-prod-panel code,
+.kp-prod-panel td,
+.kp-prod-panel dd {
+  overflow-wrap: anywhere;
+}
+
+.kp-prod-head {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.kp-prod-stack {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.kp-prod-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.kp-prod-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--space-4);
+}
+
+.kp-prod-group {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+
+.kp-prod-list {
+  margin: 0;
+  padding-left: var(--space-4);
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-14);
+  line-height: var(--leading-body);
+  color: var(--kp-text-2);
+}

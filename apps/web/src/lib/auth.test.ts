@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { claimAccount, magicLinkError, parseAuthError, parseAuthHash, sendMagicLink, sendPasswordReset, signInWithPassword, updatePassword } from './auth';
+import { claimAccount, fetchAuthUser, magicLinkError, parseAuthError, parseAuthHash, sendMagicLink, sendPasswordReset, signInWithPassword, signOutOthers, updatePassword } from './auth';
 
 describe('parseAuthHash', () => {
   it('reads token and expiry from the magic-link fragment', () => {
@@ -90,5 +90,45 @@ describe('password recovery', () => {
     expect(await updatePassword('tok', 'senha-forte-1', same)).toMatchObject({ ok: false, message: expect.stringMatching(/diferente/) });
     const expired = (async () => new Response('{}', { status: 401 })) as typeof fetch;
     expect(await updatePassword('tok', 'senha-forte-1', expired)).toMatchObject({ ok: false, message: expect.stringMatching(/sessão expirou/) });
+  });
+});
+
+describe('fetchAuthUser', () => {
+  it('GETs /auth/v1/user with the bearer token and returns the e-mail', async () => {
+    const f = vi.fn(async () => new Response(JSON.stringify({ email: 'a@b.co', id: 'x' }), { status: 200 }));
+    expect(await fetchAuthUser('tok', f as unknown as typeof fetch)).toEqual({ email: 'a@b.co' });
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toMatch(/\/auth\/v1\/user$/);
+    expect(init.method ?? 'GET').toBe('GET');
+    expect((init.headers as Record<string, string>).authorization).toBe('Bearer tok');
+  });
+  it('returns unauthorized on 401', async () => {
+    expect(await fetchAuthUser('tok', (async () => new Response('{}', { status: 401 })) as typeof fetch)).toBe('unauthorized');
+  });
+  it('returns null on server error, missing e-mail or network failure', async () => {
+    expect(await fetchAuthUser('tok', (async () => new Response('{}', { status: 503 })) as typeof fetch)).toBeNull();
+    expect(await fetchAuthUser('tok', (async () => new Response('{}', { status: 200 })) as typeof fetch)).toBeNull();
+    expect(await fetchAuthUser('tok', (async () => { throw new Error('offline'); }) as typeof fetch)).toBeNull();
+  });
+});
+
+describe('signOutOthers', () => {
+  it('POSTs logout?scope=others with the bearer token', async () => {
+    const f = vi.fn(async () => new Response(null, { status: 204 }));
+    expect(await signOutOthers('tok', f as unknown as typeof fetch)).toEqual({ ok: true });
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toMatch(/\/auth\/v1\/logout\?scope=others$/);
+    expect(init.method).toBe('POST');
+    expect((init.headers as Record<string, string>).authorization).toBe('Bearer tok');
+  });
+  it('flags 401 as unauthorized', async () => {
+    expect(await signOutOthers('tok', (async () => new Response('{}', { status: 401 })) as typeof fetch)).toMatchObject({ ok: false, unauthorized: true });
+  });
+  it('maps errors to friendly text that never leaks the token', async () => {
+    const down = await signOutOthers('SECRET-TOKEN', (async () => new Response('SECRET-TOKEN', { status: 500 })) as typeof fetch);
+    expect(down).toMatchObject({ ok: false, unauthorized: false });
+    const net = await signOutOthers('SECRET-TOKEN', (async () => { throw new Error('boom SECRET-TOKEN'); }) as typeof fetch);
+    expect(net).toMatchObject({ ok: false, unauthorized: false, message: expect.stringMatching(/Sem conexão/) });
+    expect(JSON.stringify([down, net])).not.toContain('SECRET-TOKEN');
   });
 });
