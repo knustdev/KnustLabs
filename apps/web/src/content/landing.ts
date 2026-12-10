@@ -359,5 +359,5 @@ export const RESULTS = {
 export const EDITORIAL = {
   eyebrow: 'Conteúdo',
   title: 'Guias de instalação e uso.',
-  text: 'Ainda não há artigos públicos. Os guias de instalação e uso ficam na área do cliente, com acesso por conta.',
+  text: 'Ainda não há artigos públicos. Os guias de instalação e uso ficarão na área do cliente, com acesso por conta, ainda em desenvolvimento.',
 } as const;

@@ -102,7 +102,7 @@ export function Landing() {
               <Heading level={2} size="lg" id="cred-t">{CREDIBILITY.title}</Heading>
               <p className="lps-lede">{CREDIBILITY.text}</p>
             </div>
-            <ul className="lps-chips" aria-label="Compatibilidade">
+            <ul className="lps-chips" aria-label="Funciona com">
               {CREDIBILITY.chips.map((chip) => <li key={chip}>{chip}</li>)}
             </ul>
           </div>
@@ -212,11 +212,12 @@ export function Landing() {
           <Eyebrow>{BENEFITS_SECTION.eyebrow}</Eyebrow>
           <p className="lps-arc-sub" data-reveal>{BENEFITS_SECTION.title}</p>
           <ul className="lps-benefits" data-reveal-group>
-            {RESOURCE_CARDS.map(({ title, benefit }, index) => (
+            {RESOURCE_CARDS.map(({ title, benefit, status }, index) => (
               <li key={title} data-reveal>
                 <span className="lps-benefit-icon"><ResourceIcon index={index} /></span>
-                <Heading level={3} size="sm">{title}</Heading>
+                <strong className="lps-benefit-title">{title}</strong>
                 <p>{benefit}</p>
+                {status === 'planejado' && <StatusBadge status={status} />}
               </li>
             ))}
           </ul>
