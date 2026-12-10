@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../../components/Button';
 import { fetchDownloads, fetchLicense, fetchPayments, formatDate, planName, type DownloadCopy, type Entitlement, type LicenseInfo, type PaymentItem } from '../../lib/account';
@@ -27,9 +27,17 @@ const navItem = (to: string) => PORTAL_NAV.find((n) => n.to === to);
 
 interface Activity {
   key: string;
+  type: 'pay' | 'copy';
   label: string;
   date: string;
 }
+
+type ActivityFilter = 'all' | Activity['type'];
+const ACTIVITY_FILTERS: { id: ActivityFilter; label: string }[] = [
+  { id: 'all', label: 'Tudo' },
+  { id: 'pay', label: 'Pagamentos' },
+  { id: 'copy', label: 'Cópias' },
+];
 
 /** Eventos reais: pagamentos e cópias geradas, mais recentes primeiro. */
 function buildActivity(payments: Remote<PaymentItem[]>, copies: Remote<DownloadCopy[]>): Activity[] {
@@ -37,15 +45,16 @@ function buildActivity(payments: Remote<PaymentItem[]>, copies: Remote<DownloadC
     payments.state === 'ready'
       ? payments.data.map((p, i) => ({
           key: `pay-${i}`,
+          type: 'pay' as const,
           label: `${p.kind === 'subscription' ? 'Assinatura' : 'Compra única'} · ${planName(p.planId)}`,
           date: p.date,
         }))
       : [];
   const made: Activity[] =
     copies.state === 'ready'
-      ? copies.data.map((c) => ({ key: `copy-${c.id}`, label: `Cópia gerada · ${planName(c.planId)}`, date: c.createdAt }))
+      ? copies.data.map((c) => ({ key: `copy-${c.id}`, type: 'copy' as const, label: `Cópia gerada · ${planName(c.planId)}`, date: c.createdAt }))
       : [];
-  return [...paid, ...made].sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0)).slice(0, 8);
+  return [...paid, ...made].sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
 }
 
 function paymentStatusLabel(p: PaymentItem): string {
@@ -98,6 +107,109 @@ function SummaryCard({
   );
 }
 
+const PERIODS = [7, 30, 90] as const;
+const DAY = 86_400_000;
+const CHART_W = 600;
+const CHART_H = 200;
+
+/** Cópias por dia nos últimos `days` dias (hoje incluído, mais antigo primeiro), em dias locais. Datas inválidas ou fora da janela são ignoradas. */
+export function bucketCopies(copies: DownloadCopy[], days: number, now = Date.now()): number[] {
+  const counts = new Array<number>(days).fill(0);
+  const today = new Date(now).setHours(0, 0, 0, 0);
+  for (const c of copies) {
+    const t = Date.parse(c.createdAt);
+    if (Number.isNaN(t)) continue;
+    // round: um dia com troca de horário de verão tem 23 h ou 25 h.
+    const idx = days - 1 - Math.round((today - new Date(t).setHours(0, 0, 0, 0)) / DAY);
+    if (idx >= 0 && idx < days) counts[idx] = (counts[idx] ?? 0) + 1;
+  }
+  return counts;
+}
+
+/** Data local `dd/mm` do dia `back` dias antes de `now`. */
+function dayLabel(now: number, back: number): string {
+  const d = new Date(now);
+  d.setDate(d.getDate() - back);
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+const copiesWord = (n: number) => (n === 1 ? 'cópia' : 'cópias');
+
+/** Card largo com gráfico de área das cópias por dia (7, 30 ou 90 dias), a partir de downloads[].createdAt. */
+function UsageChart({ downloads, now }: { downloads: Remote<DownloadCopy[]>; now: number }) {
+  const [days, setDays] = useState<(typeof PERIODS)[number]>(30);
+  const counts = bucketCopies(downloads.state === 'ready' ? downloads.data : [], days, now);
+  const total = counts.reduce((a, b) => a + b, 0);
+  const top = Math.max(...counts);
+  const peak = counts.lastIndexOf(top);
+  const max = Math.max(1, top);
+  const x = (i: number) => (i / (days - 1)) * CHART_W;
+  const y = (n: number) => CHART_H - 12 - (n / max) * (CHART_H - 48);
+  const line = counts.map((n, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(n).toFixed(1)}`).join(' ');
+  const peakDay = dayLabel(now, days - 1 - peak);
+  const capped = downloads.state === 'ready' && downloads.data.length >= DOWNLOAD_CAP;
+
+  return (
+    <section className="kp-surface kp-surface--main kp-ov-chart" aria-labelledby="ov-usage">
+      <header className="kp-ov-chart-head">
+        <div>
+          <h2 id="ov-usage" className="kp-ov-panel-title">Cópias por dia</h2>
+          {downloads.state === 'ready' && (
+            <p className="kp-ov-chart-total">
+              {total} {copiesWord(total)} em {days} dias
+            </p>
+          )}
+        </div>
+        <div className="kp-pills" role="group" aria-label="Período">
+          {PERIODS.map((d) => (
+            <button key={d} type="button" className="kp-pill" aria-pressed={days === d} onClick={() => setDays(d)}>
+              {d}D
+            </button>
+          ))}
+        </div>
+      </header>
+      {downloads.state === 'loading' && <p className="kp-ov-card-text">Carregando…</p>}
+      {downloads.state === 'unavailable' && <p className="kp-ov-card-text">Indisponível no momento.</p>}
+      {downloads.state === 'ready' && total === 0 && <p className="kp-ov-card-text">Nenhuma cópia gerada nos últimos {days} dias.</p>}
+      {downloads.state === 'ready' && total > 0 && (
+        <figure className="kp-ov-plot">
+          <p className="kp-ov-tip" aria-hidden="true">
+            <span className="kp-ov-tip-date">Pico em {peakDay}</span>
+            <strong>
+              {top} {copiesWord(top)}
+            </strong>
+          </p>
+          <svg
+            className="kp-ov-area"
+            viewBox={`0 0 ${CHART_W} ${CHART_H}`}
+            role="img"
+            aria-label={`Cópias por dia nos últimos ${days} dias: ${total} no total, pico em ${peakDay} com ${top}.`}
+          >
+            <defs>
+              <linearGradient id="kp-ov-area-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" className="kp-ov-stop-top" />
+                <stop offset="100%" className="kp-ov-stop-bottom" />
+              </linearGradient>
+            </defs>
+            {[0.25, 0.5, 0.75].map((f) => (
+              <line key={f} className="kp-ov-gridline" x1="0" x2={CHART_W} y1={y(max * f)} y2={y(max * f)} />
+            ))}
+            <path className="kp-ov-area-fill" d={`${line} L${CHART_W} ${CHART_H} L0 ${CHART_H} Z`} />
+            <path className="kp-ov-area-line" d={line} />
+            <line className="kp-ov-peak-line" x1={x(peak)} x2={x(peak)} y1={y(top)} y2={CHART_H} />
+            <circle className="kp-ov-peak" cx={x(peak)} cy={y(top)} r="6" />
+          </svg>
+          <figcaption className="kp-ov-axis" aria-hidden="true">
+            <span>{dayLabel(now, days - 1)}</span>
+            <span>Hoje</span>
+          </figcaption>
+        </figure>
+      )}
+      {capped && days === 90 && <p className="kp-ov-card-text">Baseado nas últimas {DOWNLOAD_CAP} cópias.</p>}
+    </section>
+  );
+}
+
 export interface OverviewViewProps {
   status: PortalStatus;
   entitlement: Entitlement | null;
@@ -108,6 +220,8 @@ export interface OverviewViewProps {
   portalError?: boolean;
   onManage: () => void;
   onLogout: () => void;
+  /** Instante de referência do gráfico (testes); padrão: agora. */
+  now?: number;
 }
 
 export function OverviewView({
@@ -120,13 +234,16 @@ export function OverviewView({
   portalError = false,
   onManage,
   onLogout,
+  now = Date.now(),
 }: OverviewViewProps) {
+  const [filter, setFilter] = useState<ActivityFilter>('all');
   const lic = license.state === 'ready' ? license.data : null;
   const subEnd = ent?.kind === 'subscription' && ent.currentPeriodEnd ? formatDate(ent.currentPeriodEnd) : null;
   const entState: Remote<unknown>['state'] = ent ? 'ready' : status === 'loading' ? 'loading' : 'unavailable';
   const copiesCount = downloads.state === 'ready' ? downloads.data.length : 0;
   const lastPayment = payments.state === 'ready' ? (payments.data[0] ?? null) : null;
-  const activity = buildActivity(payments, downloads);
+  const allActivity = buildActivity(payments, downloads);
+  const activity = (filter === 'all' ? allActivity : allActivity.filter((a) => a.type === filter)).slice(0, 8);
   const remotes = [payments, downloads];
   const activityLoading = remotes.some((r) => r.state === 'loading');
   const activityUnavailable = remotes.some((r) => r.state === 'unavailable');
@@ -135,7 +252,11 @@ export function OverviewView({
     <>
       <PageHeader title={lic?.licensee ? `Olá, ${lic.licensee}` : 'Olá'} description="Resumo do seu acesso e da sua conta." />
 
+      <div className="kp-ov-dash">
+      <div className="kp-ov-col">
       <section className="kp-surface kp-surface--main kp-ov-welcome" aria-label="Sua assinatura">
+        <h2 className="kp-ov-panel-title">Seu acesso</h2>
+        {ent?.active && <p className="kp-ov-kpi-value">{planName(ent.planId)}</p>}
         <div className="kp-ov-welcome-text" role="status">
           {status === 'loading' && <p>Carregando…</p>}
           {status === 'unavailable' && <p>Não foi possível consultar sua conta agora. Tente novamente em instantes.</p>}
@@ -162,6 +283,49 @@ export function OverviewView({
           <p role="alert" className="kp-ov-error">
             Não foi possível abrir o gerenciamento agora. Tente novamente em instantes.
           </p>
+        )}
+      </section>
+
+      <section className="kp-surface kp-surface--main kp-ov-feature" aria-labelledby="ov-assistant">
+        <h2 id="ov-assistant" className="kp-ov-feature-title">Dúvidas sobre o setup?</h2>
+        <p className="kp-ov-feature-text">O Assistente responde sobre instalação, licença e uso do Knust AI Setup, a qualquer hora.</p>
+        <Link to="/conta/assistente" viewTransition className="kp-ov-glow ix-press">
+          Abrir o Assistente
+        </Link>
+      </section>
+      </div>
+
+      <section className="kp-surface kp-surface--main kp-ov-activity" aria-labelledby="ov-activity">
+        <header className="kp-ov-chart-head">
+          <h2 id="ov-activity" className="kp-ov-panel-title">Atividade recente</h2>
+        </header>
+        <div className="kp-pills" role="group" aria-label="Filtrar atividade">
+          {ACTIVITY_FILTERS.map((f) => (
+            <button key={f.id} type="button" className="kp-pill" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
+              {f.label}
+            </button>
+          ))}
+        </div>
+        {activity.length > 0 ? (
+          <ol className="kp-ov-events">
+            {activity.map((a) => (
+              <li key={a.key} className="kp-ov-event">
+                <span className={`kp-ov-event-dot kp-ov-event-dot--${a.type}`} aria-hidden="true" />
+                <span className="kp-ov-event-label">{a.label}</span>
+                <time dateTime={a.date}>{formatDate(a.date) ?? '—'}</time>
+              </li>
+            ))}
+          </ol>
+        ) : activityLoading ? (
+          <PortalState variant="loading" title="Carregando atividade" />
+        ) : activityUnavailable ? (
+          <PortalState variant="unavailable" title="Atividade indisponível">
+            <p>Não foi possível carregar sua atividade agora. Tente novamente em instantes.</p>
+          </PortalState>
+        ) : allActivity.length > 0 ? (
+          <p className="kp-ov-card-text">Nenhum item neste filtro.</p>
+        ) : (
+          <PortalState variant="empty" title="Nenhuma atividade ainda" />
         )}
       </section>
 
@@ -267,6 +431,9 @@ export function OverviewView({
         </SummaryCard>
       </div>
 
+      <UsageChart downloads={downloads} now={now} />
+      </div>
+
       <section className="kp-ov-section" aria-labelledby="ov-quick">
         <h2 id="ov-quick" className="kp-ov-h">Acesso rápido</h2>
         {LINK_GROUPS.map((group) => (
@@ -286,27 +453,6 @@ export function OverviewView({
         ))}
       </section>
 
-      <section className="kp-ov-section" aria-labelledby="ov-activity">
-        <h2 id="ov-activity" className="kp-ov-h">Atividade recente</h2>
-        {activity.length > 0 ? (
-          <ol className="kp-ov-events kp-surface kp-surface--secondary">
-            {activity.map((a) => (
-              <li key={a.key} className="kp-ov-event">
-                <span>{a.label}</span>
-                <time dateTime={a.date}>{formatDate(a.date) ?? '—'}</time>
-              </li>
-            ))}
-          </ol>
-        ) : activityLoading ? (
-          <PortalState variant="loading" title="Carregando atividade" />
-        ) : activityUnavailable ? (
-          <PortalState variant="unavailable" title="Atividade indisponível">
-            <p>Não foi possível carregar sua atividade agora. Tente novamente em instantes.</p>
-          </PortalState>
-        ) : (
-          <PortalState variant="empty" title="Nenhuma atividade ainda" />
-        )}
-      </section>
 
       <section className="kp-ov-section" aria-labelledby="ov-news">
         <h2 id="ov-news" className="kp-ov-h">Comunicados</h2>

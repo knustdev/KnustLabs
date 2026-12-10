@@ -4,7 +4,29 @@
 .kp-ov-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .kp-ov-error { margin: 0; color: var(--kp-accent-deep); font-size: var(--text-14); }
 
-.kp-ov-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); margin-top: var(--space-6); }
+/* Painel em grid como a referência: 1 coluna no mobile, 2 no tablet, 3 no desktop; gráfico ocupa a largura toda. */
+.kp-ov-dash { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); margin-top: var(--space-4); }
+.kp-ov-dash > *, .kp-ov-col > * { min-width: 0; }
+.kp-ov-col { display: grid; gap: var(--space-4); align-content: start; }
+.kp-ov-chart { grid-column: 1 / -1; }
+@media (min-width: 48rem) { .kp-ov-dash { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kp-ov-grid { grid-column: 1 / -1; } }
+@media (min-width: 75rem) { .kp-ov-dash { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.3fr); } .kp-ov-grid { grid-column: auto; } }
+.kp-ov-grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+@media (max-width: 30rem) { .kp-ov-grid { grid-template-columns: minmax(0, 1fr); } }
+.kp-ov-grid .kp-ov-card { padding: var(--space-4); }
+.kp-ov-panel-title { margin: 0; font: var(--weight-medium) var(--text-14)/1.4 var(--font-ui); color: var(--kp-text); }
+.kp-ov-kpi-value { margin: 0; font: var(--weight-strong) clamp(1.5rem, 3vw, 2rem)/1.1 var(--font-ui); letter-spacing: -0.02em; color: var(--kp-text); }
+.kp-ov-feature { display: grid; gap: var(--space-3); justify-items: center; text-align: center; padding: var(--space-6) var(--space-5); background: radial-gradient(ellipse 80% 70% at 50% 110%, rgb(199 143 176 / 0.35), transparent 70%), var(--kp-glass, var(--surface)); }
+.kp-ov-feature-title { margin: 0; font: var(--weight-strong) var(--text-18)/var(--leading-snug) var(--font-ui); color: var(--kp-text); }
+.kp-ov-feature-text { margin: 0; max-width: 28ch; font-size: var(--text-14); line-height: var(--leading-body); color: var(--kp-text-2); }
+.kp-ov-glow { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 var(--space-5); border-radius: var(--radius-pill); background: var(--kp-pill-active, var(--signal)); color: var(--kp-on-accent, var(--bg)); font: var(--weight-medium) var(--text-14)/1 var(--font-ui); text-decoration: none; box-shadow: 0 0 28px -4px var(--kp-glow, transparent), inset 0 1px 0 rgb(255 255 255 / 0.5); }
+.kp-ov-glow:focus-visible { outline: 2px solid var(--kp-accent); outline-offset: 3px; }
+.kp-ov-activity { display: grid; gap: var(--space-3); align-content: start; }
+.kp-ov-activity .kp-ov-events { padding: 0; }
+.kp-ov-event { align-items: center; flex-wrap: nowrap; }
+.kp-ov-event-dot { flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--signal); box-shadow: 0 0 8px var(--kp-glow, transparent); }
+.kp-ov-event-dot--copy { background: var(--success); }
+.kp-ov-event-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .kp-ov-card { display: grid; gap: var(--space-2); align-content: start; }
 .kp-ov-card-head { display: flex; align-items: center; gap: var(--space-2); }
 .kp-ov-icon { flex: none; width: 1.25rem; height: 1.25rem; color: var(--kp-accent); }
@@ -24,10 +46,26 @@
 .kp-ov-group { display: grid; gap: var(--space-2); }
 .kp-ov-group-title { margin: 0; font-size: var(--text-14); font-weight: var(--weight-medium); color: var(--kp-text-2); }
 .kp-ov-links { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
-.kp-ov-link { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 1px solid var(--kp-line); border-radius: var(--radius-3); background: #fff; color: var(--kp-text); font-size: var(--text-14); font-weight: var(--weight-medium); text-decoration: none; }
+.kp-ov-link { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 1px solid var(--kp-line); border-radius: var(--radius-3); background: var(--kp-glass-2, var(--surface)); color: var(--kp-text); font-size: var(--text-14); font-weight: var(--weight-medium); text-decoration: none; }
 .kp-ov-link:hover { color: var(--kp-accent); }
 .kp-ov-link:focus-visible { outline: 2px solid var(--kp-accent); outline-offset: 2px; }
 .kp-ov-events { list-style: none; margin: 0; padding: var(--space-2) var(--space-4); display: grid; }
 .kp-ov-event { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--kp-line); font-size: var(--text-14); color: var(--kp-text); }
 .kp-ov-event:first-child { border-top: 0; }
 .kp-ov-event time { color: var(--kp-text-2); white-space: nowrap; }
+
+.kp-ov-chart { display: grid; gap: var(--space-3); }
+.kp-ov-chart-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.kp-ov-chart-total { margin: var(--space-1) 0 0; font-size: var(--text-14); color: var(--kp-text-2); }
+.kp-ov-plot { position: relative; margin: 0; display: grid; gap: var(--space-2); }
+.kp-ov-area { display: block; width: 100%; height: auto; overflow: visible; }
+.kp-ov-tip { position: absolute; top: 0; right: 0; display: grid; gap: 0.1rem; margin: 0; padding: 0.4rem 0.7rem; border: 1px solid var(--line); border-radius: var(--radius-3); background: var(--surface-2); font-size: var(--text-12); color: var(--kp-text); box-shadow: var(--shadow-2); }
+.kp-ov-tip-date { color: var(--kp-text-2); }
+.kp-ov-gridline { stroke: var(--line); stroke-width: 1; }
+.kp-ov-stop-top { stop-color: var(--signal); stop-opacity: 0.45; }
+.kp-ov-stop-bottom { stop-color: var(--signal); stop-opacity: 0; }
+.kp-ov-area-fill { fill: url(#kp-ov-area-fill); }
+.kp-ov-area-line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.kp-ov-peak-line { stroke: var(--signal); stroke-width: 1; stroke-dasharray: 3 4; }
+.kp-ov-peak { fill: var(--signal-deep); stroke: var(--bg); stroke-width: 3; filter: drop-shadow(0 0 6px var(--kp-glow, transparent)); }
+.kp-ov-axis { display: flex; justify-content: space-between; font-size: var(--text-12); color: var(--kp-text-2); }
