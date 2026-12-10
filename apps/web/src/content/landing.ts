@@ -312,3 +312,52 @@ export const SETUP_DETAILS = {
     { title: 'Cancelamento e dispositivos', text: 'Regras ainda não definidas. Serão publicadas antes da abertura das vendas.', status: 'planejado' },
   ],
 } as const;
+
+/** Credibility panel: institutional text only (no testimonials, logos, ratings or client names exist). */
+export const CREDIBILITY = {
+  eyebrow: 'Quem está por trás',
+  title: 'Feito por quem constrói software.',
+  text: 'A Knust Labs desenvolve sistemas, automações e ferramentas para quem constrói software. O Knust AI Setup reúne agentes, skills, regras e memória em uma estrutura comum para Claude Code e Codex.',
+  chips: ['Claude Code', 'Codex', 'Cofre Obsidian'],
+} as const;
+
+/** Subtitles for PRODUCT_STATS, in the same order; each is taken from the FEATURES copy. */
+export const STATS_NOTES = [
+  'Organização, implementação, revisão, validação e promoção.',
+  'Entrega, PRD, issues, triagem e revisão.',
+  'Claude Code e Codex, juntos ou separados.',
+] as const;
+
+export const ABOUT = {
+  eyebrow: 'Sobre o Setup',
+  cta: 'Ver a estrutura por dentro',
+} as const;
+
+export const ARC = {
+  statement: 'Do pedido à entrega, cada etapa tem um papel, uma regra e uma memória.',
+  nodes: ['Agentes', 'Skills', 'Regras', 'Roteador', 'Memória'],
+} as const;
+
+export const BENEFITS_SECTION = {
+  eyebrow: 'Benefícios',
+  title: 'O que a estrutura organiza para você.',
+} as const;
+
+/** Possibilities, derived by inverting PROBLEMS; no measured results exist. */
+export const RESULTS = {
+  eyebrow: 'Possibilidades',
+  title: 'O que uma estrutura comum pode mudar no seu dia a dia.',
+  intro: 'Não são casos de clientes nem resultados medidos: são o que o pacote foi desenhado para facilitar.',
+  items: [
+    { title: 'Configuração reunida', text: 'Regras e ferramentas em uma estrutura comum, em vez de espalhadas entre pastas e projetos.' },
+    { title: 'Instruções que acompanham o projeto', text: 'Cada projeto pode manter suas regras, sem repetir a explicação a cada começo.' },
+    { title: 'Contexto que continua', text: 'Decisões e aprendizados ficam na memória e ajudam a retomar o trabalho em uma nova sessão.' },
+  ],
+} as const;
+
+/** There is no public blog or CMS. Guides live in the authenticated customer area. */
+export const EDITORIAL = {
+  eyebrow: 'Conteúdo',
+  title: 'Guias de instalação e uso.',
+  text: 'Ainda não há artigos públicos. Os guias de instalação e uso ficam na área do cliente, com acesso por conta.',
+} as const;

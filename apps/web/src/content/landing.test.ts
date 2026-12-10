@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { FAQ, FEATURES, HERO, HERO_BAR, HERO_CARDS, NAV, PACKAGE_VIEWS, PRODUCT_STATS, RESOURCE_CARDS, RESOURCES_SECTION, STEPS, TRUST } from './landing';
+import { ABOUT, ARC, BENEFITS_SECTION, CREDIBILITY, EDITORIAL, FAQ, FEATURES, HERO, HERO_BAR, HERO_CARDS, NAV, PACKAGE_VIEWS, PRODUCT_STATS, RESOURCE_CARDS, RESOURCES_SECTION, RESULTS, STATS_NOTES, STEPS, TRUST } from './landing';
 
 describe('landing content', () => {
   it('has unique nav ids and no empty labels', () => {
@@ -102,5 +102,31 @@ describe('landing content', () => {
   it('never claims absolute security', () => {
     const text = JSON.stringify({ FAQ, FEATURES, STEPS, TRUST }).toLowerCase();
     expect(text).not.toMatch(/100%|totalmente seguro|à prova de/);
+  });
+});
+
+describe('sections below the hero', () => {
+  const landingSrc = readFileSync(new URL('../pages/Landing.tsx', import.meta.url), 'utf8');
+
+  it('keeps every legacy section id in Landing.tsx', () => {
+    for (const id of ['hero', 'problema', 'produto', 'recursos', 'demonstracao', 'como-funciona', 'detalhes', 'planos', 'seguranca', 'faq', 'cta']) {
+      expect(landingSrc, id).toMatch(new RegExp(`<section id="${id}"`));
+    }
+  });
+
+  it('has no invented numbers, ratings or quotes in the new copy', () => {
+    const text = JSON.stringify({ CREDIBILITY, STATS_NOTES, ABOUT, ARC, BENEFITS_SECTION, RESULTS, EDITORIAL });
+    expect(text).not.toMatch(/\d|%|★|“|”/);
+  });
+
+  it('uses only the real counters and links the final CTA to real anchors', () => {
+    expect(landingSrc).toContain('PRODUCT_STATS.map');
+    const cta = landingSrc.slice(landingSrc.indexOf('id="cta"'));
+    expect(cta).toContain('to="/#planos"');
+    expect(cta).toContain('to="/#demonstracao"');
+  });
+
+  it('states there is no public blog', () => {
+    expect(EDITORIAL.text).toMatch(/Ainda não há artigos públicos/);
   });
 });
