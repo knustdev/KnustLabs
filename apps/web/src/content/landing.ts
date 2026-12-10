@@ -17,12 +17,44 @@ export const NAV: readonly NavItem[] = [
 ];
 
 export const HERO = {
+  kicker: 'Knust AI Setup',
   title: 'Desenvolva com inteligência.',
   emphasis: 'Trabalhe com estrutura.',
   subtitle:
     'Uma estrutura organizada para trabalhar com ferramentas, agentes e automações de inteligência artificial em seu ambiente de desenvolvimento.',
   tagline: 'Desenvolvido para quem leva tecnologia a sério.',
 };
+
+export interface HeroCard {
+  title: string;
+  text: string;
+  /** Must match a NAV id (checked in landing.test.ts). */
+  target: string;
+}
+
+/** Hero cards: titles copied from FEATURES/TRUST, texts shortened from their descriptions. */
+export const HERO_CARDS: readonly HeroCard[] = [
+  {
+    title: 'Agentes por papel',
+    text: 'Funções separadas para organizar, implementar, revisar e validar.',
+    target: 'produto',
+  },
+  {
+    title: 'Skills especializadas',
+    text: 'Processos reutilizáveis para entrega, planos, PRD, issues e revisão.',
+    target: 'recursos',
+  },
+  {
+    title: 'Instalador',
+    text: 'Instala no Claude Code, no Codex ou nos dois, com backup antes de alterar arquivos.',
+    target: 'como-funciona',
+  },
+  {
+    title: 'Regras contra vazamento de segredos',
+    text: 'Agentes não podem imprimir ou gravar segredos, tokens e dados pessoais.',
+    target: 'seguranca',
+  },
+];
 
 export const PROBLEMS = [
   { title: 'Configurações espalhadas', description: 'Regras e ferramentas ficam distribuídas entre pastas, projetos e sessões.' },
@@ -49,6 +81,12 @@ export const PRODUCT_STATS = [
   { value: 8, label: 'Skills especializadas' },
   { value: 2, label: 'Ferramentas compatíveis' },
 ] as const;
+
+/** Hero bar: the product counters plus a textual compatibility item (copy in PRODUCT.paragraphs). */
+export const HERO_BAR: readonly { label: string; value?: number }[] = [
+  ...PRODUCT_STATS,
+  { label: 'Compatível com Claude Code e Codex' },
+];
 
 /** Illustrative excerpts from the documented structure of the package. */
 export const PACKAGE_VIEWS = [

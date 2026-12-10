@@ -7,6 +7,7 @@ import { Wordmark } from './Wordmark';
 import { Container } from './Container';
 import './commercial-redesign.css';
 import './site-shell.css';
+import '../landing-header.css';
 
 type MenuState = 'closed' | 'open' | 'closing';
 
