@@ -1,0 +1,63 @@
+{
+  "rewrites": [
+    {
+      "source": "/checkout/sessions",
+      "destination": "https://knust-api.vercel.app/checkout/sessions"
+    },
+    {
+      "source": "/me/entitlement",
+      "destination": "https://knust-api.vercel.app/me/entitlement"
+    },
+    {
+      "source": "/account/claim",
+      "destination": "https://knust-api.vercel.app/account/claim"
+    },
+    {
+      "source": "/me/download",
+      "destination": "https://knust-api.vercel.app/me/download"
+    },
+    {
+      "source": "/me/downloads",
+      "destination": "https://knust-api.vercel.app/me/downloads"
+    },
+    {
+      "source": "/me/payments",
+      "destination": "https://knust-api.vercel.app/me/payments"
+    },
+    {
+      "source": "/me/license",
+      "destination": "https://knust-api.vercel.app/me/license"
+    },
+    {
+      "source": "/billing/portal",
+      "destination": "https://knust-api.vercel.app/billing/portal"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' https://heiymquvytxqzzoczmau.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    }
+  ]
+}

@@ -5,6 +5,7 @@
 - Dados: Supabase Postgres + Auth + RLS + Storage privado (Fase 03).
 - Pagamentos: Stripe Checkout/Billing/Portal; webhooks assinados e idempotentes (Fase 05).
 - Regra comercial: `packages/shared` mapeia status Stripe -> estado interno e decide entitlement. Falha fechada para status desconhecido; só `active`/`trialing` com período pago vigente liberam acesso.
+- Landing (Fase 02): rotas `/`, `/termos`, `/privacidade`, 404 em `apps/web` (react-router). Texto em `apps/web/src/content/landing.ts`. Catálogo de planos em `packages/shared/src/plans.ts`; checkout só fica `ready` com preço e Stripe Price id. `apps/web/vercel.json` define rewrite SPA e headers de segurança.
 - Env: validado por Zod em `packages/validation`; erros citam só nomes de variáveis.
 
 ## Decisões

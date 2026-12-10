@@ -1,16 +1,379 @@
 @import 'tailwindcss';
+@import './design/fonts.css';
 @import '@knust/ui/tokens.css';
+@import './design/tokens.css';
+@import './design/holo-protected.css';
+@import './design/components.css';
+@import './design/motion.css';
 
 @theme inline {
   --color-bg: var(--k-bg);
   --color-surface: var(--k-surface);
-  --color-fg: var(--k-text);
-  --color-muted: var(--k-text-muted);
-  --color-line: var(--k-border);
-  --color-accent: var(--k-accent);
+  --color-surface-2: var(--surface-2);
+  --color-fg: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--signal);
+  --color-accent-hover: var(--signal-deep);
+  --color-accent-text: var(--k-accent-text);
   --color-accent-fg: var(--k-accent-contrast);
+  --color-silver: var(--k-silver);
+  --color-success: var(--success);
+  --color-overlay: var(--k-overlay);
+  --color-void: var(--k-void);
+  --color-holo-cyan: var(--k-holo-cyan);
+  --color-holo-blue: var(--k-holo-blue);
+  --color-hairline: var(--k-hairline);
+  --color-glass: var(--k-glass);
+  --color-hud: var(--k-hud);
   --font-sans: var(--k-font-sans);
+  --font-serif: var(--font-display);
+  --font-mono: var(--k-font-mono);
+  --shadow-soft: var(--k-shadow-sm);
+  --shadow-lift: var(--k-shadow-md);
+  --shadow-deep: var(--k-shadow-lg);
 }
 
-body { background: var(--k-bg); color: var(--k-text); font-family: var(--k-font-sans); }
+html { scroll-padding-top: 5rem; }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+body { background: var(--k-bg); color: var(--k-text); font-family: var(--k-font-sans); -webkit-font-smoothing: antialiased; }
+:focus:not(:focus-visible) { outline: none; }
 :focus-visible { outline: 2px solid var(--k-focus); outline-offset: 2px; }
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: var(--k-z-skip);
+  padding: 0.5rem 1rem;
+  border-radius: var(--k-radius-sm);
+  background: var(--k-accent);
+  color: var(--k-accent-contrast);
+}
+.skip-link:focus { top: 1rem; }
+
+/* Button: pointer-follow light, depth, focus ring. */
+.k-btn { position: relative; overflow: hidden; isolation: isolate; }
+.k-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(120px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--k-wine-light) 24%, transparent), transparent 70%);
+  transition: opacity var(--k-duration) var(--k-ease);
+}
+.k-btn:hover:not(:disabled)::before { opacity: 1; }
+.k-btn:hover:not(:disabled) { box-shadow: var(--k-shadow-md); }
+.k-btn:focus-visible { outline: 2px solid var(--k-focus); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .k-spinner { animation: k-spin 800ms linear infinite; }
+}
+@keyframes k-spin { to { transform: rotate(360deg); } }
+
+/* Modal: native dialog, fade+scale in/out. */
+.modal { z-index: var(--k-z-modal); }
+.modal::backdrop { background: var(--k-overlay); backdrop-filter: blur(8px); }
+@media (prefers-reduced-motion: no-preference) {
+  .modal[open] { animation: modal-in var(--k-duration-slow) var(--k-ease) both; }
+  .modal[open]::backdrop { animation: modal-fade-in var(--k-duration-slow) var(--k-ease) both; }
+  .modal.closing { animation: modal-out var(--k-duration-slow) var(--k-ease) both; }
+  .modal.closing::backdrop { animation: modal-fade-out var(--k-duration-slow) var(--k-ease) both; }
+}
+@keyframes modal-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes modal-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.96); } }
+@keyframes modal-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-fade-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* Entrance: opt-in per element, disabled under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .rise { animation: rise 640ms var(--k-ease) both; }
+  .rise-2 { animation-delay: 80ms; }
+  .rise-3 { animation-delay: 160ms; }
+  .rise-4 { animation-delay: 240ms; }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Scroll progress: JS writes --progress, CSS only scales. */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: var(--k-z-header);
+  pointer-events: none;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--progress, 0));
+  background: linear-gradient(90deg, var(--k-holo-cyan), var(--k-holo-blue));
+}
+
+/* Reveal: hidden only with JS and motion allowed. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .reveal {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity var(--k-duration-slow) var(--k-ease), transform var(--k-duration-slow) var(--k-ease);
+  }
+  html.js .reveal.is-visible { opacity: 1; transform: none; }
+}
+
+/* Parallax: view-timeline drift, only where supported and motion allowed. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .parallax-y {
+      animation: parallax-y linear both;
+      animation-timeline: view();
+      animation-range: cover;
+    }
+  }
+}
+@keyframes parallax-y {
+  from { transform: translateY(-24px); }
+  to { transform: translateY(24px); }
+}
+
+/* ---- Visual system: HUD / glass. The site is light only (white + wine). ---- */
+:root {
+  --k-hairline: rgb(90 86 84 / 0.28);
+  --k-hairline-strong: rgb(114 28 45 / 0.5);
+  --k-glass: rgb(255 255 255 / 0.62);
+  --k-scrim: rgb(245 243 240 / 0.82);
+  --k-scrim-soft: rgb(245 243 240 / 0.6);
+  --k-header-bg: rgb(245 243 240 / 0.82);
+  --k-hud: var(--k-wine);
+  --k-badge-ok: var(--k-wine);
+}
+/* Page background (light only): warm off-white with fixed wine glows behind the content. */
+body {
+  background-color: var(--k-bg);
+  background-image:
+    radial-gradient(70rem 42rem at 88% -8%, rgb(114 28 45 / 0.09), transparent 70%),
+    radial-gradient(60rem 38rem at -12% 45%, rgb(145 50 70 / 0.06), transparent 70%);
+  background-attachment: fixed;
+}
+
+.k-scrim { background: var(--k-scrim); }
+.k-scrim-soft { background: var(--k-scrim-soft); }
+
+/* Thin gradient divider on the top edge of a section. */
+.k-divider { position: relative; }
+.k-divider::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--k-hairline-strong) 18%, var(--k-hairline) 60%, transparent);
+}
+
+/* Mono section label: "01 / PRODUTO". */
+.k-label {
+  font-family: var(--k-font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--k-hud-text);
+}
+
+/* Glass surface. Blur only from md up (cheap on mobile). */
+.k-glass {
+  position: relative;
+  background: var(--k-glass);
+  border: 1px solid var(--k-hairline);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), var(--k-shadow-md);
+}
+@media (min-width: 768px) {
+  .k-glass { backdrop-filter: blur(10px); }
+}
+
+/* Discreet HUD corners (top-left, bottom-right). */
+.k-hud { position: relative; }
+.k-hud::before,
+.k-hud::after {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+  border-color: var(--k-hud);
+  opacity: 0.7;
+}
+.k-hud::before { top: -1px; left: -1px; border-top: 1px solid; border-left: 1px solid; }
+.k-hud::after { bottom: -1px; right: -1px; border-bottom: 1px solid; border-right: 1px solid; }
+
+/* Hero: scrim keeps text AA over the canvas; the right side stays open for the face. */
+.k-hero { position: relative; overflow: clip; }
+.k-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 0%, var(--k-scrim-soft) 38%, var(--k-scrim) 100%);
+}
+@media (min-width: 1024px) {
+  .k-hero::before {
+    background:
+      linear-gradient(90deg, var(--k-scrim) 0%, var(--k-scrim-soft) 48%, transparent 78%),
+      linear-gradient(180deg, transparent 70%, var(--k-scrim) 100%);
+  }
+  .k-hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.5;
+    background-image:
+      linear-gradient(var(--k-hairline) 1px, transparent 1px),
+      linear-gradient(90deg, var(--k-hairline) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: radial-gradient(ellipse 70% 60% at 30% 40%, #000, transparent 75%);
+  }
+}
+.k-hero > * { position: relative; z-index: 1; }
+
+/* Header nav link: active underline. */
+.k-nav-link { position: relative; padding-block: 0.35rem; }
+.k-nav-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--k-holo-cyan), var(--k-holo-blue));
+  transition: transform var(--k-duration-slow) var(--k-ease);
+}
+.k-nav-link:hover::after,
+.k-nav-link[aria-current='location']::after { transform: scaleX(1); }
+.k-nav-link[aria-current='location'] { color: var(--k-text); }
+.k-header { background: var(--k-header-bg); backdrop-filter: blur(12px); }
+
+/* Steps: vertical line on mobile, horizontal rail from md. */
+.k-step { position: relative; padding-left: 1.75rem; padding-bottom: 2rem; }
+.k-step::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 0.4rem;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(180deg, var(--k-hairline-strong), var(--k-hairline));
+}
+.k-step::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.4rem;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  border: 1px solid var(--k-hud);
+  background: var(--k-surface);
+}
+@media (min-width: 768px) {
+  .k-step { padding-left: 0; padding-top: 2rem; padding-bottom: 0; padding-right: 1rem; }
+  .k-step::before { left: 0; right: 0; top: 4px; bottom: auto; width: auto; height: 1px; background: linear-gradient(90deg, var(--k-hairline-strong), var(--k-hairline)); }
+  .k-step::after { top: 0; }
+}
+
+/* Accordion panel: grid-template-rows 0fr -> 1fr. Closed content is not focusable (visibility). */
+.k-acc {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows var(--k-duration-slow) var(--k-ease), visibility 0s linear var(--k-duration-slow);
+}
+.k-acc[data-open='true'] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition: grid-template-rows var(--k-duration-slow) var(--k-ease), visibility 0s;
+}
+.k-acc > div { min-height: 0; overflow: hidden; }
+
+/* Row/tile hover rail. */
+.k-rail { border-left: 1px solid var(--k-hairline); transition: border-color var(--k-duration) var(--k-ease); }
+.k-rail:hover { border-left-color: var(--k-hud); }
+
+/* Status chip text swap. */
+@media (prefers-reduced-motion: no-preference) {
+  .k-chip-text { animation: chip-swap 240ms var(--k-ease) both; }
+}
+@keyframes chip-swap {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* System intro: decorative overlay, input passes through except the Skip button. */
+.k-intro {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--k-z-skip) - 5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transition: opacity 250ms var(--k-ease);
+}
+.k-intro.is-out { opacity: 0; }
+.k-intro-veil {
+  position: absolute;
+  inset: 0;
+  background: var(--k-bg);
+  animation: intro-veil 2000ms ease-in forwards;
+}
+@keyframes intro-veil {
+  0% { opacity: 0.97; }
+  55% { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+.k-intro-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--k-holo-cyan), transparent);
+  box-shadow: 0 0 12px var(--k-glow);
+  animation: intro-scan 1600ms var(--k-ease) forwards;
+}
+@keyframes intro-scan {
+  from { transform: translateY(0); opacity: 0.9; }
+  to { transform: translateY(100vh); opacity: 0; }
+}
+.k-intro-text {
+  position: relative;
+  font-family: var(--k-font-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.3em;
+  color: var(--k-hud-text);
+  animation: chip-swap 300ms var(--k-ease) both;
+}
+.k-intro-skip {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  pointer-events: auto;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--k-hairline-strong);
+  border-radius: 999px;
+  background: var(--k-surface);
+  color: var(--k-text);
+  font-family: var(--k-font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+}

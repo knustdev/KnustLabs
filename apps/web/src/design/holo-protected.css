@@ -1,0 +1,55 @@
+/* Hologram support styles, copied WITHOUT change from styles.css (CP1). Do not edit: see docs/holo-manifest.sha256 and docs/REDESIGN_MASTERPLAN.md. */
+:root {
+  --k-holo-cyan: var(--k-wine-light);
+  --k-holo-blue: var(--k-wine);
+  --k-hud-text: var(--k-wine);
+  --k-glow: rgb(114 28 45 / 0.35);
+  --k-z-canvas: 0;
+}
+
+/* Content layer above the fixed canvas (z-canvas). */
+.k-layer { position: relative; z-index: var(--k-z-content); }
+
+/* Status chip. */
+.k-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--k-hairline);
+  border-radius: 999px;
+  background: var(--k-glass);
+  font-family: var(--k-font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--k-text);
+}
+.k-chip-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--k-holo-cyan); box-shadow: 0 0 8px var(--k-holo-cyan); }
+
+/* 3D stage: fixed canvas behind the content layer. Never intercepts input. */
+.holo-canvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  z-index: var(--k-z-canvas);
+  pointer-events: none;
+  transition: opacity 400ms var(--k-ease);
+}
+.holo-canvas.is-paused { opacity: 0; }
+
+/* Poster: static fallback face inside #hero-visual. */
+.holo-poster {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--k-hud-text);
+  filter: drop-shadow(0 0 10px var(--k-glow));
+  transition: opacity 500ms var(--k-ease);
+}
+.holo-poster svg { height: 100%; max-height: 28rem; width: auto; opacity: 0.8; }
+.holo-poster.is-hidden { opacity: 0; }
