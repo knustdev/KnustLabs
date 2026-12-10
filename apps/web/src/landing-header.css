@@ -1,0 +1,57 @@
+/* Header on the dark landing scene only. The header is shared with login, checkout and legal pages,
+   so every rule stays under html[data-scene='dark']. Selectors are more specific than landing-dark.css
+   (loaded after this file through main.tsx -> Landing) where they must win. */
+
+html[data-scene='dark'] header.site-header {
+  background: rgb(0 0 0 / 0.72);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgb(255 255 255 / 0.1);
+}
+html[data-scene='dark'] header.site-header[data-solid='true'] {
+  background: rgb(0 0 0 / 0.88);
+  box-shadow: none;
+}
+html[data-scene='dark'] .site-header .site-header-inner { min-height: 3.5rem; }
+html[data-scene='dark'] .site-header .site-nav { gap: 1.25rem; }
+
+/* Links: muted, white on hover, red active item with a visible underline */
+html[data-scene='dark'] .site-header .site-link { color: rgb(255 255 255 / 0.72); }
+html[data-scene='dark'] .site-header .site-link:hover { color: #fff; }
+html[data-scene='dark'] .site-header .site-link::after { background: rgb(255 255 255 / 0.9); box-shadow: none; }
+html[data-scene='dark'] .site-header .site-link[aria-current='location'] { color: #e52232; font-weight: 600; }
+html[data-scene='dark'] .site-header .site-link[aria-current='location']::after { background: #e52232; height: 2px; box-shadow: none; }
+
+/* Focus: light outline, not only colour */
+html[data-scene='dark'] .site-header :is(.site-link, .site-toggle, .site-menu-link, .site-cta, .site-menu-cta a):focus-visible {
+  outline: 2px solid #f6eff1;
+  outline-offset: 3px;
+}
+
+/* CTA pill "Ver planos" (beats .k-btn.ui-btn from landing-dark.css, including its hover rule) */
+html[data-scene='dark'] .site-header .site-cta.k-btn.ui-btn {
+  min-height: 2.25rem;
+  padding-inline: 1.125rem;
+  border: 0;
+  border-radius: 9999px;
+  background: #e52232;
+  color: #fff;
+  box-shadow: 0 0 22px -6px rgb(229 34 50 / 0.6);
+}
+html[data-scene='dark'] .site-header .site-cta.k-btn.ui-btn:hover:not(:disabled) { background: #ff3445; }
+
+/* Toggle and mobile menu panel */
+html[data-scene='dark'] .site-header .site-toggle {
+  background: rgb(255 255 255 / 0.04);
+  border-color: rgb(255 255 255 / 0.14);
+}
+html[data-scene='dark'] .site-header .site-menu {
+  background: rgb(0 0 0 / 0.96);
+  max-height: calc(100dvh - 3.5rem);
+}
+html[data-scene='dark'] .site-menu-cta .k-btn.ui-btn {
+  border: 0;
+  border-radius: 9999px;
+  background: #e52232;
+  color: #fff;
+}
+html[data-scene='dark'] .site-menu-cta .k-btn.ui-btn:hover:not(:disabled) { background: #ff3445; }

@@ -1,6 +1,5 @@
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Badge } from '../components/Badge';
 import { buttonClasses } from '../components/Button';
 import { Card } from '../components/Card';
 import { Container } from '../components/Container';
@@ -11,17 +10,12 @@ import { PlanCards } from '../components/PlanCards';
 import { StatusBadge } from '../components/StatusBadge';
 import { StatusHud } from '../components/StatusHud';
 import { Eyebrow, Heading, TextLink } from '../components/Typography';
-import { FAQ, FEATURES, HERO, PROBLEMS, PRODUCT, PRODUCT_STATS, RESOURCE_CARDS, RESOURCES_SECTION, SETUP_DETAILS, STEPS, TRUST } from '../content/landing';
+import { GlobeStage } from '../landing/globe/GlobeStage';
+import { FAQ, FEATURES, HERO, HERO_BAR, HERO_CARDS, PROBLEMS, PRODUCT, RESOURCE_CARDS, RESOURCES_SECTION, SETUP_DETAILS, STEPS, TRUST } from '../content/landing';
 import '../landing.css';
 import '../landing-v2.css';
 import '../landing-dark.css';
-
-const PILLARS = [
-  'Oito agentes com funções separadas, da organização à validação.',
-  'Oito skills para entregar, planejar, revisar e triar.',
-  'Regras de código, segurança e custo com rubricas de nota.',
-  'Escolhe skill, agente e modelo de cada pedido.',
-] as const;
+import '../landing-hero.css';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -53,7 +47,7 @@ function ResourceIcon({ index }: { index: number }) {
 }
 
 export function Landing() {
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dataset.scene = 'dark';
     return () => {
       delete document.documentElement.dataset.scene;
@@ -62,68 +56,39 @@ export function Landing() {
   return (
     <div className="lp">
       <section id="hero" tabIndex={-1} aria-labelledby="hero-title" className="lp2-hero">
-        <div className="lp2-scene" aria-hidden="true"><i className="lp2-beam" /><i className="lp2-bokeh" /></div>
         <Container>
           <div className="lp2-hero-copy">
-            <p className="lp2-kicker" data-enter="1"><span aria-hidden="true" />Knust AI Setup<span aria-hidden="true" /></p>
+            <p className="lp2-hero-pill" data-enter="1"><span aria-hidden="true" />{HERO.kicker}</p>
             <Heading level={1} size="display" id="hero-title" data-enter="2" className="lp2-hero-title">
               {HERO.title} <span className="lp2-hero-em">{HERO.emphasis}</span>
             </Heading>
             <p className="lp2-hero-intro" data-enter="3">{HERO.subtitle}</p>
-          </div>
-          <div className="lp2-hero-cta" data-enter="4">
-            <Link to="/#planos" className={buttonClasses({ size: 'lg' })}>Ver planos</Link>
-            <Link to="/#produto" className={buttonClasses({ size: 'lg', variant: 'secondary' })}>Conhecer o Setup</Link>
-          </div>
-          <div className="lp2-laptop" data-enter="4">
-            <div className="lp2-lid" aria-hidden="true">
-              <div className="lp2-screen-body">
-                <div id="hero-visual" className="lp-hero-visual lp2-stage-visual">
-                  <HoloFallback />
-                </div>
-                <div className="lp2-float lp2-float--a">
-                  <span>Pacote</span>
-                  <strong>8 agentes</strong>
-                  <span>8 skills especializadas</span>
-                </div>
-                <div className="lp2-float lp2-float--b">
-                  <span>Instalador</span>
-                  <strong>Backup antes de alterar</strong>
-                  <span>Claude Code, Codex ou ambos</span>
-                </div>
-                <div className="lp2-stage-hud"><StatusHud /></div>
-              </div>
+            <div className="lp2-hero-cta" data-enter="4">
+              <Link to="/#planos" className={buttonClasses({ size: 'lg', className: 'lp2-btn lp2-btn--primary' })}>Ver planos <span aria-hidden="true">→</span></Link>
+              <Link to="/#recursos" className={buttonClasses({ size: 'lg', variant: 'secondary', className: 'lp2-btn lp2-btn--glass' })}>Conhecer o Setup</Link>
             </div>
-            <div className="lp2-base" aria-hidden="true" />
           </div>
-          <p className="lp2-trusted">Compatível com <Badge>Claude Code</Badge> <Badge>Codex</Badge></p>
-        </Container>
-      </section>
-
-      <section aria-label="Pilares do pacote" className="lp2-pillars">
-        <Container>
-          <ul className="lp2-glass-grid" data-reveal-group>
-            {RESOURCE_CARDS.slice(0, 4).map(({ title }, index) => (
-              <li key={title} data-reveal className={index === 1 ? 'lp2-glass lp2-glass--hot' : 'lp2-glass'}>
-                <span className="lp2-glass-icon"><ResourceIcon index={index} /></span>
-                <Heading level={3} size="md">{title}</Heading>
-                <p>{PILLARS[index]}</p>
-                <span className="lp2-dots" aria-hidden="true"><i /><i /><i /></span>
-              </li>
-            ))}
-          </ul>
-          <div className="lp2-numbers" data-reveal>
-            <dl>
-              {PRODUCT_STATS.map(({ value, label }) => (
-                <div key={label}>
-                  <dd>{value}</dd>
-                  <dt>{label}</dt>
-                </div>
+          <div className="lp2-hero-stage" data-enter="4">
+            <GlobeStage />
+            <div className="lp2-hero-cards">
+              {HERO_CARDS.map(({ title, text, target }, index) => (
+                <Link key={title} to={{ pathname: '/', hash: target }} className={`lp2-hcard lp2-hcard--${index + 1}`}>
+                  <span className="lp2-hcard-icon"><ResourceIcon index={index} /></span>
+                  <strong>{title}</strong>
+                  <span className="lp2-hcard-text">{text}</span>
+                  <span className="lp2-hcard-arrow" aria-hidden="true">→</span>
+                </Link>
               ))}
-            </dl>
-            <Link to="/#planos" className={buttonClasses({ size: 'lg' }) + ' lp2-pill'}>Ver planos <span aria-hidden="true">→</span></Link>
+            </div>
+            <ul className="lp2-hero-bar" aria-label="Resumo do pacote">
+              {HERO_BAR.map(({ label, value }) => (
+                <li key={label} className={value === undefined ? 'lp2-hero-bar-note' : undefined}>
+                  {value !== undefined && <b>{value}</b>}
+                  <span>{label}</span>
+                </li>
+              ))}
+            </ul>
           </div>
-          <p className="lp2-tagline" data-reveal><span aria-hidden="true" />Organizado · Configurado · Pronto para trabalhar<span aria-hidden="true" /></p>
         </Container>
       </section>
 
@@ -203,8 +168,14 @@ export function Landing() {
             title="Veja a estrutura por dentro."
             intro="Escolha agentes, skills ou memória para ver exemplos de onde cada parte fica e como ela ajuda no dia a dia."
           />
-          <div className="lp2-demo" data-reveal>
-            <ExploreSetup />
+          <div className="lp2-demo-split" data-reveal>
+            <div className="lp2-demo-main"><ExploreSetup /></div>
+            <div className="lp2-visor" aria-hidden="true">
+              <div id="hero-visual" className="lp-hero-visual lp2-visor-stage">
+                <HoloFallback />
+              </div>
+              <div className="lp2-stage-hud"><StatusHud /></div>
+            </div>
           </div>
         </Container>
       </section>

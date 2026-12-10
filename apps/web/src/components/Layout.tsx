@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useActiveSection } from '../hooks/useActiveSection';
 import { useFaceStateSync } from '../hooks/useFaceStateSync';
@@ -30,6 +30,74 @@ function useScrollToHash() {
   }, [pathname, hash, key]);
 }
 
+interface NearDeps {
+  observe?: typeof IntersectionObserver;
+  raf?: (cb: () => void) => number;
+  caf?: (id: number) => void;
+  maxTries?: number;
+  rootMargin?: string;
+}
+
+/**
+ * Calls onNear once when the element found by find() is within rootMargin of the viewport.
+ * Retries find() per frame (bounded) because the routed page may not be in the DOM yet.
+ * Without IntersectionObserver or the element, calls onNear (safe: mount). Returns cleanup.
+ */
+export function watchNear(find: () => Element | null, onNear: () => void, deps: NearDeps = {}): () => void {
+  const IO = 'observe' in deps ? deps.observe : typeof IntersectionObserver === 'undefined' ? undefined : IntersectionObserver;
+  if (!IO) {
+    onNear();
+    return () => {};
+  }
+  const raf = deps.raf ?? ((cb) => requestAnimationFrame(cb));
+  const caf = deps.caf ?? ((id) => cancelAnimationFrame(id));
+  const maxTries = deps.maxTries ?? 60;
+  let io: IntersectionObserver | undefined;
+  let frame = 0;
+  let tries = 0;
+  let done = false;
+  const fire = (): void => {
+    if (done) return;
+    done = true;
+    io?.disconnect();
+    onNear();
+  };
+  const attempt = (): void => {
+    frame = 0;
+    if (done) return;
+    const el = find();
+    if (el) {
+      io = new IO(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) fire();
+        },
+        { rootMargin: deps.rootMargin ?? '100% 0px' },
+      );
+      io.observe(el);
+    } else if (++tries >= maxTries) {
+      fire();
+    } else {
+      frame = raf(attempt);
+    }
+  };
+  attempt();
+  return () => {
+    done = true;
+    if (frame) caf(frame);
+    io?.disconnect();
+  };
+}
+
+/** True once #hero-visual is about one viewport away; latched so the stage never unmounts on scroll. */
+function useHoloNear(active: boolean, pathname: string): boolean {
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    if (!active || near) return;
+    return watchNear(() => document.getElementById('hero-visual'), () => setNear(true));
+  }, [active, near, pathname]);
+  return near;
+}
+
 export function Layout() {
   useScrollToHash();
   useActiveSection();
@@ -37,13 +105,14 @@ export function Layout() {
   const { pathname } = useLocation();
   useReveal(pathname);
   const isHome = pathname === '/';
+  const holoNear = useHoloNear(isHome, pathname);
   return (
     <>
       <a href="#conteudo" className="skip-link">
         Ir para o conteúdo
       </a>
       {isHome && <SystemIntro />}
-      {isHome && (
+      {isHome && holoNear && (
         <HoloErrorBoundary>
           <HoloStage />
         </HoloErrorBoundary>

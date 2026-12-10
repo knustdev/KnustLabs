@@ -1,6 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { FAQ, FEATURES, NAV, PACKAGE_VIEWS, PRODUCT_STATS, RESOURCE_CARDS, RESOURCES_SECTION, STEPS, TRUST } from './landing';
+import { FAQ, FEATURES, HERO, HERO_BAR, HERO_CARDS, NAV, PACKAGE_VIEWS, PRODUCT_STATS, RESOURCE_CARDS, RESOURCES_SECTION, STEPS, TRUST } from './landing';
 
 describe('landing content', () => {
   it('has unique nav ids and no empty labels', () => {
@@ -49,6 +51,52 @@ describe('landing content', () => {
   it('has three package views with entries', () => {
     expect(PACKAGE_VIEWS).toHaveLength(3);
     for (const v of PACKAGE_VIEWS) expect(v.entries.length).toBeGreaterThan(0);
+  });
+
+  it('has the hero kicker', () => {
+    expect(HERO.kicker).toBe('Knust AI Setup');
+  });
+
+  it('has four unique hero cards that point to existing sections', () => {
+    expect(HERO_CARDS).toHaveLength(4);
+    expect(new Set(HERO_CARDS.map((c) => c.title)).size).toBe(4);
+    const navIds = NAV.map((n) => n.id);
+    for (const c of HERO_CARDS) {
+      expect(navIds).toContain(c.target);
+      expect(c.text.trim()).not.toBe('');
+    }
+  });
+
+  it('takes every hero card title from FEATURES or TRUST', () => {
+    const realTitles = [...FEATURES, ...TRUST].map((i) => i.title);
+    for (const c of HERO_CARDS) expect(realTitles).toContain(c.title);
+  });
+
+  it('keeps hero bar numbers only from PRODUCT_STATS and no invented figures', () => {
+    const values = HERO_BAR.flatMap((i) => (i.value === undefined ? [] : [i.value]));
+    expect(values).toEqual(PRODUCT_STATS.map((s) => s.value));
+    const texts = [...HERO_CARDS.flatMap((c) => [c.title, c.text]), ...HERO_BAR.map((i) => i.label)];
+    for (const t of texts) expect(t).not.toMatch(/\d|%/);
+  });
+
+  it('names only supported tools in the hero bar', () => {
+    expect(HERO_BAR.map((i) => i.label)).toContain('Compatível com Claude Code e Codex');
+  });
+
+  it('renders exactly one hero-visual in Landing.tsx', () => {
+    const src = readFileSync(new URL('../pages/Landing.tsx', import.meta.url), 'utf8');
+    expect(src.match(/id="hero-visual"/g)).toHaveLength(1);
+  });
+
+  it('keeps hero-visual out of the globe components', () => {
+    const dir = fileURLToPath(new URL('../landing/globe', import.meta.url));
+    if (!existsSync(dir)) return;
+    const files = readdirSync(dir, { recursive: true }) as string[];
+    for (const f of files) {
+      if (!/\.(tsx?|jsx?|css)$/.test(f) || /\.test\./.test(f)) continue;
+      const src = readFileSync(join(dir, f), 'utf8');
+      expect(src, f).not.toContain('hero-visual');
+    }
   });
 
   it('never claims absolute security', () => {
