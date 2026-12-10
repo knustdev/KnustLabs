@@ -11,11 +11,13 @@ import { StatusBadge } from '../components/StatusBadge';
 import { StatusHud } from '../components/StatusHud';
 import { Eyebrow, Heading, TextLink } from '../components/Typography';
 import { GlobeStage } from '../landing/globe/GlobeStage';
-import { FAQ, FEATURES, HERO, HERO_BAR, HERO_CARDS, PROBLEMS, PRODUCT, RESOURCE_CARDS, RESOURCES_SECTION, SETUP_DETAILS, STEPS, TRUST } from '../content/landing';
+import { ABOUT, ARC, BENEFITS_SECTION, CREDIBILITY, EDITORIAL, FAQ, FEATURES, HERO, HERO_BAR, HERO_CARDS, PROBLEMS, PRODUCT, PRODUCT_STATS, RESOURCE_CARDS, RESOURCES_SECTION, RESULTS, SETUP_DETAILS, STATS_NOTES, STEPS, TRUST } from '../content/landing';
+import { ArcDiagram, DotField, SolutionArt } from '../landing/sections/Art';
 import '../landing.css';
 import '../landing-v2.css';
 import '../landing-dark.css';
 import '../landing-hero.css';
+import '../landing/sections/sections.css';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -92,6 +94,34 @@ export function Landing() {
         </Container>
       </section>
 
+      <section aria-labelledby="cred-t" className="lps lps-cred">
+        <Container>
+          <div className="lps-panel lps-cred-panel" data-reveal>
+            <div>
+              <Eyebrow>{CREDIBILITY.eyebrow}</Eyebrow>
+              <Heading level={2} size="lg" id="cred-t">{CREDIBILITY.title}</Heading>
+              <p className="lps-lede">{CREDIBILITY.text}</p>
+            </div>
+            <ul className="lps-chips" aria-label="Funciona com">
+              {CREDIBILITY.chips.map((chip) => <li key={chip}>{chip}</li>)}
+            </ul>
+          </div>
+        </Container>
+      </section>
+
+      <section aria-label="Indicadores do pacote" className="lps lps-stats">
+        <Container>
+          <dl className="lps-stat-grid" data-reveal-group>
+            {PRODUCT_STATS.map(({ value, label }, index) => (
+              <div key={label} className="lps-stat" data-reveal>
+                <dt>{label}</dt>
+                <dd><b>{value}</b><span>{STATS_NOTES[index]}</span></dd>
+              </div>
+            ))}
+          </dl>
+        </Container>
+      </section>
+
       <section id="problema" tabIndex={-1} aria-labelledby="problema-t" className="lp2-band lp2-band--wine">
         <Container>
           <div className="lp2-statement" data-reveal>
@@ -119,7 +149,8 @@ export function Landing() {
               <div className="lp2-prose" data-reveal>
                 {PRODUCT.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
               </div>
-              <p data-reveal><TextLink to="/#demonstracao">Ver como o pacote se organiza</TextLink></p>
+              <p data-reveal><TextLink to="/#demonstracao">{ABOUT.cta}</TextLink></p>
+              <DotField />
             </div>
             <div className="lp2-split-main">
               <Card as="aside" aria-label="Componentes do pacote" className="lp2-pack" data-reveal>
@@ -146,16 +177,50 @@ export function Landing() {
       <section id="recursos" tabIndex={-1} aria-labelledby="recursos-t" className="lp2-band lp2-band--tint">
         <Container>
           <Head id="recursos-t" center eyebrow={RESOURCES_SECTION.eyebrow} title={RESOURCES_SECTION.title} intro={RESOURCES_SECTION.description} />
-          <div className="lp2-bento" data-reveal-group>
-            {RESOURCE_CARDS.map(({ title, description, benefit }, index) => (
-              <Card key={title} as="article" className={`lp2-tile lp2-tile--${index + 1}`} data-reveal>
-                <span className="lp2-tile-icon"><ResourceIcon index={index} /></span>
-                <Heading level={3} size="md">{title}</Heading>
-                <p>{description}</p>
-                <p className="lp2-tile-benefit">{benefit}</p>
-              </Card>
+          <div className="lps-solutions" data-reveal-group>
+            {RESOURCE_CARDS.slice(0, 3).map(({ title, description, benefit, status }, index) => (
+              <article key={title} className={`lps-panel lps-sol lps-sol--${index + 1}`} data-reveal>
+                <SolutionArt index={index} />
+                <div className="lps-sol-body">
+                  <Heading level={3} size="md">{title}</Heading>
+                  <p>{description}</p>
+                  <p className="lps-sol-benefit">{benefit}</p>
+                  {status === 'planejado' && <StatusBadge status={status} />}
+                </div>
+              </article>
             ))}
           </div>
+          <ul className="lps-also" aria-label="Também no pacote" data-reveal-group>
+            {RESOURCE_CARDS.slice(3).map(({ title, description, status }, index) => (
+              <li key={title} data-reveal>
+                <span className="lps-also-icon"><ResourceIcon index={index + 3} /></span>
+                <div>
+                  <Heading level={3} size="sm">{title}</Heading>
+                  <p>{description}</p>
+                  {status === 'planejado' && <StatusBadge status={status} />}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Container>
+      </section>
+
+      <section aria-labelledby="arc-t" className="lps lps-arc">
+        <Container>
+          <ArcDiagram nodes={ARC.nodes} />
+          <Heading level={2} size="lg" id="arc-t" className="lps-arc-title" data-reveal>{ARC.statement}</Heading>
+          <Eyebrow>{BENEFITS_SECTION.eyebrow}</Eyebrow>
+          <p className="lps-arc-sub" data-reveal>{BENEFITS_SECTION.title}</p>
+          <ul className="lps-benefits" data-reveal-group>
+            {RESOURCE_CARDS.map(({ title, benefit, status }, index) => (
+              <li key={title} data-reveal>
+                <span className="lps-benefit-icon"><ResourceIcon index={index} /></span>
+                <strong className="lps-benefit-title">{title}</strong>
+                <p>{benefit}</p>
+                {status === 'planejado' && <StatusBadge status={status} />}
+              </li>
+            ))}
+          </ul>
         </Container>
       </section>
 
@@ -177,6 +242,22 @@ export function Landing() {
               <div className="lp2-stage-hud"><StatusHud /></div>
             </div>
           </div>
+        </Container>
+      </section>
+
+      <section aria-labelledby="res-t" className="lps lps-results">
+        <Container>
+          <Head id="res-t" center eyebrow={RESULTS.eyebrow} title={RESULTS.title} intro={RESULTS.intro} />
+          <ul className="lps-result-grid" data-reveal-group>
+            {RESULTS.items.map(({ title, text }, index) => (
+              <li key={title} className="lps-panel" data-reveal>
+                <span className="lp2-num" aria-hidden="true">{pad(index + 1)}</span>
+                <Heading level={3} size="md">{title}</Heading>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="lps-center" data-reveal><TextLink to="/#demonstracao">Ver a demonstração</TextLink></p>
         </Container>
       </section>
 
@@ -273,6 +354,22 @@ export function Landing() {
         </Container>
       </section>
 
+      <section aria-labelledby="ed-t" className="lps lps-editorial">
+        <Container>
+          <div className="lps-panel lps-editorial-panel" data-reveal>
+            <div>
+              <Eyebrow>{EDITORIAL.eyebrow}</Eyebrow>
+              <Heading level={2} size="lg" id="ed-t">{EDITORIAL.title}</Heading>
+              <p className="lps-lede">{EDITORIAL.text}</p>
+            </div>
+            <div className="lps-editorial-links">
+              <TextLink to="/#recursos">Ver recursos</TextLink>
+              <TextLink to="/#demonstracao">Ver a demonstração</TextLink>
+            </div>
+          </div>
+        </Container>
+      </section>
+
       <section id="cta" tabIndex={-1} aria-labelledby="cta-t" className="lp2-band lp2-band--wine lp2-cta">
         <Container>
           <div className="lp2-statement lp2-statement--center" data-reveal>
@@ -281,7 +378,7 @@ export function Landing() {
             <p className="lp2-lede">Conheça o Knust AI Setup e leve mais organização ao seu ambiente de desenvolvimento com inteligência artificial.</p>
             <div className="lp2-actions">
               <Link to="/#planos" className={buttonClasses({ size: 'lg', variant: 'secondary' })}>Ver planos</Link>
-              <TextLink to="/#produto">Conhecer o Setup</TextLink>
+              <TextLink to="/#demonstracao">Ver a demonstração</TextLink>
             </div>
           </div>
         </Container>

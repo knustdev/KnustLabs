@@ -1,0 +1,120 @@
+/* Sections below the hero. Everything is scoped to the landing (html[data-scene='dark'] / .lp); nothing touches :root or other routes. */
+
+/* Palette: wine -> black / graphite / red, landing only. Loaded after landing-dark.css. */
+html[data-scene='dark'] {
+  --bg: #050505;
+  --surface: #121212;
+  --surface-2: #1a1a1a;
+  --muted: #a3a3a3;
+  --signal-bright: #ff3445;
+  --signal: #ff3445;
+  --signal-soft: #ff6b78;
+  --lps-line: rgb(255 255 255 / 0.1);
+  --lps-glass: rgb(21 21 21 / 0.78);
+}
+html[data-scene='dark'] body { background: radial-gradient(ellipse 90% 50% at 50% 0%, #140607, #050505 70%) fixed, #050505; }
+html[data-scene='dark'] .site-foot { background: #030303; }
+html[data-scene='dark'] .lp .ui-eyebrow { color: var(--signal-bright); }
+html[data-scene='dark'] .lp .lp2-band--tint { background: #090909; }
+html[data-scene='dark'] .lp .lp2-band--wine { background: radial-gradient(ellipse 80% 120% at 50% 0%, #2a0a0f, #0a0505 70%); }
+html[data-scene='dark'] .lp .lp2-band--wine .ui-eyebrow { color: #fff; }
+html[data-scene='dark'] .lp .lp2-tile--1 { background: linear-gradient(160deg, #1d1d1d, #101010); border-color: var(--lps-line); }
+
+/* ---- Shared ---- */
+.lp .lps { padding-block: var(--space-8); }
+.lp .lps-panel {
+  position: relative;
+  min-width: 0;
+  padding: var(--space-6);
+  border: 1px solid var(--lps-line);
+  border-top-color: rgb(255 255 255 / 0.18);
+  border-radius: 1.25rem;
+  background: linear-gradient(180deg, rgb(26 26 26 / 0.85), rgb(14 14 14 / 0.92));
+  box-shadow: 0 24px 48px -28px rgb(0 0 0 / 0.9), inset 0 1px 0 rgb(255 255 255 / 0.04);
+}
+.lp .lps-lede { margin: var(--space-3) 0 0; max-width: 40rem; color: var(--muted); line-height: 1.6; }
+.lp .lps-center { text-align: center; margin: var(--space-6) 0 0; }
+
+/* ---- Credibility ---- */
+.lp .lps-cred-panel { display: grid; gap: var(--space-5); align-items: center; background: radial-gradient(ellipse 60% 140% at 100% 50%, rgb(229 34 50 / 0.16), transparent 70%), linear-gradient(180deg, rgb(26 26 26 / 0.85), rgb(14 14 14 / 0.92)); }
+.lp .lps-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.lp .lps-chips li { padding: 0.45rem 0.9rem; border: 1px solid rgb(255 255 255 / 0.16); border-radius: 999px; background: rgb(255 255 255 / 0.05); color: #f5f5f5; font: 500 0.875rem/1.2 var(--font-ui); }
+@media (min-width: 48rem) { .lp .lps-cred-panel { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-8); } .lp .lps-chips { justify-content: flex-end; max-width: 18rem; } }
+
+/* ---- Stats ---- */
+.lp .lps-stat-grid { display: grid; gap: var(--space-4); margin: 0; }
+.lp .lps-stat { min-width: 0; padding: var(--space-4) var(--space-2); text-align: center; border-top: 1px solid var(--lps-line); }
+.lp .lps-stat dt { margin: 0; color: var(--muted); font: 500 0.8125rem/1.3 var(--font-ui); letter-spacing: 0.04em; text-transform: uppercase; }
+.lp .lps-stat dd { margin: var(--space-2) 0 0; display: grid; gap: var(--space-2); justify-items: center; }
+.lp .lps-stat b { font: 800 clamp(2.5rem, 6vw, 3.75rem)/1 var(--font-ui); color: #fff; letter-spacing: -0.03em; }
+.lp .lps-stat span { max-width: 18rem; color: var(--muted); font-size: 0.875rem; line-height: 1.5; }
+@media (min-width: 48rem) { .lp .lps-stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .lp .lps-stat + .lps-stat { border-inline-start: 1px solid var(--lps-line); } .lp .lps-stat { border-top: 0; } }
+
+/* ---- About: dot field ---- */
+.lp .lps-dotfield { display: block; inline-size: 100%; max-inline-size: 22rem; block-size: auto; margin-top: var(--space-6); }
+.lp .lps-dot { fill: rgb(255 255 255 / 0.18); }
+.lp .lps-link { stroke: rgb(255 52 69 / 0.45); stroke-width: 1; }
+.lp .lps-node-halo { fill: rgb(229 34 50 / 0.18); }
+.lp .lps-node { fill: #ff3445; }
+
+/* ---- Solutions ---- */
+.lp .lps-solutions { display: grid; gap: var(--space-4); margin-top: var(--space-8); min-width: 0; }
+.lp .lps-sol { display: grid; gap: var(--space-4); align-content: start; overflow: hidden; }
+.lp .lps-sol-art { inline-size: 100%; max-block-size: 9rem; }
+.lp .lps-art-stroke { fill: none; stroke: rgb(255 52 69 / 0.7); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.lp .lps-art-fill { fill: #ff3445; stroke: none; }
+.lp .lps-sol-body { min-width: 0; }
+.lp .lps-sol-body p { margin: var(--space-2) 0 0; color: var(--muted); line-height: 1.55; }
+.lp .lps-sol-body .lps-sol-benefit { color: #f5f5f5; }
+@media (min-width: 64rem) {
+  .lp .lps-solutions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lp .lps-sol--1 { grid-column: 1 / -1; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; }
+  .lp .lps-sol--1 .lps-sol-art { max-block-size: 12rem; }
+}
+.lp .lps-also { display: grid; gap: var(--space-4); margin: var(--space-6) 0 0; padding: 0; list-style: none; }
+.lp .lps-also li { display: flex; gap: var(--space-3); min-width: 0; padding-block: var(--space-4); border-top: 1px solid var(--lps-line); }
+.lp .lps-also li > div { min-width: 0; }
+.lp .lps-also p { margin: var(--space-1) 0 0; color: var(--muted); font-size: 0.875rem; line-height: 1.5; }
+.lp .lps-also-icon { flex: none; display: grid; place-items: center; inline-size: 2.5rem; block-size: 2.5rem; border-radius: 0.75rem; background: rgb(229 34 50 / 0.16); color: #ff3445; }
+@media (min-width: 48rem) { .lp .lps-also { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); } }
+
+/* ---- Arc + benefits ---- */
+.lp .lps-arc { padding-block: var(--space-12) var(--space-12); text-align: center; overflow-x: clip; }
+.lp .lps-arc-svg { display: block; inline-size: min(100%, 52rem); block-size: auto; margin-inline: auto; }
+.lp .lps-arc-halo { fill: rgb(229 34 50 / 0.16); stroke: rgb(255 52 69 / 0.4); }
+.lp .lps-arc-core { fill: #ff3445; }
+.lp .lps-arc-node text { fill: #d6d6d6; font: 500 13px var(--font-ui); }
+.lp .lps-arc-title { max-width: 34rem; margin: var(--space-2) auto var(--space-8); }
+.lp .lps-arc-sub { margin: var(--space-2) 0 var(--space-6); color: var(--muted); }
+.lp .lps-benefits { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; text-align: start; }
+.lp .lps-benefits li { min-width: 0; padding: var(--space-5) var(--space-4); border-top: 1px solid var(--lps-line); }
+.lp .lps-benefits p { margin: var(--space-2) 0 0; color: var(--muted); font-size: 0.9375rem; line-height: 1.5; }
+.lp .lps-benefit-title { display: block; color: #f5f5f5; font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
+.lp .lps-benefits li > .status-badge { margin-top: var(--space-3); }
+.lp .lps-benefit-icon { display: inline-grid; place-items: center; margin-bottom: var(--space-3); color: #ff3445; }
+@media (min-width: 40rem) { .lp .lps-benefits { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lp .lps-benefits li:nth-child(even) { border-inline-start: 1px solid var(--lps-line); } }
+@media (min-width: 64rem) { .lp .lps-benefits { grid-template-columns: repeat(3, minmax(0, 1fr)); } .lp .lps-benefits li:nth-child(even) { border-inline-start: 0; } .lp .lps-benefits li:not(:nth-child(3n + 1)) { border-inline-start: 1px solid var(--lps-line); } }
+@media (prefers-reduced-motion: no-preference) {
+  .lp .lps-arc-halo { animation: lps-pulse 4s ease-in-out infinite; }
+  @keyframes lps-pulse { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+}
+
+/* ---- Demonstration panel (ExploreSetup stays; visor/hologram layout untouched) ---- */
+.lp #demonstracao .lp2-demo-main { padding: var(--space-3); border: 1px solid var(--lps-line); border-radius: 1.25rem; background: linear-gradient(180deg, rgb(20 20 20 / 0.9), rgb(8 8 8 / 0.95)); box-shadow: 0 30px 60px -30px rgb(229 34 50 / 0.35); }
+
+/* ---- Results ---- */
+.lp .lps-result-grid { display: grid; gap: var(--space-4); margin: var(--space-8) 0 0; padding: 0; list-style: none; }
+.lp .lps-result-grid p { margin: var(--space-2) 0 0; color: var(--muted); line-height: 1.55; }
+@media (min-width: 48rem) { .lp .lps-result-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ---- Plans (PlanCards untouched; only skin) ---- */
+.lp #planos .lp-plan, .lp #planos .lp-billing { border-color: var(--lps-line); }
+
+/* ---- Editorial ---- */
+.lp .lps-editorial-panel { display: grid; gap: var(--space-5); align-items: center; }
+.lp .lps-editorial-links { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+@media (min-width: 48rem) { .lp .lps-editorial-panel { grid-template-columns: minmax(0, 1fr) auto; } }
+
+/* ---- Final CTA: wide illuminated panel ---- */
+html[data-scene='dark'] .lp .lp2-cta.lp2-band--wine { border-block: 1px solid var(--lps-line); background: radial-gradient(ellipse 70% 130% at 50% 0%, rgb(229 34 50 / 0.32), transparent 70%), #080505; border-block: 1px solid var(--lps-line); }
+@media (max-width: 40rem) { .lp .lps-arc-node text { font-size: 26px; } }
