@@ -8,6 +8,8 @@ import { readCollapsed, writeCollapsed } from './collapse';
 import { PORTAL_NAV_GROUPS } from './nav';
 import { PortalDataProvider, usePortalData } from './usePortalData';
 import './portal.css';
+// Depois de portal.css: as regras escuras precisam vencer na mesma especificidade.
+import './portal-dark.css';
 
 const ICON_PROPS = { viewBox: '0 0 24 24', width: 18, height: 18, fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
 

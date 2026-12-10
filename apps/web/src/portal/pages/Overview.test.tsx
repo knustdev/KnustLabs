@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { planName, type DownloadCopy, type Entitlement, type LicenseInfo, type PaymentItem } from '../../lib/account';
 import type { Remote } from '../useRemote';
-import { OverviewView, type OverviewViewProps } from './Overview';
+import { bucketCopies, OverviewView, type OverviewViewProps } from './Overview';
 
 const loading: Remote<never> = { state: 'loading' };
 const unavailable: Remote<never> = { state: 'unavailable' };
@@ -168,5 +168,14 @@ describe('Overview', () => {
     // The shared Button still carries its own utilities; the page markup must not use the removed ones.
     expect(h).not.toMatch(/class="[^"]*\b(text-muted|mt-6|mt-4|text-accent-text|kp-min)\b/);
     expect(h).not.toContain('style="');
+  });
+});
+
+describe('bucketCopies', () => {
+  it('counts copies per day, oldest first, ignoring out-of-range and invalid dates', () => {
+    const now = Date.parse('2026-12-10T12:00:00');
+    const mk = (createdAt: string) => ({ createdAt }) as DownloadCopy;
+    const r = bucketCopies([mk('2026-12-10T08:00:00'), mk('2026-12-10T09:00:00'), mk('2026-12-08T09:00:00'), mk('2026-11-01T09:00:00'), mk('x')], 3, now);
+    expect(r).toEqual([1, 0, 2]);
   });
 });

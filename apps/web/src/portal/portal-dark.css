@@ -1,0 +1,150 @@
+/* Portal (área interna) escuro: decisão do dono em 2026-12-10, fiel à imagem de referência
+   (fundo quase preto ameixa, cards de vidro escuro, destaque lilás-rosado com brilho).
+   Site público, Login e Checkout continuam claros. Tokens sobrescritos só dentro de .kp-shell.
+   Aliases --k-* e --color-* são recalculados aqui porque var() em :root resolve no :root. */
+.kp-shell {
+  --bg: #0a0709;
+  --surface: #120c10;
+  --surface-2: #1a1117;
+  --ink: #f4eef1;
+  --muted: #9d9298;
+  --line: rgb(255 255 255 / 0.07);
+  --signal: #e8bcd6;
+  --signal-deep: #f4d7e7;
+  --signal-soft: #c78fb0;
+  --success: #6ee7a0;
+  --warning: #f2c46b;
+  --danger: #ff8a94;
+  --shadow-1: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --shadow-2: 0 18px 40px -12px rgb(0 0 0 / 0.7);
+  --shadow-3: 0 30px 60px -12px rgb(0 0 0 / 0.8);
+
+  --kp-glass: rgb(17 11 15 / 0.78);
+  --kp-glass-2: rgb(255 255 255 / 0.035);
+  --kp-glow: rgb(232 188 214 / 0.45);
+  --kp-pill-active: linear-gradient(135deg, #f1cfe2, #c99ab9);
+  --kp-on-accent: #1b0f16;
+  --kp-info: rgb(232 188 214 / 0.1);
+  --kp-bg-2: rgb(255 255 255 / 0.04);
+
+  --k-bg: var(--bg);
+  --k-surface: var(--surface);
+  --k-surface-2: var(--surface-2);
+  --k-text: var(--ink);
+  --k-text-muted: var(--muted);
+  --k-border: var(--line);
+  --k-accent: var(--signal);
+  --k-accent-hover: var(--signal-deep);
+  --k-accent-text: var(--signal);
+  --k-accent-contrast: var(--kp-on-accent);
+  --k-focus: var(--signal);
+  --k-hairline: var(--line);
+  --k-overlay: rgb(0 0 0 / 0.6);
+
+  color-scheme: dark;
+  background:
+    radial-gradient(ellipse 55% 45% at 12% 0%, rgb(92 38 72 / 0.35), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 95% 100%, rgb(92 38 72 / 0.28), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+html:has(.kp-shell), html:has(.kp-shell) body { background: #0a0709; color-scheme: dark; }
+
+/* Sidebar: card flutuante com cantos grandes. */
+@media (min-width: 900px) {
+  .kp-shell { grid-template-columns: 17.5rem minmax(0, 1fr); }
+  .kp-sidebar { top: 1rem; height: calc(100dvh - 2rem); margin: 1rem 0 1rem 1rem; border-radius: 24px; border: 1px solid var(--line); }
+  .kp-shell[data-collapsed] { grid-template-columns: 5.5rem minmax(0, 1fr); }
+}
+.kp-sidebar { background: var(--kp-glass); border-right: 1px solid var(--line); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.kp-product, .kp-nav-group { color: rgb(244 238 241 / 0.4); }
+.kp-nav-group-block + .kp-nav-group-block { border-top-color: var(--line); }
+.kp-link { border-radius: var(--radius-pill); color: rgb(244 238 241 / 0.72); }
+.kp-link::before { display: none; }
+.kp-link[aria-current='page'] { background: var(--kp-pill-active); color: var(--kp-on-accent); box-shadow: 0 0 24px -6px var(--kp-glow), inset 0 1px 0 rgb(255 255 255 / 0.5); }
+.kp-logout { border-radius: var(--radius-pill); color: rgb(244 238 241 / 0.72); }
+.kp-sidebar-foot { border-top-color: var(--line); }
+.kp-collapse { background: var(--kp-glass-2); border-color: var(--line); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .kp-link:not([aria-current='page']):hover, .kp-logout:hover { background: var(--kp-glass-2); color: var(--ink); }
+}
+
+/* Topbar: transparente, botões redondos de ícone, chip de conta. */
+.kp-topbar { background: color-mix(in srgb, #0a0709 70%, transparent); border-bottom: 0; padding-top: var(--space-4); padding-bottom: var(--space-4); }
+.kp-assist, .kp-iconbtn, .kp-menu-btn { background: var(--kp-glass); border-color: var(--line); color: var(--ink); }
+.kp-iconbtn { width: 2.75rem; height: 2.75rem; }
+.kp-search-input { min-height: 2.75rem; padding-left: 2.6rem; background: var(--kp-glass); border-color: var(--line); color: var(--ink); }
+.kp-search-input::placeholder { color: var(--muted); }
+.kp-search-ico { position: absolute; left: 1rem; top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; }
+.kp-search-pop, .kp-pop { background: #150e13; border-color: rgb(255 255 255 / 0.1); }
+.kp-account { display: inline-flex; align-items: center; gap: var(--space-3); min-height: 2.75rem; padding: 0.25rem var(--space-3) 0.25rem 0.25rem; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--kp-glass); color: var(--ink); cursor: pointer; text-align: left; }
+.kp-account:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.kp-avatar { display: inline-grid; place-items: center; flex: none; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--kp-pill-active); color: var(--kp-on-accent); font-weight: var(--weight-strong); font-size: var(--text-14); box-shadow: 0 0 16px -4px var(--kp-glow); }
+.kp-account-text { display: grid; line-height: 1.2; min-width: 0; }
+.kp-account-name { font-size: var(--text-14); font-weight: var(--weight-medium); }
+.kp-account-mail { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-12); color: var(--muted); }
+@media (hover: hover) and (pointer: fine) {
+  .kp-assist:hover, .kp-iconbtn:hover, .kp-account:hover { background: rgb(255 255 255 / 0.07); color: var(--signal-deep); }
+}
+@media (max-width: 899px) {
+  .kp-account-text { display: none; }
+  .kp-account { padding: 0.25rem; }
+}
+
+/* Título grande e branco, subtítulo cinza pequeno (como "Welcome, ..."). */
+.kp-main { max-width: 90rem; padding-top: clamp(1rem, 2vw, 1.5rem); }
+.kp-page-title { font-family: var(--font-ui); font-weight: var(--weight-strong); letter-spacing: -0.03em; color: #fff; }
+.kp-page-desc { font-size: var(--text-14); color: var(--muted); }
+.kp-shell h2, .kp-shell h3 { font-family: var(--font-ui); }
+.kp-crumb a { color: var(--signal); }
+
+/* Cards: vidro escuro, borda fina, cantos 20px. */
+.kp-card, .kp-state, .kp-surface--main, .kp-surface--status, .kp-surface--help, .kp-surface--instruction {
+  background: var(--kp-glass);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-4);
+  box-shadow: var(--shadow-1);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.kp-surface--help { border-style: dashed; }
+.kp-surface--instruction { border-left: 3px solid var(--signal-soft); }
+.kp-surface--secondary, .kp-surface--technical, .kp-surface--tip { background: var(--kp-glass-2); border-color: var(--line); border-radius: var(--radius-4); }
+.kp-surface--tip { border-left: 3px solid var(--signal-soft); }
+.kp-surface--notice { background: var(--kp-info); border-left: 3px solid var(--signal); border-radius: var(--radius-4); }
+.kp-surface--alert { background: var(--kp-info); border: 1px solid rgb(232 188 214 / 0.35); border-radius: var(--radius-4); }
+.kp-surface--alert .kp-callout-title { color: var(--signal-deep); }
+.kp-surface--action { background: var(--kp-pill-active); color: var(--kp-on-accent); box-shadow: 0 0 32px -8px var(--kp-glow); }
+.kp-surface--status .kp-chip { background: var(--kp-info); color: var(--signal-deep); }
+.kp-toast { background: #1d131a; color: var(--ink); border: 1px solid rgb(255 255 255 / 0.1); }
+.kp-toast--error { border-color: rgb(255 138 148 / 0.5); }
+.kp-tip-bubble { background: #1d131a; color: var(--ink); border: 1px solid rgb(255 255 255 / 0.1); }
+.kp-skeleton-bar { background: rgb(255 255 255 / 0.06); }
+.kp-skeleton-bar::after { background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.08), transparent); }
+
+/* Botões em pílula: primário lilás com brilho, secundário de vidro. */
+.kp-shell .k-btn.ui-btn.bg-accent { background: var(--kp-pill-active); color: var(--kp-on-accent); border: 0; box-shadow: 0 0 28px -6px var(--kp-glow), inset 0 1px 0 rgb(255 255 255 / 0.5); }
+.kp-shell .k-btn.ui-btn.bg-accent:hover:not(:disabled) { box-shadow: 0 0 36px -4px var(--kp-glow), inset 0 1px 0 rgb(255 255 255 / 0.6); }
+.kp-shell .k-btn.ui-btn.bg-bg { background: var(--kp-glass-2); border-color: rgb(255 255 255 / 0.12); color: var(--ink); }
+.kp-shell .k-btn.ui-btn.bg-bg:hover:not(:disabled) { border-color: rgb(255 255 255 / 0.3); }
+
+/* Campos, abas e listas. */
+.kp-shell :where(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) { background: var(--kp-glass-2); border-color: rgb(255 255 255 / 0.12); color: var(--ink); }
+.kp-shell :where(input, textarea)::placeholder { color: var(--muted); }
+.kp-shell .ui-tablist { gap: var(--space-2); border-bottom: 0; }
+.kp-shell .ui-tab { padding: 0.45rem 1rem; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--kp-glass-2); color: var(--muted); }
+.kp-shell .ui-tab[aria-selected='true'] { background: var(--kp-pill-active); border-color: transparent; color: var(--kp-on-accent); box-shadow: 0 0 18px -6px var(--kp-glow); }
+.kp-shell .ui-tab[aria-selected='true']::after { display: none; }
+.kp-shell .modal.ui-modal { background: #130c11; border-color: rgb(255 255 255 / 0.1); border-radius: var(--radius-4); }
+.kp-shell pre, .kp-shell code { background: rgb(0 0 0 / 0.35); color: var(--signal-deep); }
+.kp-shell a:not([class]) { color: var(--signal); }
+.kp-backdrop { background: rgb(0 0 0 / 0.6); }
+
+/* Pílulas reutilizáveis (seletor de período, abas do painel). */
+.kp-pills { display: inline-flex; flex-wrap: wrap; gap: var(--space-1); padding: 0.25rem; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--kp-glass-2); }
+.kp-pill { min-height: 2rem; padding: 0 0.9rem; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted); font: var(--weight-medium) var(--text-12)/1 var(--font-ui); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease); }
+.kp-pill[aria-pressed='true'], .kp-pill[aria-selected='true'] { background: var(--kp-pill-active); color: var(--kp-on-accent); box-shadow: 0 0 16px -6px var(--kp-glow); }
+.kp-pill:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .kp-pill:not([aria-pressed='true'], [aria-selected='true']):hover { color: var(--ink); }
+}
