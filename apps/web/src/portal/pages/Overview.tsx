@@ -6,9 +6,10 @@ import { AssistantDock } from '../assistant/AssistantDock';
 import { Callout } from '../components/Callout';
 import { PageHeader } from '../components/PageHeader';
 import { PortalState } from '../components/PortalState';
+import { canRetry, remoteMessage, RETRY_LABEL } from '../components/RemoteFallback';
 import { PORTAL_NAV } from '../nav';
 import { useBillingPortal } from '../useBillingPortal';
-import { usePortalData, type PortalStatus } from '../usePortalData';
+import { usePortalData, type PortalData, type PortalStatus } from '../usePortalData';
 import { useRemote, type Remote } from '../useRemote';
 import './Overview.css';
 
@@ -42,7 +43,7 @@ const ACTIVITY_FILTERS: { id: ActivityFilter; label: string }[] = [
 /** Eventos reais: pagamentos e cópias geradas, mais recentes primeiro. */
 function buildActivity(payments: Remote<PaymentItem[]>, copies: Remote<DownloadCopy[]>): Activity[] {
   const paid: Activity[] =
-    payments.state === 'ready'
+    payments.status === 'ready'
       ? payments.data.map((p, i) => ({
           key: `pay-${i}`,
           type: 'pay' as const,
@@ -51,7 +52,7 @@ function buildActivity(payments: Remote<PaymentItem[]>, copies: Remote<DownloadC
         }))
       : [];
   const made: Activity[] =
-    copies.state === 'ready'
+    copies.status === 'ready'
       ? copies.data.map((c) => ({ key: `copy-${c.id}`, type: 'copy' as const, label: `Cópia gerada · ${planName(c.planId)}`, date: c.createdAt }))
       : [];
   return [...paid, ...made].sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
@@ -79,17 +80,37 @@ function Chip({ tone, children }: { tone: 'on' | 'off'; children: ReactNode }) {
   return <span className={`kp-ov-chip kp-ov-chip--${tone}`}>{children}</span>;
 }
 
+type Retryable<R> = R & { retry?: () => void };
+type Failed = Retryable<Exclude<Remote<unknown>, { status: 'loading' | 'ready' }>>;
+
+/** Mensagem curta de um card ou gráfico cuja fonte falhou, com "Tentar novamente" só quando faz sentido. */
+function RemoteLine({ remote }: { remote: Failed }) {
+  return (
+    <p className="kp-ov-card-text" role={remote.status === 'error' ? 'alert' : undefined}>
+      {remoteMessage(remote)}
+      {remote.retry && canRetry(remote) && (
+        <>
+          {' '}
+          <button type="button" className="kp-ov-text-link" onClick={remote.retry}>
+            {RETRY_LABEL}
+          </button>
+        </>
+      )}
+    </p>
+  );
+}
+
 /** Card de resumo: título, ícone, estado (carregando/indisponível/dado), indicador e ação relacionada. */
 function SummaryCard({
   title,
   iconPath,
-  state,
+  remote,
   children,
   action,
 }: {
   title: string;
   iconPath: string[];
-  state: Remote<unknown>['state'];
+  remote: Retryable<Remote<unknown>>;
   children?: ReactNode;
   action: ReactNode;
 }) {
@@ -99,9 +120,9 @@ function SummaryCard({
         <Icon paths={iconPath} />
         <h2 className="kp-ov-card-title">{title}</h2>
       </header>
-      {state === 'loading' && <p className="kp-ov-card-text">Carregando…</p>}
-      {state === 'unavailable' && <p className="kp-ov-card-text">Indisponível no momento.</p>}
-      {state === 'ready' && children}
+      {remote.status === 'loading' && <p className="kp-ov-card-text">Carregando…</p>}
+      {remote.status !== 'loading' && remote.status !== 'ready' && <RemoteLine remote={remote} />}
+      {remote.status === 'ready' && children}
       <div className="kp-ov-card-action">{action}</div>
     </section>
   );
@@ -136,9 +157,9 @@ function dayLabel(now: number, back: number): string {
 const copiesWord = (n: number) => (n === 1 ? 'cópia' : 'cópias');
 
 /** Card largo com gráfico de área das cópias por dia (7, 30 ou 90 dias), a partir de downloads[].createdAt. */
-function UsageChart({ downloads, now }: { downloads: Remote<DownloadCopy[]>; now: number }) {
+function UsageChart({ downloads, now }: { downloads: Retryable<Remote<DownloadCopy[]>>; now: number }) {
   const [days, setDays] = useState<(typeof PERIODS)[number]>(30);
-  const counts = bucketCopies(downloads.state === 'ready' ? downloads.data : [], days, now);
+  const counts = bucketCopies(downloads.status === 'ready' ? downloads.data : [], days, now);
   const total = counts.reduce((a, b) => a + b, 0);
   const top = Math.max(...counts);
   const peak = counts.lastIndexOf(top);
@@ -147,14 +168,14 @@ function UsageChart({ downloads, now }: { downloads: Remote<DownloadCopy[]>; now
   const y = (n: number) => CHART_H - 12 - (n / max) * (CHART_H - 48);
   const line = counts.map((n, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(n).toFixed(1)}`).join(' ');
   const peakDay = dayLabel(now, days - 1 - peak);
-  const capped = downloads.state === 'ready' && downloads.data.length >= DOWNLOAD_CAP;
+  const capped = downloads.status === 'ready' && downloads.data.length >= DOWNLOAD_CAP;
 
   return (
     <section className="kp-surface kp-surface--main kp-ov-chart" aria-labelledby="ov-usage">
       <header className="kp-ov-chart-head">
         <div>
           <h2 id="ov-usage" className="kp-ov-panel-title">Cópias por dia</h2>
-          {downloads.state === 'ready' && (
+          {downloads.status === 'ready' && (
             <p className="kp-ov-chart-total">
               {total} {copiesWord(total)} em {days} dias
             </p>
@@ -168,10 +189,10 @@ function UsageChart({ downloads, now }: { downloads: Remote<DownloadCopy[]>; now
           ))}
         </div>
       </header>
-      {downloads.state === 'loading' && <p className="kp-ov-card-text">Carregando…</p>}
-      {downloads.state === 'unavailable' && <p className="kp-ov-card-text">Indisponível no momento.</p>}
-      {downloads.state === 'ready' && total === 0 && <p className="kp-ov-card-text">Nenhuma cópia gerada nos últimos {days} dias.</p>}
-      {downloads.state === 'ready' && total > 0 && (
+      {downloads.status === 'loading' && <p className="kp-ov-card-text">Carregando…</p>}
+      {downloads.status !== 'loading' && downloads.status !== 'ready' && <RemoteLine remote={downloads} />}
+      {downloads.status === 'ready' && total === 0 && <p className="kp-ov-card-text">Nenhuma cópia gerada nos últimos {days} dias.</p>}
+      {downloads.status === 'ready' && total > 0 && (
         <figure className="kp-ov-plot">
           <p className="kp-ov-tip" aria-hidden="true">
             <span className="kp-ov-tip-date">Pico em {peakDay}</span>
@@ -213,9 +234,10 @@ function UsageChart({ downloads, now }: { downloads: Remote<DownloadCopy[]>; now
 export interface OverviewViewProps {
   status: PortalStatus;
   entitlement: Entitlement | null;
-  license: Remote<LicenseInfo>;
-  downloads: Remote<DownloadCopy[]>;
-  payments: Remote<PaymentItem[]>;
+  license: Retryable<Remote<LicenseInfo>>;
+  downloads: Retryable<Remote<DownloadCopy[]>>;
+  payments: Retryable<Remote<PaymentItem[]>>;
+  entitlementError?: PortalData['entitlementError'];
   portalBusy?: boolean;
   portalError?: boolean;
   onManage: () => void;
@@ -230,6 +252,7 @@ export function OverviewView({
   license,
   downloads,
   payments,
+  entitlementError = null,
   portalBusy = false,
   portalError = false,
   onManage,
@@ -237,16 +260,20 @@ export function OverviewView({
   now = Date.now(),
 }: OverviewViewProps) {
   const [filter, setFilter] = useState<ActivityFilter>('all');
-  const lic = license.state === 'ready' ? license.data : null;
+  const lic = license.status === 'ready' ? license.data : null;
   const subEnd = ent?.kind === 'subscription' && ent.currentPeriodEnd ? formatDate(ent.currentPeriodEnd) : null;
-  const entState: Remote<unknown>['state'] = ent ? 'ready' : status === 'loading' ? 'loading' : 'unavailable';
-  const copiesCount = downloads.state === 'ready' ? downloads.data.length : 0;
-  const lastPayment = payments.state === 'ready' ? (payments.data[0] ?? null) : null;
+  const entRemote: Remote<unknown> = ent
+    ? { status: 'ready', data: ent }
+    : status === 'loading'
+      ? { status: 'loading' }
+      : (entitlementError ?? { status: 'error', kind: 'server', retryable: false });
+  const copiesCount = downloads.status === 'ready' ? downloads.data.length : 0;
+  const lastPayment = payments.status === 'ready' ? (payments.data[0] ?? null) : null;
   const allActivity = buildActivity(payments, downloads);
   const activity = (filter === 'all' ? allActivity : allActivity.filter((a) => a.type === filter)).slice(0, 8);
   const remotes = [payments, downloads];
-  const activityLoading = remotes.some((r) => r.state === 'loading');
-  const activityUnavailable = remotes.some((r) => r.state === 'unavailable');
+  const activityLoading = remotes.some((r) => r.status === 'loading');
+  const activityFailed = remotes.find((r): r is Failed => r.status !== 'loading' && r.status !== 'ready');
 
   return (
     <>
@@ -259,7 +286,7 @@ export function OverviewView({
         {ent?.active && <p className="kp-ov-kpi-value">{planName(ent.planId)}</p>}
         <div className="kp-ov-welcome-text" role="status">
           {status === 'loading' && <p>Carregando…</p>}
-          {status === 'unavailable' && <p>Não foi possível consultar sua conta agora. Tente novamente em instantes.</p>}
+          {status === 'unavailable' && <p>{entitlementError ? remoteMessage(entitlementError) : 'Não foi possível consultar sua conta agora. Tente novamente em instantes.'}</p>}
           {ent && ent.active && (
             <p>
               Acesso ativo: plano <strong>{planName(ent.planId)}</strong>
@@ -318,10 +345,8 @@ export function OverviewView({
           </ol>
         ) : activityLoading ? (
           <PortalState variant="loading" title="Carregando atividade" />
-        ) : activityUnavailable ? (
-          <PortalState variant="unavailable" title="Atividade indisponível">
-            <p>Não foi possível carregar sua atividade agora. Tente novamente em instantes.</p>
-          </PortalState>
+        ) : activityFailed ? (
+          <RemoteLine remote={activityFailed} />
         ) : allActivity.length > 0 ? (
           <p className="kp-ov-card-text">Nenhum item neste filtro.</p>
         ) : (
@@ -333,7 +358,7 @@ export function OverviewView({
         <SummaryCard
           title="Produto"
           iconPath={navItem('/conta/produto')?.icon ?? []}
-          state={entState}
+          remote={entRemote}
           action={<Link to="/conta/produto" className="kp-ov-text-link">Ver produto</Link>}
         >
           {ent && <p className="kp-ov-card-value">{ent.active ? planName(ent.planId) : 'Nenhum produto ativo'}</p>}
@@ -343,7 +368,7 @@ export function OverviewView({
         <SummaryCard
           title="Licença"
           iconPath={navItem('/conta/licenca')?.icon ?? []}
-          state={license.state}
+          remote={license}
           action={<Link to="/conta/licenca" className="kp-ov-text-link">Ver licença</Link>}
         >
           {lic && (
@@ -357,7 +382,7 @@ export function OverviewView({
         <SummaryCard
           title="Cópias 24 h"
           iconPath={navItem('/conta/downloads')?.icon ?? []}
-          state={license.state}
+          remote={license}
           action={<Link to="/conta/licenca" className="kp-ov-text-link">Ver limite</Link>}
         >
           {lic && (
@@ -376,7 +401,7 @@ export function OverviewView({
         <SummaryCard
           title="Modalidade"
           iconPath={navItem('/conta/assinatura')?.icon ?? []}
-          state={entState}
+          remote={entRemote}
           action={
             ent?.kind === 'subscription' ? (
               <Button variant="secondary" loading={portalBusy} onClick={onManage}>
@@ -410,7 +435,7 @@ export function OverviewView({
         <SummaryCard
           title="Downloads"
           iconPath={navItem('/conta/downloads')?.icon ?? []}
-          state={downloads.state}
+          remote={downloads}
           action={<Link to="/conta/downloads" className="kp-ov-text-link">Ver downloads</Link>}
         >
           <p className="kp-ov-card-value">{copiesCount >= DOWNLOAD_CAP ? `${DOWNLOAD_CAP}+` : copiesCount}</p>
@@ -420,7 +445,7 @@ export function OverviewView({
         <SummaryCard
           title="Último pagamento"
           iconPath={navItem('/conta/assinatura')?.icon ?? []}
-          state={payments.state}
+          remote={payments}
           action={<Link to="/conta/assinatura" className="kp-ov-text-link">Ver cobrança</Link>}
         >
           <p className="kp-ov-card-value">{lastPayment ? (formatDate(lastPayment.date) ?? '—') : 'Nenhum pagamento'}</p>
@@ -463,7 +488,7 @@ export function OverviewView({
 }
 
 export function Overview() {
-  const { token, status, entitlement, logout } = usePortalData();
+  const { token, status, entitlement, entitlementError, logout } = usePortalData();
   const license = useRemote(fetchLicense, token);
   const downloads = useRemote(fetchDownloads, token);
   const payments = useRemote(fetchPayments, token);
@@ -474,6 +499,7 @@ export function Overview() {
       <OverviewView
         status={status}
         entitlement={entitlement}
+        entitlementError={entitlementError}
         license={license}
         downloads={downloads}
         payments={payments}

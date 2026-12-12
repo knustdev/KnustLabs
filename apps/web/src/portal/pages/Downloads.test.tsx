@@ -47,7 +47,7 @@ describe('DownloadsView', () => {
     expect(h).toContain('Não informado');
     expect(h).toContain('Compatibilidade');
     expect(h).toContain('Finalidade');
-    expect(dl({ copies: { state: 'ready', data: [] } })).toContain('Nenhum download realizado ainda');
+    expect(dl({ copies: { status: 'ready', data: [] } })).toContain('Nenhum download realizado ainda');
   });
 
   it('inactive: no download button, explains', () => {
@@ -80,26 +80,26 @@ describe('DownloadsView', () => {
   });
 
   it('daily limit uses real license usage, generic notice otherwise', () => {
-    expect(dl({ license: { state: 'ready', data: license } })).toContain('Cópias nas últimas 24 h: 2 de 5.');
-    expect(dl({ license: { state: 'unavailable' } })).toContain('Limite de 5 cópias por dia.');
+    expect(dl({ license: { status: 'ready', data: license } })).toContain('Cópias nas últimas 24 h: 2 de 5.');
+    expect(dl({ license: { status: 'error', kind: 'server', retryable: true } })).toContain('Limite de 5 cópias por dia.');
   });
 
   it('shows SHA-256 with copy and verification only when API sends a valid hash', () => {
-    const withHash = dl({ copies: { state: 'ready', data: [{ id: 'KN-1', planId: 'anual', createdAt: '2026-12-01T10:00:00Z', sha256: SHA }] } });
+    const withHash = dl({ copies: { status: 'ready', data: [{ id: 'KN-1', planId: 'anual', createdAt: '2026-12-01T10:00:00Z', sha256: SHA }] } });
     expect(withHash).toContain(SHA);
     expect(withHash).toContain('Copiar SHA-256');
     expect(withHash).toContain('Get-FileHash -Algorithm SHA256');
     expect(withHash).toContain('sha256sum');
-    const invalid = dl({ copies: { state: 'ready', data: [{ id: 'KN-1', planId: 'anual', createdAt: '2026-12-01T10:00:00Z', sha256: 'nope' }] } });
+    const invalid = dl({ copies: { status: 'ready', data: [{ id: 'KN-1', planId: 'anual', createdAt: '2026-12-01T10:00:00Z', sha256: 'nope' }] } });
     expect(invalid).not.toContain('Copiar SHA-256');
     expect(invalid).toContain('aguardando publicação pela API');
   });
 
   it('copies history: loading, unavailable, empty and table', () => {
     expect(dl()).toContain('Carregando histórico');
-    expect(dl({ copies: { state: 'unavailable' } })).toContain('Não foi possível carregar o histórico');
-    expect(dl({ copies: { state: 'ready', data: [] } })).toContain('Nenhum download realizado ainda');
-    const t = dl({ copies: { state: 'ready', data: [{ id: 'KN-ABC123', planId: 'anual', createdAt: '2026-12-01T10:00:00Z' }] } });
+    expect(dl({ copies: { status: 'error', kind: 'server', retryable: true } })).toContain('O serviço está com problemas agora.');
+    expect(dl({ copies: { status: 'ready', data: [] } })).toContain('Nenhum download realizado ainda');
+    const t = dl({ copies: { status: 'ready', data: [{ id: 'KN-ABC123', planId: 'anual', createdAt: '2026-12-01T10:00:00Z' }] } });
     expect(t).toContain('KN-ABC123');
     expect(t).toContain('Anual');
     expect(t).toContain('01/12/2026');
@@ -115,7 +115,7 @@ describe('DownloadsView', () => {
 
   it('history shows the last-50 note, search/sort/category controls and no-results state', () => {
     const data = [{ id: 'KN-1', planId: 'anual', createdAt: '2026-12-01T10:00:00Z' }];
-    const h = dl({ copies: { state: 'ready', data } });
+    const h = dl({ copies: { status: 'ready', data } });
     expect(h).toContain('últimas 50 cópias');
     expect(h).toContain('Buscar');
     expect(h).toContain('Ordenar por');

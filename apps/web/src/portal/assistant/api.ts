@@ -2,13 +2,13 @@
  * Client for the PROPOSED assistant contract (backend does not exist yet):
  *   POST /me/assistant/messages  { conversationId?, message } -> { conversationId, reply, sources: [{ title, to }], handoff? }
  *   GET  /me/assistant/conversations -> { items: [...] }
- * 404/501/other non-OK/network/malformed = 'unavailable'. Never fabricates a reply.
+ * 404/501 = 'notAvailable' (contract not shipped); other non-OK/network/malformed = 'unavailable'. Never fabricates a reply.
  */
 const API = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
 
 export interface AssistantSource { title: string; to: string }
 export interface AssistantReply { conversationId: string; reply: string; sources: AssistantSource[]; handoff: boolean }
-export type SendResult = { ok: true; data: AssistantReply } | { ok: false; reason: 'unauthorized' | 'unavailable' };
+export type SendResult = { ok: true; data: AssistantReply } | { ok: false; reason: 'unauthorized' | 'unavailable' | 'notAvailable' };
 
 /** Only in-app paths are accepted as links (blocks javascript:, external and protocol-relative urls). */
 const isInternal = (to: unknown): to is string => typeof to === 'string' && /^\/(?!\/)/.test(to);
@@ -38,6 +38,7 @@ export async function sendAssistantMessage(
       body: JSON.stringify(input),
     });
     if (res.status === 401) return { ok: false, reason: 'unauthorized' };
+    if (res.status === 404 || res.status === 501) return { ok: false, reason: 'notAvailable' };
     if (!res.ok) return { ok: false, reason: 'unavailable' };
     const data = parseReply(await res.json());
     return data ? { ok: true, data } : { ok: false, reason: 'unavailable' };
@@ -51,10 +52,11 @@ export interface ConversationSummary { id: string; updatedAt?: string }
 export async function fetchAssistantConversations(
   token: string,
   fetchImpl: typeof fetch = fetch,
-): Promise<ConversationSummary[] | 'unauthorized' | null> {
+): Promise<ConversationSummary[] | 'unauthorized' | 'notAvailable' | null> {
   try {
     const res = await fetchImpl(`${API}/me/assistant/conversations`, { headers: { authorization: `Bearer ${token}` } });
     if (res.status === 401) return 'unauthorized';
+    if (res.status === 404 || res.status === 501) return 'notAvailable';
     if (!res.ok) return null;
     const v = ((await res.json()) as { items?: unknown } | null)?.items;
     return Array.isArray(v) ? (v as ConversationSummary[]) : null;

@@ -34,7 +34,7 @@ export function AssistantHistory({ token, fetchImpl }: { token: string | null; f
     let live = true;
     void fetchAssistantConversations(token, fetchImpl).then((r) => {
       if (!live) return;
-      setState(r === 'unauthorized' ? { kind: 'expired' } : r === null ? { kind: 'unavailable' } : { kind: 'ready', items: r });
+      setState(r === 'unauthorized' ? { kind: 'expired' } : r === null || r === 'notAvailable' ? { kind: 'unavailable' } : { kind: 'ready', items: r });
     });
     return () => {
       live = false;

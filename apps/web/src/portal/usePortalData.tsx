@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { fetchEntitlement, type Entitlement } from '../lib/account';
+import { fetchEntitlement, type Entitlement, type RemoteResult } from '../lib/account';
+import { logRemoteError } from './useRemote';
 import { clearSession, getSession, parseAuthError, parseAuthHash, saveSession } from '../lib/auth';
 
 export type PortalStatus = 'loading' | 'ready' | 'unavailable';
@@ -9,6 +10,8 @@ export interface PortalData {
   token: string;
   status: PortalStatus;
   entitlement: Entitlement | null;
+  /** Why the entitlement is missing (not available, forbidden, server...); null while loading or when ready. */
+  entitlementError: Exclude<RemoteResult<Entitlement>, { status: 'ready' }> | null;
   logout: () => void;
 }
 
@@ -20,6 +23,7 @@ export function PortalDataProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [status, setStatus] = useState<PortalStatus>('loading');
   const [entitlement, setEntitlement] = useState<Entitlement | null>(null);
+  const [entitlementError, setEntitlementError] = useState<PortalData['entitlementError']>(null);
 
   useEffect(() => {
     if (parseAuthError(window.location.hash)) {
@@ -41,13 +45,17 @@ export function PortalDataProvider({ children }: { children: ReactNode }) {
     let live = true;
     void fetchEntitlement(session.token).then((r) => {
       if (!live) return;
-      if (r === 'unauthorized') {
+      logRemoteError('entitlement', r);
+      if (r.status === 'error' && r.kind === 'auth') {
         clearSession();
         navigate('/entrar', { replace: true, state: { notice: 'session' } });
-      } else if (r) {
-        setEntitlement(r);
+      } else if (r.status === 'ready') {
+        setEntitlement(r.data);
         setStatus('ready');
-      } else setStatus('unavailable');
+      } else {
+        setEntitlementError(r);
+        setStatus('unavailable');
+      }
     });
     return () => {
       live = false;
@@ -61,13 +69,14 @@ export function PortalDataProvider({ children }: { children: ReactNode }) {
             token,
             status,
             entitlement,
+            entitlementError,
             logout: () => {
               clearSession();
               navigate('/', { replace: true });
             },
           }
         : null,
-    [token, status, entitlement, navigate],
+    [token, status, entitlement, entitlementError, navigate],
   );
 
   return value ? <PortalContext.Provider value={value}>{children}</PortalContext.Provider> : null;

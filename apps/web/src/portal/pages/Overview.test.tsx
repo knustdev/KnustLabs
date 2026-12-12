@@ -5,8 +5,8 @@ import { planName, type DownloadCopy, type Entitlement, type LicenseInfo, type P
 import type { Remote } from '../useRemote';
 import { bucketCopies, OverviewView, type OverviewViewProps } from './Overview';
 
-const loading: Remote<never> = { state: 'loading' };
-const unavailable: Remote<never> = { state: 'unavailable' };
+const loading: Remote<never> = { status: 'loading' };
+const unavailable: Remote<never> = { status: 'error', kind: 'server', retryable: true };
 
 const lifetime: Entitlement = { active: true, kind: 'lifetime', planId: 'vitalicio', currentPeriodEnd: null, cancelAtPeriodEnd: false };
 const subscription: Entitlement = {
@@ -33,9 +33,9 @@ const license: LicenseInfo = {
 const base = (over: Partial<OverviewViewProps> = {}): OverviewViewProps => ({
   status: 'ready',
   entitlement: lifetime,
-  license: { state: 'ready', data: license },
-  downloads: { state: 'ready', data: [] },
-  payments: { state: 'ready', data: [] },
+  license: { status: 'ready', data: license },
+  downloads: { status: 'ready', data: [] },
+  payments: { status: 'ready', data: [] },
   onManage: () => {},
   onLogout: () => {},
   ...over,
@@ -60,12 +60,12 @@ describe('Overview', () => {
   });
 
   it('greets by licensee when the license provides one', () => {
-    const h = render({ license: { state: 'ready', data: { ...license, licensee: 'Maria Teste' } } });
+    const h = render({ license: { status: 'ready', data: { ...license, licensee: 'Maria Teste' } } });
     expect(h).toContain('Olá, Maria Teste');
   });
 
   it('renders exactly six summary cards with their titles', () => {
-    const h = render({ payments: { state: 'ready', data: [] } });
+    const h = render({ payments: { status: 'ready', data: [] } });
     expect(h.match(/class="[^"]*\bkp-ov-card(?=[\s"])/g)).toHaveLength(6);
     for (const title of ['Produto', 'Licença', 'Cópias 24 h', 'Modalidade', 'Downloads', 'Último pagamento']) {
       expect(h).toContain(`aria-label="${title}"`);
@@ -108,13 +108,13 @@ describe('Overview', () => {
   });
 
   it('downloads card counts copies and shows 50+ at the cap', () => {
-    expect(render({ downloads: { state: 'ready', data: copies(3) } })).toMatch(/kp-ov-card-value">3</);
-    expect(render({ downloads: { state: 'ready', data: copies(50) } })).toMatch(/kp-ov-card-value">50\+</);
+    expect(render({ downloads: { status: 'ready', data: copies(3) } })).toMatch(/kp-ov-card-value">3</);
+    expect(render({ downloads: { status: 'ready', data: copies(50) } })).toMatch(/kp-ov-card-value">50\+</);
   });
 
   it('last payment card shows date without amount, or an honest empty state', () => {
     const payments: PaymentItem[] = [{ kind: 'purchase', planId: 'vitalicio', status: 'paid', date: '2026-11-01T10:00:00Z', refunded: false, disputed: false }];
-    const h = render({ payments: { state: 'ready', data: payments } });
+    const h = render({ payments: { status: 'ready', data: payments } });
     expect(h).toContain('01/11/2026');
     expect(h).not.toContain('R$');
     expect(render()).toContain('Nenhum pagamento');
@@ -130,16 +130,41 @@ describe('Overview', () => {
 
   it('unavailable state: honest message, no invented numbers', () => {
     const h = render({ status: 'unavailable', entitlement: null, license: unavailable, downloads: unavailable, payments: unavailable });
-    expect(h).toContain('Indisponível no momento.');
-    expect(h).toContain('Atividade indisponível');
+    expect(h).toContain('O serviço está com problemas agora.');
+    expect(h).not.toContain('Indisponível no momento.');
     expect(h).not.toContain(' de ');
+  });
+
+  it('license failure keeps the Modalidade card (and entitlement cards) working', () => {
+    const h = render({
+      entitlement: subscription,
+      license: { status: 'error', kind: 'timeout', retryable: true, retry: () => {} },
+    });
+    const modalidade = /aria-label="Modalidade">([\s\S]*?)<\/section>/.exec(h)?.[1] ?? '';
+    expect(modalidade).toContain('Recorrente');
+    expect(modalidade).not.toContain('demorou demais');
+    const licenca = /aria-label="Licença">([\s\S]*?)<\/section>/.exec(h)?.[1] ?? '';
+    expect(licenca).toContain('A consulta demorou demais.');
+    expect(licenca).toContain('Tentar novamente');
+  });
+
+  it('notAvailable shows the plain text, no retry; non-retryable error has no retry', () => {
+    const h = render({ license: { status: 'notAvailable' }, payments: { status: 'error', kind: 'forbidden', httpStatus: 403, retryable: false, retry: () => {} } });
+    expect(h).toContain('Recurso ainda não disponível');
+    expect(h).toContain('Você não tem permissão para ver isto.');
+    expect(h).not.toContain('Tentar novamente');
+  });
+
+  it('entitlement failure is explained by its own kind', () => {
+    const h = render({ status: 'unavailable', entitlement: null, entitlementError: { status: 'error', kind: 'network', retryable: true } });
+    expect(h).toContain('Sem conexão com o servidor');
   });
 
   it('activity lists real payments and copies, newest first', () => {
     const payments: PaymentItem[] = [{ kind: 'purchase', planId: 'vitalicio', status: 'paid', date: '2026-11-01T10:00:00Z', refunded: false, disputed: false }];
     const h = render({
-      payments: { state: 'ready', data: payments },
-      downloads: { state: 'ready', data: [{ id: 'KN-ZZZ', planId: 'vitalicio', createdAt: '2026-12-01T10:00:00Z' }] },
+      payments: { status: 'ready', data: payments },
+      downloads: { status: 'ready', data: [{ id: 'KN-ZZZ', planId: 'vitalicio', createdAt: '2026-12-01T10:00:00Z' }] },
     });
     expect(h).toContain(`Cópia gerada · ${planName('vitalicio')}`);
     expect(h).toContain(`Compra única · ${planName('vitalicio')}`);

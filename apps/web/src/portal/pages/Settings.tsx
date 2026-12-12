@@ -11,7 +11,7 @@ import { PageHeader } from '../components/PageHeader';
 import { PortalState } from '../components/PortalState';
 import { UnavailableCard } from '../components/UnavailableCard';
 import { usePortalData } from '../usePortalData';
-import { useRemote } from '../useRemote';
+import { fromLegacy, useRemote } from '../useRemote';
 import './Settings.css';
 
 const SECTIONS = [
@@ -85,11 +85,11 @@ function Section({ id, title, description, children }: { id: string; title: stri
 }
 
 function Profile({ token }: { token: string }) {
-  const user = useRemote(fetchAuthUser, token);
+  const user = useRemote(fromLegacy(fetchAuthUser), token);
   const license = useRemote(fetchLicense, token);
-  const email = user.state === 'ready' ? user.data.email : null;
-  const licensee = license.state === 'ready' ? license.data.licensee : null;
-  const loading = user.state === 'loading' || license.state === 'loading';
+  const email = user.status === 'ready' ? user.data.email : null;
+  const licensee = license.status === 'ready' ? license.data.licensee : null;
+  const loading = user.status === 'loading' || license.status === 'loading';
   return (
     <dl className="kp-settings-dl">
       <dt>E-mail</dt>

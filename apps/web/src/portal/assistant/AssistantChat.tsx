@@ -34,7 +34,7 @@ export const FALLBACK_LINKS = [
 ] as const;
 
 type Msg = { id: number; role: 'user' | 'assistant'; text: string; sources?: AssistantSource[]; handoff?: boolean };
-type Status = 'idle' | 'sending' | 'unavailable' | 'unauthorized';
+type Status = 'idle' | 'sending' | 'unavailable' | 'notAvailable' | 'unauthorized';
 
 export function Unavailable({ expired = false, onRetry }: { expired?: boolean; onRetry?: () => void }) {
   return (
@@ -160,7 +160,7 @@ export function AssistantChat({
           </div>
         ))}
         {status === 'sending' && <p className="ac-thinking">Processando sua pergunta…</p>}
-        {(status === 'unavailable' || status === 'unauthorized') && (
+        {(status === 'unavailable' || status === 'notAvailable' || status === 'unauthorized') && (
           <Unavailable
             expired={status === 'unauthorized'}
             onRetry={status === 'unavailable' ? () => void send(lastMessage.current) : undefined}

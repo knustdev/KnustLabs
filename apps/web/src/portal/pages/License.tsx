@@ -6,6 +6,7 @@ import { PageHeader } from '../components/PageHeader';
 import { PortalState } from '../components/PortalState';
 import { useToast } from '../components/Toast';
 import { usePortalData, type PortalStatus } from '../usePortalData';
+import { RemoteFallback } from '../components/RemoteFallback';
 import { useRemote, type Remote } from '../useRemote';
 import { useCopy } from '../useCopy';
 import './License.css';
@@ -38,14 +39,9 @@ function Section({ id, title, note, children, tone = 'main' }: { id: string; tit
   );
 }
 
-function LicenseDetails({ license }: { license: Remote<LicenseInfo> }) {
-  if (license.state === 'loading') return <PortalState variant="loading" title="Carregando detalhes da licença" />;
-  if (license.state === 'unavailable')
-    return (
-      <PortalState variant="unavailable" title="Detalhes da licença indisponíveis">
-        <p>Não foi possível carregar os detalhes agora. Tente novamente em instantes.</p>
-      </PortalState>
-    );
+function LicenseDetails({ license }: { license: Remote<LicenseInfo> & { retry?: () => void } }) {
+  if (license.status === 'loading') return <PortalState variant="loading" title="Carregando detalhes da licença" />;
+  if (license.status !== 'ready') return <RemoteFallback remote={license} title="Detalhes da licença" onRetry={license.retry} />;
   const l = license.data;
   const end = l.currentPeriodEnd ? formatDate(l.currentPeriodEnd) : null;
   const issued = l.latestCopy ? formatDate(l.latestCopy.createdAt) : null;
@@ -110,14 +106,9 @@ const HISTORY_COLUMNS: TableColumn<DownloadCopy>[] = [
   { key: 'date', header: 'Data', cell: (c) => formatDate(c.createdAt) ?? '—' },
 ];
 
-function CopyHistory({ copies }: { copies: Remote<DownloadCopy[]> }) {
-  if (copies.state === 'loading') return <PortalState variant="loading" title="Carregando histórico de cópias" />;
-  if (copies.state === 'unavailable')
-    return (
-      <PortalState variant="unavailable" title="Histórico de cópias indisponível">
-        <p>Não foi possível carregar o histórico agora. Tente novamente em instantes.</p>
-      </PortalState>
-    );
+function CopyHistory({ copies }: { copies: Remote<DownloadCopy[]> & { retry?: () => void } }) {
+  if (copies.status === 'loading') return <PortalState variant="loading" title="Carregando histórico de cópias" />;
+  if (copies.status !== 'ready') return <RemoteFallback remote={copies} title="Histórico de cópias" onRetry={copies.retry} />;
   if (copies.data.length === 0)
     return (
       <PortalState variant="empty" title="Histórico de cópias">

@@ -9,7 +9,7 @@ import { AssistantChat, FALLBACK_LINKS, SUGGESTIONS, UNAVAILABLE_TITLE, Unavaila
 import { HistoryView } from './AssistantHistory';
 import { AssistantDock } from './AssistantDock';
 import { AssistantHolo } from './AssistantHolo';
-import { sendAssistantMessage } from './api';
+import { fetchAssistantConversations, sendAssistantMessage } from './api';
 
 const dir = __dirname;
 const sources = readdirSync(dir).filter((f) => /\.(tsx?|css)$/.test(f) && !f.endsWith('.test.tsx'));
@@ -87,10 +87,17 @@ describe('history view', () => {
 });
 
 describe('api client', () => {
-  it('maps 404, 501, network and malformed bodies to unavailable', async () => {
+  it('maps 404 and 501 to notAvailable', async () => {
+    for (const status of [404, 501]) {
+      const f = vi.fn(async () => new Response('', { status }));
+      expect(await sendAssistantMessage('t', { message: 'oi' }, f as unknown as typeof fetch)).toEqual({ ok: false, reason: 'notAvailable' });
+      expect(await fetchAssistantConversations('t', f as unknown as typeof fetch)).toBe('notAvailable');
+    }
+  });
+
+  it('maps network, 500 and malformed bodies to unavailable', async () => {
     for (const f of [
-      vi.fn(async () => new Response('', { status: 404 })),
-      vi.fn(async () => new Response('', { status: 501 })),
+      vi.fn(async () => new Response('', { status: 500 })),
       vi.fn(async () => { throw new TypeError('network'); }),
       vi.fn(async () => new Response(JSON.stringify({ reply: 'x' }), { status: 200 })),
     ]) {

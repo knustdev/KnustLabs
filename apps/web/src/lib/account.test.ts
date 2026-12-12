@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { downloadSetup, fetchDownloads, fetchLicense, fetchPayments, SETUP_FALLBACK_FILENAME } from './account';
+import { describe, expect, it, vi } from 'vitest';
+import { downloadSetup, fetchDownloads, fetchEntitlement, fetchLicense, fetchPayments, REMOTE_TIMEOUT_MS, SETUP_FALLBACK_FILENAME } from './account';
 
 const mock = (res: Response | Error) => (async () => { if (res instanceof Error) throw res; return res; }) as unknown as typeof fetch;
 
@@ -47,47 +47,135 @@ describe('downloadSetup', () => {
 });
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+const lic = { active: true, kind: 'lifetime', planId: 'vitalicio', currentPeriodEnd: null, cancelAtPeriodEnd: false, licensee: 'a@b.c', latestCopy: null, downloadsLast24h: 0, downloadsPerDay: 5 };
+const dl = { id: 'KN-1', planId: 'mensal', createdAt: '2026-01-01T00:00:00Z' };
+const pay = { kind: 'purchase', planId: 'mensal', status: 'paid', date: '2026-01-01T00:00:00Z', refunded: false, disputed: false };
+const ent = { active: true, kind: 'lifetime', planId: 'vitalicio', currentPeriodEnd: null, cancelAtPeriodEnd: false };
 
 describe.each([
-  ['fetchDownloads', fetchDownloads, '/me/downloads'],
-  ['fetchPayments', fetchPayments, '/me/payments'],
-] as const)('%s', (_n, fn, path) => {
-  it('returns items, sends Bearer to the right path', async () => {
+  ['fetchDownloads', fetchDownloads, '/me/downloads', { items: [dl] }, [dl]],
+  ['fetchPayments', fetchPayments, '/me/payments', { items: [pay] }, [pay]],
+  ['fetchLicense', fetchLicense, '/me/license', lic, lic],
+  ['fetchEntitlement', fetchEntitlement, '/me/entitlement', ent, ent],
+] as const)('%s', (_n, fn, path, body, data) => {
+  const call = (res: Response | Error | typeof fetch) => fn('t', typeof res === 'function' ? res : mock(res));
+
+  it('ready: returns data, sends Bearer and an abort signal to the right path', async () => {
     let url = '';
-    let auth = '';
-    const f = (async (u: string, init?: RequestInit) => {
+    let init: RequestInit | undefined;
+    const f = (async (u: string, i?: RequestInit) => {
       url = u;
-      auth = (init?.headers as Record<string, string>).authorization ?? '';
-      return json({ items: [{ id: 'KN-1' }] });
+      init = i;
+      return json(body);
     }) as unknown as typeof fetch;
-    expect(await fn('tok', f)).toEqual([{ id: 'KN-1' }]);
+    expect(await fn('tok', f)).toEqual({ status: 'ready', data });
     expect(url.endsWith(path)).toBe(true);
-    expect(auth).toBe('Bearer tok');
+    expect((init?.headers as Record<string, string>).authorization).toBe('Bearer tok');
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
 
-  it('empty list stays empty', async () => {
-    expect(await fn('t', mock(json({ items: [] })))).toEqual([]);
+  it.each([404, 501])('%i is notAvailable (no retry)', async (status) => {
+    expect(await call(json({}, status))).toEqual({ status: 'notAvailable' });
   });
 
-  it('401 unauthorized; 404/503/network/bad body unavailable (null)', async () => {
-    expect(await fn('t', mock(json({}, 401)))).toBe('unauthorized');
-    expect(await fn('t', mock(json({}, 404)))).toBeNull();
-    expect(await fn('t', mock(json({}, 503)))).toBeNull();
-    expect(await fn('t', mock(new Error('offline')))).toBeNull();
-    expect(await fn('t', mock(json({ nope: 1 })))).toBeNull();
+  it('401 is auth, not retryable', async () => {
+    expect(await call(json({}, 401))).toEqual({ status: 'error', kind: 'auth', httpStatus: 401, retryable: false });
+  });
+
+  it('403 is forbidden, not retryable', async () => {
+    expect(await call(json({}, 403))).toEqual({ status: 'error', kind: 'forbidden', httpStatus: 403, retryable: false });
+  });
+
+  it('429 is retryable and keeps the body error code', async () => {
+    const r = await call(json({ error: { code: 'download_limit', message: 'x' } }, 429));
+    expect(r).toEqual({ status: 'error', kind: 'server', httpStatus: 429, code: 'download_limit', retryable: true });
+  });
+
+  it('500 is a retryable server error', async () => {
+    expect(await call(new Response('boom', { status: 500 }))).toEqual({ status: 'error', kind: 'server', httpStatus: 500, retryable: true });
+  });
+
+  it('fetch failure is a retryable network error', async () => {
+    expect(await call(new TypeError('offline'))).toEqual({ status: 'error', kind: 'network', retryable: true });
+  });
+
+  it('200 with an HTML fallback body is invalid_response, never ready or empty', async () => {
+    const r = await call(new Response('<!doctype html><html></html>', { status: 200, headers: { 'content-type': 'text/html' } }));
+    expect(r).toEqual({ status: 'error', kind: 'invalid_response', httpStatus: 200, retryable: false });
+  });
+
+  it('200 with JSON in the wrong shape is invalid_response', async () => {
+    expect(await call(json({ nope: 1 }))).toMatchObject({ status: 'error', kind: 'invalid_response' });
+  });
+
+  it('timeout after 10 s aborts and is retryable', async () => {
+    vi.useFakeTimers();
+    try {
+      const hang = ((_u: string, i?: RequestInit) =>
+        new Promise((_res, rej) => i?.signal?.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError'))))) as unknown as typeof fetch;
+      const p = call(hang);
+      await vi.advanceTimersByTimeAsync(REMOTE_TIMEOUT_MS);
+      expect(await p).toEqual({ status: 'error', kind: 'timeout', retryable: true });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
-describe('fetchLicense', () => {
-  const lic = { active: true, kind: 'lifetime', planId: 'vitalicio', currentPeriodEnd: null, cancelAtPeriodEnd: false, licensee: 'a@b.c', latestCopy: null, downloadsLast24h: 0, downloadsPerDay: 5 };
-  it('returns the license', async () => {
-    expect(await fetchLicense('t', mock(json(lic)))).toEqual(lic);
+describe('empty list', () => {
+  it('a valid empty items array is ready with no rows (never an error)', async () => {
+    expect(await fetchDownloads('t', mock(json({ items: [] })))).toEqual({ status: 'ready', data: [] });
   });
-  it('401 unauthorized; 404/503/network/bad body null', async () => {
-    expect(await fetchLicense('t', mock(json({}, 401)))).toBe('unauthorized');
-    expect(await fetchLicense('t', mock(json({}, 404)))).toBeNull();
-    expect(await fetchLicense('t', mock(json({}, 503)))).toBeNull();
-    expect(await fetchLicense('t', mock(new Error('x')))).toBeNull();
-    expect(await fetchLicense('t', mock(json({ foo: 1 })))).toBeNull();
+});
+
+describe('element validation', () => {
+  it('null planId is valid in downloads and payments (nullable in the API)', async () => {
+    expect(await fetchDownloads('t', mock(json({ items: [{ ...dl, planId: null }] })))).toMatchObject({ status: 'ready' });
+    expect(await fetchPayments('t', mock(json({ items: [{ ...pay, planId: null }] })))).toMatchObject({ status: 'ready' });
+  });
+
+  it.each([
+    ['createdAt not a string', { ...dl, createdAt: 5 }],
+    ['planId missing', { id: 'x', createdAt: 'y' }],
+    ['null element', null],
+  ])('downloads: %s is invalid_response', async (_n, el) => {
+    expect(await fetchDownloads('t', mock(json({ items: [dl, el] })))).toMatchObject({ status: 'error', kind: 'invalid_response' });
+  });
+
+  it.each([
+    ['status object', { ...pay, status: {} }],
+    ['refunded not boolean', { ...pay, refunded: 'no' }],
+    ['date missing', { ...pay, date: undefined }],
+    ['unknown kind', { ...pay, kind: 'x' }],
+  ])('payments: %s is invalid_response', async (_n, el) => {
+    expect(await fetchPayments('t', mock(json({ items: [el] })))).toMatchObject({ status: 'error', kind: 'invalid_response' });
+  });
+
+  it('payments: status "__proto__" string is accepted (label guarded in UI)', async () => {
+    const r = await fetchPayments('t', mock(new Response(JSON.stringify({ items: [{ ...pay, status: '__proto__' }] }))));
+    expect(r.status).toBe('ready');
+  });
+
+  it('license: non-numeric downloads is invalid_response', async () => {
+    expect(await fetchLicense('t', mock(json({ ...lic, downloadsPerDay: 'x' })))).toMatchObject({ kind: 'invalid_response' });
+  });
+});
+
+describe('abort while reading body', () => {
+  it('timeout during res.json() is timeout, not invalid_response', async () => {
+    vi.useFakeTimers();
+    try {
+      const f = ((_u: string, i?: RequestInit) =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () => new Promise((_r, rej) => i?.signal?.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError')))),
+        })) as unknown as typeof fetch;
+      const p = fetchDownloads('t', f);
+      await vi.advanceTimersByTimeAsync(REMOTE_TIMEOUT_MS);
+      expect(await p).toEqual({ status: 'error', kind: 'timeout', retryable: true });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
