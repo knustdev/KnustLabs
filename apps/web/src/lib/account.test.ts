@@ -129,6 +129,11 @@ describe('empty list', () => {
 });
 
 describe('element validation', () => {
+  it('null planId is valid in downloads and payments (nullable in the API)', async () => {
+    expect(await fetchDownloads('t', mock(json({ items: [{ ...dl, planId: null }] })))).toMatchObject({ status: 'ready' });
+    expect(await fetchPayments('t', mock(json({ items: [{ ...pay, planId: null }] })))).toMatchObject({ status: 'ready' });
+  });
+
   it.each([
     ['createdAt not a string', { ...dl, createdAt: 5 }],
     ['planId missing', { id: 'x', createdAt: 'y' }],

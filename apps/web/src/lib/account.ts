@@ -8,9 +8,9 @@ export interface Entitlement {
 
 const API = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
 
-export interface DownloadCopy { id: string; planId: string; createdAt: string }
+export interface DownloadCopy { id: string; planId: string | null; createdAt: string }
 export type PaymentStatus = 'unpaid' | 'paid' | 'failed' | 'pending' | 'trialing' | 'active' | 'past_due' | 'canceled' | 'incomplete';
-export interface PaymentItem { kind: 'purchase' | 'subscription'; planId: string; status: PaymentStatus; date: string; refunded: boolean; disputed: boolean }
+export interface PaymentItem { kind: 'purchase' | 'subscription'; planId: string | null; status: PaymentStatus; date: string; refunded: boolean; disputed: boolean }
 export interface LicenseInfo {
   active: boolean;
   kind: 'subscription' | 'lifetime' | null;
@@ -86,6 +86,7 @@ async function getMe<T>(path: string, token: string, fetchImpl: typeof fetch, pi
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
 const str = (v: unknown) => typeof v === 'string';
+const strOrNull = (v: unknown) => v === null || typeof v === 'string';
 const bool = (v: unknown) => typeof v === 'boolean';
 const KINDS = ['subscription', 'lifetime'];
 const kindOrNull = (v: unknown) => v === null || KINDS.includes(v as string);
@@ -95,9 +96,9 @@ const items = <T>(valid: (e: Record<string, unknown>) => boolean) => (j: unknown
   const v = isObj(j) ? j.items : undefined;
   return Array.isArray(v) && v.every((e) => isObj(e) && valid(e)) ? (v as T[]) : null;
 };
-const validDownload = (e: Record<string, unknown>) => str(e.id) && str(e.planId) && str(e.createdAt);
+const validDownload = (e: Record<string, unknown>) => str(e.id) && strOrNull(e.planId) && str(e.createdAt);
 const validPayment = (e: Record<string, unknown>) =>
-  (e.kind === 'purchase' || e.kind === 'subscription') && str(e.planId) && str(e.status) && str(e.date) && bool(e.refunded) && bool(e.disputed);
+  (e.kind === 'purchase' || e.kind === 'subscription') && strOrNull(e.planId) && str(e.status) && str(e.date) && bool(e.refunded) && bool(e.disputed);
 
 const hasActive = <T extends { active: boolean }>(j: unknown): T | null =>
   isObj(j) && bool(j.active) && kindOrNull(j.kind ?? null) ? (j as unknown as T) : null;
