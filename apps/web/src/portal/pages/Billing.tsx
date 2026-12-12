@@ -63,7 +63,7 @@ const HISTORY_COLUMNS: readonly TableColumn<PaymentItem>[] = [
     header: 'Status',
     cell: (p) => (
       <>
-        {STATUS_LABEL[p.status] ?? p.status}
+        {Object.hasOwn(STATUS_LABEL, p.status) ? STATUS_LABEL[p.status] : 'Desconhecido'}
         {p.refunded && <Badge tone="warning">Reembolsado</Badge>}
         {p.disputed && <Badge tone="danger">Contestado</Badge>}
       </>
