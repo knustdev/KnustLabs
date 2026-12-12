@@ -79,7 +79,7 @@ describe('history view', () => {
   const view = (state: Parameters<typeof HistoryView>[0]['state']) => renderToStaticMarkup(<HistoryView state={state} />);
   it('is honest in every state', () => {
     expect(view({ kind: 'loading' })).toContain('Carregando');
-    expect(view({ kind: 'unavailable' })).toContain('indisponível');
+    expect(view({ kind: 'unavailable' })).toContain('Não foi possível carregar o histórico');
     expect(view({ kind: 'expired' })).toContain('Sessão expirada');
     expect(view({ kind: 'ready', items: [] })).toContain('Nenhuma conversa anterior');
     expect(view({ kind: 'ready', items: [{ id: 'c1' }] })).toContain('Conversa');

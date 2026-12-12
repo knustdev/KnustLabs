@@ -21,8 +21,9 @@ import { PageHeader } from '../components/PageHeader';
 import { PortalState } from '../components/PortalState';
 import { useToast } from '../components/Toast';
 import { useCopy } from '../useCopy';
-import { usePortalData, type PortalStatus } from '../usePortalData';
-import { RemoteFallback } from '../components/RemoteFallback';
+import { usePortalData, type PortalData, type PortalStatus } from '../usePortalData';
+import { canRetry, RemoteFallback, remoteMessage } from '../components/RemoteFallback';
+import { ErrorState } from '../../components/ErrorState';
 import { useRemote, type Remote } from '../useRemote';
 import './Downloads.css';
 
@@ -40,7 +41,7 @@ const ERROR_COPY: Record<DownloadFailure, string> = {
   unauthorized: 'Sua sessão expirou. Entre novamente para baixar.',
   no_access: 'Sua conta não tem acesso ativo ao Setup.',
   limit: 'Você atingiu o limite de 5 cópias por dia. Tente novamente amanhã.',
-  unavailable: 'O download está indisponível no momento. Tente novamente em instantes.',
+  unavailable: 'O servidor de download não respondeu. Tente novamente em instantes.',
   network: 'Não foi possível conectar. Verifique sua internet e tente novamente.',
 };
 
@@ -202,6 +203,8 @@ function buttonLabel(busy: boolean, progress: DownloadProgress, feedback: Downlo
 export function DownloadsView({
   status,
   entitlement,
+  entitlementError = null,
+  onRetry,
   busy = false,
   progress = null,
   feedback = null,
@@ -211,6 +214,8 @@ export function DownloadsView({
 }: {
   status: PortalStatus;
   entitlement: Entitlement | null;
+  entitlementError?: PortalData['entitlementError'];
+  onRetry?: () => void;
   busy?: boolean;
   progress?: DownloadProgress;
   feedback?: DownloadFeedback;
@@ -281,7 +286,13 @@ export function DownloadsView({
   const categoryEmpty = (c: (typeof CATEGORIES)[number]): ReactNode => {
     if (status === 'loading') return <PortalState variant="loading" title="Carregando downloads" />;
     if (status === 'unavailable' || !entitlement)
-      return <PortalState variant="unavailable" title="Downloads indisponíveis">Não foi possível verificar seu acesso agora. Tente novamente em instantes.</PortalState>;
+      return (
+        <ErrorState
+          title="Não foi possível verificar seu acesso"
+          message={entitlementError ? remoteMessage(entitlementError) : 'Tente novamente em instantes.'}
+          onRetry={entitlementError && canRetry(entitlementError) ? onRetry : undefined}
+        />
+      );
     if (!entitlement.active)
       return <PortalState variant="empty" title="Sem acesso ativo">Os downloads ficam disponíveis com uma assinatura ou licença ativa.</PortalState>;
     if (CATALOG.some((i) => i.category === c.id) && (q || (category !== 'all' && category !== c.id)))
@@ -366,7 +377,7 @@ function saveBlob(blob: Blob, filename: string) {
 }
 
 export function Downloads() {
-  const { token, status, entitlement } = usePortalData();
+  const { token, status, entitlement, entitlementError, retry } = usePortalData();
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<DownloadProgress>(null);
   const [feedback, setFeedback] = useState<DownloadFeedback>(null);
@@ -407,6 +418,8 @@ export function Downloads() {
       <DownloadsView
         status={status}
         entitlement={entitlement}
+        entitlementError={entitlementError}
+        onRetry={retry}
         busy={busy}
         progress={progress}
         feedback={feedback}

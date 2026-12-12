@@ -1,10 +1,10 @@
-import { Button } from '../../components/Button';
+import { EmptyState } from '../../components/EmptyState';
+import { ErrorState } from '../../components/ErrorState';
 import type { RemoteResult } from '../../lib/account';
-import { PortalState } from './PortalState';
 
 type Failed = Exclude<RemoteResult<unknown>, { status: 'ready' }>;
 
-export const NOT_AVAILABLE_TEXT = 'Recurso ainda não disponível';
+export const NOT_AVAILABLE_TEXT = 'Em breve: este recurso ainda não foi liberado.';
 export const RETRY_LABEL = 'Tentar novamente';
 
 /** Plain-language message for a non-ready result, by error kind. */
@@ -29,23 +29,14 @@ export function remoteMessage(r: Failed): string {
 
 export const canRetry = (r: Failed): boolean => r.status === 'error' && r.retryable;
 
-/** Section-level state for a failed or empty remote. Retry only when the error is retryable. */
+/**
+ * Section-level state for a non-ready remote.
+ * Failure (error) → ErrorState with retry only when retryable.
+ * Feature without backend (notAvailable) and empty → neutral EmptyState, no error tone.
+ */
 export function RemoteFallback({ remote, title, hint, onRetry }: { remote: Failed; title: string; hint?: string; onRetry?: () => void }) {
-  const variant = remote.status === 'error' ? 'error' : remote.status === 'empty' ? 'empty' : 'unavailable';
-  return (
-    <PortalState
-      variant={variant}
-      title={title}
-      action={
-        onRetry && canRetry(remote) ? (
-          <Button variant="secondary" onClick={onRetry}>
-            {RETRY_LABEL}
-          </Button>
-        ) : undefined
-      }
-    >
-      <p>{remoteMessage(remote)}</p>
-      {hint && <p>{hint}</p>}
-    </PortalState>
-  );
+  const message = [remoteMessage(remote), hint].filter(Boolean).join(' ');
+  if (remote.status === 'error')
+    return <ErrorState title={title} message={message} onRetry={onRetry && canRetry(remote) ? onRetry : undefined} />;
+  return <EmptyState title={title} description={message} />;
 }

@@ -7,7 +7,10 @@ import { Tabs, type TabItem } from '../../components/Tabs';
 import { Callout, type CalloutTone } from '../components/Callout';
 import { PageHeader } from '../components/PageHeader';
 import { PortalState } from '../components/PortalState';
+import { canRetry, remoteMessage } from '../components/RemoteFallback';
 import { UnavailableCard } from '../components/UnavailableCard';
+import { ErrorState } from '../../components/ErrorState';
+import { usePortalData, type PortalData } from '../usePortalData';
 import { UNDO_TEXT } from '../content/install';
 import {
   PRODUCT_GROUPS,
@@ -20,7 +23,7 @@ import {
   PRODUCT_VERSION,
 } from '../content/product';
 import { AGENTS, REQUESTS, SKILLS } from '../content/tutorials';
-import { usePortalData, type PortalStatus } from '../usePortalData';
+import type { PortalStatus } from '../usePortalData';
 import './Product.css';
 
 const group = (title: string) => PRODUCT_GROUPS.find((g) => g.title === title)?.items ?? [];
@@ -235,11 +238,27 @@ function productTabs(plan: string): TabItem[] {
   ];
 }
 
-export function ProductView({ status, entitlement }: { status: PortalStatus; entitlement: Entitlement | null }) {
+export function ProductView({
+  status,
+  entitlement,
+  entitlementError = null,
+  onRetry,
+}: {
+  status: PortalStatus;
+  entitlement: Entitlement | null;
+  entitlementError?: PortalData['entitlementError'];
+  onRetry?: () => void;
+}) {
   let main;
   if (status === 'loading') main = <PortalState variant="loading" title="Carregando produto" />;
   else if (status === 'unavailable' || !entitlement)
-    main = <PortalState variant="unavailable" title="Produto indisponível">Não foi possível verificar sua assinatura agora.</PortalState>;
+    main = (
+      <ErrorState
+        title="Não foi possível carregar o produto"
+        message={entitlementError ? remoteMessage(entitlementError) : 'Não foi possível verificar sua assinatura agora.'}
+        onRetry={entitlementError && canRetry(entitlementError) ? onRetry : undefined}
+      />
+    );
   else if (!entitlement.active)
     main = <PortalState variant="empty" title="Sem acesso ativo">Não há produto ativo nesta conta.</PortalState>;
   else
@@ -264,6 +283,6 @@ export function ProductView({ status, entitlement }: { status: PortalStatus; ent
 }
 
 export function Product() {
-  const { status, entitlement } = usePortalData();
-  return <ProductView status={status} entitlement={entitlement} />;
+  const { status, entitlement, entitlementError, retry } = usePortalData();
+  return <ProductView status={status} entitlement={entitlement} entitlementError={entitlementError} onRetry={retry} />;
 }

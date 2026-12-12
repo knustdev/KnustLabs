@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { DataList, Table, type DataListItem, type TableColumn } from '../../components/DataList';
+import { EmptyState } from '../../components/EmptyState';
 import { fetchDownloads, fetchLicense, formatDate, planName, type DownloadCopy, type Entitlement, type LicenseInfo } from '../../lib/account';
 import { PageHeader } from '../components/PageHeader';
 import { PortalState } from '../components/PortalState';
@@ -153,7 +154,7 @@ export function LicenseView({
         </Section>
         <LicenseDetails license={license} />
         <Section id="license-devices" title="Dispositivos" tone="secondary">
-          <p className="kp-license-note">Gestão de dispositivos indisponível: o instalador não registra ativações.</p>
+          <EmptyState title="Em breve" description="O instalador ainda não registra ativações de dispositivos." />
         </Section>
         <CopyHistory copies={copies} />
         <Section id="license-actions" title="Ações disponíveis" tone="secondary">

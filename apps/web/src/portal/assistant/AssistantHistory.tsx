@@ -12,7 +12,7 @@ const fmt = (iso?: string) => {
 export function HistoryView({ state }: { state: HistoryState }) {
   if (state.kind === 'loading') return <p className="as-muted">Carregando histórico…</p>;
   if (state.kind === 'expired') return <p className="as-muted">Sessão expirada. Entre novamente para ver o histórico.</p>;
-  if (state.kind === 'unavailable') return <p className="as-muted">Histórico indisponível no momento. Suas conversas não foram perdidas nem alteradas.</p>;
+  if (state.kind === 'unavailable') return <p className="as-muted">Não foi possível carregar o histórico. Suas conversas não foram perdidas nem alteradas.</p>;
   if (state.items.length === 0) return <p className="as-muted">Nenhuma conversa anterior.</p>;
   return (
     <ul className="as-history">

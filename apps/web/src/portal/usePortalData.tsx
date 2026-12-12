@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fetchEntitlement, type Entitlement, type RemoteResult } from '../lib/account';
 import { logRemoteError } from './useRemote';
@@ -12,6 +12,8 @@ export interface PortalData {
   entitlement: Entitlement | null;
   /** Why the entitlement is missing (not available, forbidden, server...); null while loading or when ready. */
   entitlementError: Exclude<RemoteResult<Entitlement>, { status: 'ready' }> | null;
+  /** Refaz a consulta da entitlement (botão "Tentar novamente" nas falhas). */
+  retry: () => void;
   logout: () => void;
 }
 
@@ -24,6 +26,12 @@ export function PortalDataProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<PortalStatus>('loading');
   const [entitlement, setEntitlement] = useState<Entitlement | null>(null);
   const [entitlementError, setEntitlementError] = useState<PortalData['entitlementError']>(null);
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => {
+    setStatus('loading');
+    setEntitlementError(null);
+    setAttempt((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     if (parseAuthError(window.location.hash)) {
@@ -60,7 +68,7 @@ export function PortalDataProvider({ children }: { children: ReactNode }) {
     return () => {
       live = false;
     };
-  }, [navigate]);
+  }, [navigate, attempt]);
 
   const value = useMemo<PortalData | null>(
     () =>
@@ -70,13 +78,14 @@ export function PortalDataProvider({ children }: { children: ReactNode }) {
             status,
             entitlement,
             entitlementError,
+            retry,
             logout: () => {
               clearSession();
               navigate('/', { replace: true });
             },
           }
         : null,
-    [token, status, entitlement, entitlementError, navigate],
+    [token, status, entitlement, entitlementError, retry, navigate],
   );
 
   return value ? <PortalContext.Provider value={value}>{children}</PortalContext.Provider> : null;
