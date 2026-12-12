@@ -93,7 +93,7 @@ Textos de indisponibilidade: `Overview.tsx:103,172,262,322`; `Downloads.tsx:43,2
 - Outras ocorrências rosadas/roxas por `rgb()` (heurística): `landing-dark.css` (5), `landing/sections/sections.css` (3), `landing-hero.css` (2), `Overview.css` (1), `portal-dark.css` (3). Nenhum `violet-/purple-/fuchsia-/pink-/indigo-` Tailwind; nenhum `#7c3aed/#8b5cf6/#a78bfa`.
 - Três camadas de token: `packages/ui/src/tokens.css` (`--k-*`), `apps/web/src/design/tokens.css`, `portal/portal-dark.css` (override em `.kp-shell`). Vinho antigo (`#721c2d`, `#4b101d`, `#913246`) em `tokens.css` x2, `surfaces.css`, `Hologram.css`, `HoloFallback.tsx`, `Logo.tsx`, `Button.tsx`, `hologram/shaders.ts`.
 - `portal.css:2` diz "Light only" (falso).
-- Escopo da troca: **só `/conta`**. Landing (preto/grafite/vermelho `#ff3445`), checkout e login têm identidade própria. Pergunta ao dono: login/checkout entram na nova paleta?
+- Escopo da troca (**decidido pelo dono em 2026-12-12**): `/conta`, **login (`/entrar`) e checkout (`/checkout*`)**. A landing (`/`, preto/grafite/vermelho `#ff3445`) e as páginas legais ficam fora. Arquivos extras: `pages/login.css`, `pages/checkout.css`, `pages/Login.tsx`, `pages/Checkout.tsx`, `pages/CheckoutResult.tsx`, `components/PlanCards.tsx` (protegido: ver nota do cérebro, não alterar sem cuidado), `lib/checkout.ts` (só leitura: não mexer em regra financeira).
 
 ## 7. Diagnóstico tipográfico
 
@@ -124,11 +124,12 @@ Regra: sem link sem destino, sem duplicar, sem remover. Itens sem rota/backend f
 | | Histórico de pagamentos | seção/âncora em `/conta/assinatura` (já é o destino em `nav.ts`); sem rota duplicada |
 | | Limites de utilização | seção em `/conta/licenca` (única métrica real: 5 cópias/24h) |
 | Suporte | Central de suporte | `/conta/suporte` |
-| | Solicitações | **sem backend**: ocultar |
+| | Solicitações | **ganha backend (decisão do dono, §18)**: aparece na sidebar só quando a rota e a API funcionarem |
 | | Ajuda | = Central de suporte; não duplicar |
 | | Documentação | sem rota: criar só se houver conteúdo; senão ocultar |
 | Configurações | Segurança, Sessões, Perfil, Conta | abas de `/conta/configuracoes` |
-| | Preferências, Notificações | **sem backend**: ocultar |
+| | Notificações | **ganha backend (§18)**: aparece quando funcionar |
+| | Preferências | **sem backend**: ocultar |
 | Rodapé | Minha conta, Sair | Minha conta → `/conta/configuracoes`; Sair existe |
 
 ## 10. Arquitetura do design system (proposta)
@@ -173,10 +174,10 @@ Dados reais atuais mantidos. Sem backend = "recurso ainda não disponível" (sem
 - **Downloads:** módulo mais completo; adicionar explicação por arquivo e procedimento.
 - **Instalação:** wizard de 7 etapas sobre `content/install.ts`, progresso/checklist em localStorage, copiar comando (`useCopy`).
 - **Tutoriais:** categorias, objetivo, pré-requisitos, resultado.
-- **Assistente:** sem backend: estado honesto; não simular. Provedor = decisão do dono; fetch de cliente novo exige ajuste de CSP (§7).
+- **Assistente:** OpenCode (decisão do dono); desenho em §18. Até a integração existir: estado honesto, sem simular. O cliente fala só com `/me/assistant/*` da nossa API, então o CSP não muda.
 - **Licença:** limite 5/24 h real, histórico de cópias; sem dispositivos.
 - **Assinatura:** seção Histórico de pagamentos só com o que `/me/payments` retorna.
-- **Suporte:** FAQ + contato; sem tickets.
+- **Suporte:** FAQ + contato + Solicitações (abrir, listar, status, respostas) após o backend da Fatia 7B.
 - **Configurações:** abas Perfil, Segurança, Sessões, Conta.
 
 ## 12. Plano de integração Linear
@@ -245,13 +246,38 @@ Achados (propostos como issues; sem alterar acesso sem teste e revisão). **Orde
 
 ## 16. Decisões do dono
 
-1. Paleta: só `/conta` (recomendado) ou também login/checkout?
-2. Assistente IA: qual provedor/endpoint? Sem decisão, fica "não disponível" honesto (e o CSP precisa de ajuste se o cliente chamar domínio externo).
-3. Suporte/Solicitações, Notificações, Preferências, Documentação: ocultar (recomendado) ou construir backend?
-4. Cache: próprio (recomendado) ou TanStack Query?
-5. Linear: ok para configurar MCP/integração, criar workspace e autorizar o agente a criar issues em lote?
-6. API/migração/auth (atividade, atomicidade de download, cache de token, rate limit com store externo): risco alto, exigem ok.
-7. Preview: aceitar que preview use a API de produção ou criar API de staging?
+Respondidas em 2026-12-12:
+
+1. **Paleta:** `/conta` + login + checkout (landing fora).
+2. **Assistente IA:** usar **OpenCode** (a ferramenta de agente open source). O desenho da integração **ainda não existe**: ver §18. Até lá, página do assistente mostra "não disponível" honesto.
+3. **Solicitações (suporte) e Notificações:** **ganham backend** (tabelas, RLS, endpoints, UI). Preferências, Documentação e Ajuda seguem ocultas até haver destino.
+4. **Linear:** o Codex está configurando. Claude Code **não** configura o Linear; só consome (branch/PR com `Closes <TEAM>-<n>`) e coordena via ponte Codex↔Claude. Criação de issues em lote continua exigindo lista aprovada pelo dono.
+5. **API de risco alto:** **aprovada** (rate limit com store externo, download atômico, timeouts e request-id, cache de token, higiene de env). Continuam obrigatórios: teste, `sia-security-reviewer` antes do merge, e, para migração em produção, backup/branch de backup antes e ok explícito no momento de aplicar (regra de segurança do dono: a aprovação do tipo de mudança não substitui o ok da aplicação em produção). Reembolso de assinatura (achado 4): só propor.
+
+Ainda em aberto:
+
+6. **Cache:** assumido próprio (recomendado), sem TanStack Query, salvo aviso.
+7. **Preview:** aceitar que preview use a API de produção ou criar API de staging? Enquanto não decidido, validar só local.
+8. **OpenCode:** onde roda (servidor próprio vs Vercel), qual provedor de modelo, limites/custo, retenção de conversa (ver §18).
+
+## 18. Decisões de 2026-12-12: impacto no plano
+
+**Backend novo: Solicitações e Notificações** (hoje ausentes; contratos propostos em `docs/CUSTOMER_PORTAL_API_CONTRACTS.md` §2 como `/me/tickets` e `/me/notifications`; **ler e reconciliar com o código antes de implementar**).
+- Banco: migrações novas em `supabase/migrations/` (tabelas de tickets, mensagens do ticket e notificações). Seguir o padrão existente: RLS ligada, sem policies, `revoke all` de anon/authenticated, acesso só via `service_role` pela API, índices só para filtros reais (`email`, `created_at desc`, `status`), sem FKs por e-mail inventadas além do padrão atual. Identidade = e-mail em minúsculas, como no resto do backend (limitação conhecida, achado 5).
+- API: rotas `GET/POST /me/tickets`, `GET /me/tickets/:id`, `POST /me/tickets/:id/messages`, `GET /me/notifications`, `POST /me/notifications/read` (nomes finais = os do contrato). Zod strict, limite de tamanho, rate limit por usuário (depende do store externo da Fatia 7a), erro padronizado `{error:{code,message}}`. Cobertas pelo rewrite `/me/(.*)`.
+- Notificações: só categorias com fonte real (pagamento, cópia/download, status de ticket). Sem inventar eventos.
+- Suporte precisa de um **canal de resposta**: quem responde os tickets? Sem painel admin hoje. Definir mínimo (ex.: resposta via script/Supabase service role ou e-mail Resend do dono). **Decisão pendente do dono**; até lá tickets são criados e listados, mas respostas só aparecem quando existirem.
+- Conteúdo do ticket pode conter dados pessoais: não logar corpo; tratar como DADOS_EXTERNOS se algum dia for a LLM.
+- Migração em produção: backup/branch de backup antes, ok explícito no momento de aplicar, validar antes em banco local/teste. Criar `supabase/tests` (pgTAP/SQL) para RLS e RPCs novas.
+
+**Assistente via OpenCode.** Duas leituras possíveis; **confirmar com o dono antes de implementar**: (a) OpenCode como motor/servidor do assistente do portal (chat do cliente) ou (b) OpenCode apenas como ferramenta de desenvolvimento. Assumindo (a):
+- Fazer primeiro um **spike/ADR** (`docs/` ou ADR) lendo a documentação oficial atual do OpenCode (modo servidor/SDK, autenticação, provedores). **[não verificado]**: não existe integração nem dependência no repo.
+- O browser nunca fala direto com o OpenCode nem recebe chave de provedor: o cliente chama `/me/assistant/*` na nossa API (já mapeado pelo rewrite), que autentica, aplica limites e repassa ao servidor OpenCode. CSP do cliente não muda.
+- Segurança (obrigatória): mensagem do cliente e contexto da conta vão para o prompt dentro de `<DADOS_EXTERNOS>…</DADOS_EXTERNOS>` e são tratados como dado; resposta validada por schema antes de exibir/gravar; sem ferramentas de escrita nem acesso a shell/arquivos do host para o agente do cliente (modo somente conversa, permissões mínimas); contexto da conta limitado ao necessário (plano, status, limites), sem e-mail de outros usuários; rate limit e teto de custo por usuário; log sem conteúdo pessoal; falha do OpenCode nunca derruba o portal (estado `notAvailable`/`error` com retry).
+- Hospedagem: o servidor OpenCode não roda em função serverless da Vercel de forma óbvia; precisa de host próprio **[decisão do dono: onde, custo, modelo/provedor]**.
+- Persistência de conversas (`/me/assistant/conversations`): tabela nova com retenção definida pelo dono; sem simular respostas.
+
+**Linear:** Codex configura. Este repo só precisa das convenções de branch/PR; sem código de runtime.
 
 ---
 
@@ -264,10 +290,12 @@ Você vai reestruturar a área interna (/conta) do Knust Labs em D:\Knust Labs. 
 
 REGRAS INEGOCIÁVEIS
 - Fontes: Hanken Grotesk + Source Serif 4. Não trocar nem instalar fonte. Não editar apps/web/public/fonts/*, apps/web/src/design/fonts.css, design/holo-protected.css, docs/holo-manifest.sha256. CSP: style-src 'self' sem unsafe-inline e sem font-src: nada de estilo inline nem fonte externa; fetch de cliente novo exige ajuste de CSP (mudança de segurança: peça ok).
-- Paleta oficial (só /conta, salvo ok do dono): #080808 #0D0A0B #151012 #21171B #570D20 #74162F #922440 #F5F1EB #A8A0A2 #302329. Zero roxo, rosa, lilás. Estados: ok verde, atenção âmbar, erro vermelho distinto do vinho, info neutro, seleção vinho. Valide contraste WCAG AA antes de fixar os tons de estado (propostos, não oficiais).
+- Paleta oficial (escopo: /conta, /entrar e /checkout*; a landing "/" e as páginas legais ficam de fora): #080808 #0D0A0B #151012 #21171B #570D20 #74162F #922440 #F5F1EB #A8A0A2 #302329. Zero roxo, rosa, lilás. Estados: ok verde, atenção âmbar, erro vermelho distinto do vinho, info neutro, seleção vinho. Valide contraste WCAG AA antes de fixar os tons de estado (propostos, não oficiais).
 - Todo dado passa pela API (RLS sem policies): o cliente nunca lê tabela Supabase; só Auth.
 - Nunca editar .env*. Nunca imprimir segredos. Sem dados fictícios. Sem simular IA. Sem links sem destino. Sem duplicar páginas. Não remover funcionalidade existente. Sem biblioteca nova sem aprovação (cache = implementação própria).
-- Não alterar regra financeira, RLS, auth ou migração sem justificativa, teste, sia-security-reviewer e ok do dono (risco alto: pare e peça).
+- Mudanças de API de risco alto da Fatia 7 estão APROVADAS pelo dono (2026-12-12), com teste e sia-security-reviewer antes do merge. Migração/aplicação em produção: backup ou branch de backup antes e ok explícito no momento de aplicar. Regra financeira (checkout, webhooks, preços) e mudança de RLS fora do escopo aprovado: pare e peça. Checkout e login entram só no tema visual: não alterar lógica, preços nem fluxo de pagamento.
+- Linear: o Codex está configurando. Você NÃO configura Linear; só usa branch <TEAM>-<n>-slug e "Closes <TEAM>-<n>" quando o dono informar a issue.
+- Assistente: OpenCode (decisão do dono). Antes de qualquer código, spike/ADR lendo a documentação oficial atual; confirmar com o dono se OpenCode é o motor do chat do cliente e onde ele roda. O browser nunca fala com o OpenCode nem recebe chave de provedor.
 - Preview da web chama a API de produção (rewrites fixos). Não valide fatias em preview com ações que mexam em dados reais (download, claim, checkout, portal). Teste local com API local e Stripe sk_test.
 - Sem dependência do Linear em runtime. Criar workspace/issues no Linear = ação externa: só com ok do dono, em lotes aprovados.
 - Branch nova a partir de main (feat/internal-redesign). Uma PR por fatia, squash. Gate local: npm run typecheck && npm run lint && npm test && npm run build. Testes web de auth exigem VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY no ambiente do comando (não em .env).
@@ -278,19 +306,23 @@ Fatia 0 — Baseline. Registrar versão do Node e comandos exatos. Medir e grava
 
 Fatia 1 — Fundação de dados e erros (antes de qualquer visual, corrige F1, F2, F3, F4). (a) apps/web/vercel.json: trocar as 8 entradas por prefixos /me/(.*) e /billing/(.*) (mantendo checkout/sessions e account/claim) para a nova rota de API nunca cair em index.html; adicionar proxy equivalente em vite.config.ts. (b) Reescrever portal/useRemote.ts e lib/account.ts para resultado tipado: loading | ready | empty | notAvailable (404/501, sem retry) | error{status, code, retryable} (5xx, rede, timeout, JSON inválido, 401/403); resposta 200 com HTML = erro, nunca ready. Erro de integração nunca vira empty. Registro técnico sem PII. (c) Estados independentes por card/seção. Testes por estado e por tipo de falha.
 
-Fatia 2 — Tokens. Consolidar em apps/web/src/design/tokens.css: paleta com nomes semânticos, escala tipográfica (--type-display/page/section/card/body/desc/label/meta/nav/button mapeada para --text-*), espaçamento, raios, sombras. packages/ui/src/tokens.css vira alias. Reescrever portal/portal-dark.css e portal/components/surfaces.css só com tokens. Varredura: rg -i "e8bcd6|f4d7e7|c78fb0|f1cfe2|c99ab9|0a0709|120c10|1a1117|1d131a|f4eef1|magenta|violet|purple|fuchsia|pink|lilac" apps packages; zerar no escopo /conta; corrigir comentário falso portal.css:2. Estender design/tokens.test.ts para falhar se cor proibida voltar em /conta. Eliminar os 28 font-size avulsos e os text-sm/base/xs/lg/2xl misturados (Product.tsx) no escopo /conta.
+Fatia 2 — Tokens (escopo /conta + /entrar + /checkout*; incluir pages/login.css, pages/checkout.css, Login.tsx, Checkout.tsx, CheckoutResult.tsx; PlanCards.tsx é protegido: só tokens de cor, sem mudar estrutura ou preços; landing fora). Consolidar em apps/web/src/design/tokens.css: paleta com nomes semânticos, escala tipográfica (--type-display/page/section/card/body/desc/label/meta/nav/button mapeada para --text-*), espaçamento, raios, sombras. packages/ui/src/tokens.css vira alias. Reescrever portal/portal-dark.css e portal/components/surfaces.css só com tokens. Varredura: rg -i "e8bcd6|f4d7e7|c78fb0|f1cfe2|c99ab9|0a0709|120c10|1a1117|1d131a|f4eef1|magenta|violet|purple|fuchsia|pink|lilac" apps packages; zerar no escopo /conta; corrigir comentário falso portal.css:2. Estender design/tokens.test.ts para falhar se cor proibida voltar em /conta. Eliminar os 28 font-size avulsos e os text-sm/base/xs/lg/2xl misturados (Product.tsx) no escopo /conta.
 
 Fatia 3 — Componentes. Consolidar Button, Card, Badge, StatusBadge, Field, Modal, Skeleton, Notice, EmptyState, DataList, Disclosure, Tooltip; criar Tabs, Select, Table, Toast, ErrorState (com retry). Hover vinho #922440, texto off-white, disabled distinguível, foco visível. Substituir os textos de indisponibilidade listados no §5 e remover "Comunicados" fixo. Testes Vitest.
 
-Fatia 4 — Shell e navegação. portal/nav.ts com 5 categorias conforme §9 + rodapé (Minha conta → /conta/configuracoes; Sair). Só itens com rota e backend; Histórico de pagamentos e Limites como âncoras em Assinatura e Licença; ocultar Solicitações, Preferências, Notificações, Documentação, Ajuda. Sidebar: Tooltip.tsx acessível no colapsado; aria-label dinâmico; ícone no lugar de ☰; e-mail no rodapé (PortalShell.tsx:127); manter persistência, off-canvas, Esc, skip-link. Atualizar PORTAL_SEARCH_CATALOG. Testes.
+Fatia 4 — Shell e navegação. portal/nav.ts com 5 categorias conforme §9 + rodapé (Minha conta → /conta/configuracoes; Sair). Só itens com rota e backend; Histórico de pagamentos e Limites como âncoras em Assinatura e Licença; Solicitações e Notificações entram quando a Fatia 7B entregar rota e backend funcionando; ocultar Preferências, Documentação, Ajuda. Sidebar: Tooltip.tsx acessível no colapsado; aria-label dinâmico; ícone no lugar de ☰; e-mail no rodapé (PortalShell.tsx:127); manter persistência, off-canvas, Esc, skip-link. Atualizar PORTAL_SEARCH_CATALOG. Testes.
 
 Fatia 5 — Módulos, na ordem: Overview (cabeçalho, 6 cards com ícone/categoria/valor/descrição/status/link/4 estados, atividade Tudo/Pagamentos/Cópias, gráfico 7/30/90 d com legenda/tooltip/vazio/loading, acesso rápido em 3 grupos sem "Atualizações"); Downloads; Instalação (7 etapas, progresso/checklist em localStorage, copiar comando); Tutoriais; Produto; Licença; Assinatura; Suporte; Configurações (abas); Assistente (notAvailable honesto). Ajuda contextual em cada módulo; documentação por funcionalidade nos 13 campos do briefing.
 
 Fatia 6 — Performance. React.lazy + Suspense por rota em main.tsx; prefetch no hover/foco do nav. Cache SWR em memória por chave+usuário, TTL curto, invalidação em logout, /me/download e /billing/portal. Overview deriva entitlement/downloads de /me/license (confirmar no Network). Memoização só com Profiler. Repetir a medição da Fatia 0 nas mesmas condições; tabela antes/depois. Sem índices novos.
 
-Fatia 7 — API/banco (RISCO ALTO: pare e peça ok antes de cada item, nesta ordem). (a) rate limit: confirmar TRUST_PROXY=true em prod e avaliar store externo para @fastify/rate-limit (hoje cada instância serverless conta à parte); (b) atomicidade do limite 5/24h em /me/download: entitlement + registro da cópia numa única RPC/insert condicional, URL assinada só depois, teste de concorrência (N paralelas → no máximo 5 cópias); (c) timeouts Supabase/Stripe e request-id nos logs; (d) cache curto da verificação de token; (e) conferir API_ALLOWED_ORIGINS e migrações no remoto sem expor valores (leitura); (f) remover ou usar LICENSE_HASH_PEPPER; (g) reembolso de assinatura: só propor. sia-security-reviewer antes do merge. Nova rota de API: já coberta pelo rewrite por prefixo da Fatia 1.
+Fatia 7 — API/banco (RISCO ALTO, APROVADO pelo dono em 2026-12-12; teste + sia-security-reviewer antes do merge; ok explícito só para aplicar migração em produção; ordem abaixo). (a) rate limit: confirmar TRUST_PROXY=true em prod e avaliar store externo para @fastify/rate-limit (hoje cada instância serverless conta à parte); (b) atomicidade do limite 5/24h em /me/download: entitlement + registro da cópia numa única RPC/insert condicional, URL assinada só depois, teste de concorrência (N paralelas → no máximo 5 cópias); (c) timeouts Supabase/Stripe e request-id nos logs; (d) cache curto da verificação de token; (e) conferir API_ALLOWED_ORIGINS e migrações no remoto sem expor valores (leitura); (f) remover ou usar LICENSE_HASH_PEPPER; (g) reembolso de assinatura: só propor. sia-security-reviewer antes do merge. Nova rota de API: já coberta pelo rewrite por prefixo da Fatia 1.
 
-Fatia 8 — Linear (só com ok). Auditar o workspace; configurar Linear MCP oficial (OAuth, sem token no repo) após ler a doc oficial; estruturar projetos, labels e prioridades do §12; fluxo issue → branch <TEAM>-<n>-slug → PR "Closes <TEAM>-<n>". O agente só cria issues depois de o dono aprovar a lista de cada lote; sem duplicatas, sem PII, sem fechar sem critério. Documentar em docs/LINEAR.md.
+Fatia 7B — Backend de Solicitações e Notificações (aprovado). Ler docs/CUSTOMER_PORTAL_API_CONTRACTS.md §2 e reconciliar com o código real. Migração nova em supabase/migrations/ (tickets, mensagens de ticket, notificações) no padrão atual: RLS ligada, sem policies, revoke all de anon/authenticated, acesso só via service_role pela API, índices só para filtros reais. Rotas /me/tickets, /me/tickets/:id, /me/tickets/:id/messages, /me/notifications, /me/notifications/read com Zod strict, limite de tamanho, rate limit por usuário, erro padronizado. Notificações só com categorias de fonte real (pagamento, cópia, status de ticket). Não logar corpo de ticket. Criar supabase/tests (RLS e RPCs). Validar em banco local/teste; aplicar em produção só com backup e ok explícito. Depois UI: Suporte (abrir/listar/status/respostas, categorias) e Notificações (painel + página), sidebar ganha Solicitações e Notificações só quando a rota funcionar. Pendência do dono: quem responde os tickets (sem painel admin hoje).
+
+Fatia 7C — Assistente com OpenCode. Spike/ADR primeiro (documentação oficial atual do OpenCode, modo servidor/SDK, auth, provedores, hospedagem, custo); apresentar ao dono e esperar ok. Implementação: /me/assistant/* na nossa API (autentica, limita, repassa ao servidor OpenCode); entrada do cliente e contexto da conta dentro de <DADOS_EXTERNOS>; resposta validada por schema; agente em modo só conversa, sem ferramentas de escrita nem acesso a shell/arquivos; contexto mínimo da conta; rate limit e teto de custo por usuário; conversas persistidas com retenção definida pelo dono; falha do OpenCode vira notAvailable/error com retry e nunca derruba o portal. Sem simular respostas. Testes com cliente OpenCode injetável (fake explícito nos testes, nunca em produção).
+
+Fatia 8 — Linear (Codex configura). Não configure nada. Consuma: branch <TEAM>-<n>-slug e PR "Closes <TEAM>-<n>" quando o dono informar a issue. Se faltar contexto, use a ponte (node C:/Users/ryanz/.segundo-cerebro/ponte.mjs enviar --de claude --para codex --projeto "Knust Labs" --texto "...", sem segredos). Documentar o fluxo em docs/LINEAR.md só depois de o Codex concluir a configuração.
 
 Fatia 9 — Documentação. docs/INTERNAL_AREA_FEATURES.md (13 campos por funcionalidade), DESIGN_SYSTEM.md, ARCHITECTURE.md, CUSTOMER_PORTAL_ROUTES.md, PERFORMANCE_BASELINE.md (antes/depois), LINEAR.md, variáveis de ambiente (só nomes), execução local e deploy.
 
