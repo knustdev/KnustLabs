@@ -24,7 +24,7 @@ export function NotificationsPanel({ items = [] }: { items?: NotificationItem[] 
         {items.map((n) => {
           const date = formatDate(n.date);
           return (
-            <li key={n.id} className="flex flex-wrap items-baseline gap-x-3 text-sm">
+            <li key={n.id} className="flex flex-wrap items-baseline gap-x-3 type-desc">
               {n.href && /^\/(?!\/)/.test(n.href) ? <a href={n.href}>{n.title}</a> : <span>{n.title}</span>}
               {!n.read && <span className="text-accent-text">Não lida</span>}
               {date && <time dateTime={n.date} className="text-muted">{date}</time>}

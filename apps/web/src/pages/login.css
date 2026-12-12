@@ -1,15 +1,19 @@
-/* Login. Brand fonts, hover/press/entrance with transform+opacity only. No inline style (CSP). */
-.lg-aside { background: linear-gradient(165deg, var(--signal), var(--signal-deep)); }
+/* Login on the dark ink theme. Brand fonts, hover/press/entrance with transform+opacity only. Tokens only. No inline style (CSP). */
+.login-split { background: var(--surface); border-color: var(--border-strong); }
+.lg-aside { background: var(--wine-700); color: var(--offwhite); }
+.lg-aside .lg-mark rect:first-child { fill: var(--offwhite); }
+.lg-aside .lg-mark rect:nth-of-type(2) { fill: var(--wine-700); }
+.lg-aside .lg-mark path { stroke: var(--wine-700); }
 .lg-mark { transition: transform var(--duration-slow) var(--ease-out); }
 .lg-perks { opacity: 1; gap: var(--space-3); }
 .lg-aside .lg-perks li::before { content: none; }
-.lg-perk { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3); border: 1px solid rgb(255 255 255 / 0.2); border-radius: var(--radius-3); background: rgb(255 255 255 / 0.06); }
+.lg-perk { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3); border: 1px solid var(--wine-500); border-radius: var(--radius-3); background: var(--wine-600); }
 .lg-perk strong { display: block; font-weight: var(--weight-strong); }
-.lg-perk small { display: block; font-size: var(--text-14); opacity: 0.8; }
-.lg-perk-dot { flex: none; inline-size: 0.5rem; block-size: 0.5rem; margin-top: 0.4rem; border-radius: 50%; background: #fff; }
+.lg-perk small { display: block; font-size: var(--text-14); }
+.lg-perk-dot { flex: none; inline-size: 0.5rem; block-size: 0.5rem; margin-top: 0.4rem; border-radius: 50%; background: var(--offwhite); }
 .lg-pass { position: relative; }
-.lg-eye { position: absolute; inset-inline-end: var(--space-3); inset-block-end: 0.5rem; padding: 0.25rem 0.75rem; border-radius: var(--radius-pill); font-size: var(--text-12); font-weight: var(--weight-medium); color: var(--signal); background: var(--surface); transition: transform var(--duration-press) var(--ease-out), background-color var(--duration-fast) var(--ease); }
-.lg-eye:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.lg-eye { position: absolute; inset-inline-end: var(--space-3); inset-block-end: 0.5rem; padding: 0.25rem 0.75rem; border-radius: var(--radius-pill); font: var(--type-meta); color: var(--offwhite); background: var(--surface-raised); border: 1px solid var(--border-strong); transition: transform var(--duration-press) var(--ease-out), background-color var(--duration-fast) var(--ease); }
+.lg-eye:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .lg-pass .ui-input { padding-inline-end: 5.5rem; }
 .lg-trust { margin: 0; font-size: var(--text-12); color: var(--muted); }
 .lg-cta { font-weight: var(--weight-strong); }
@@ -24,8 +28,8 @@
   .lg-submit:active:not(:disabled) { transform: scale(0.98); }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .lg-perk:hover { transform: translateX(4px); background: rgb(255 255 255 / 0.12); }
+  .lg-perk:hover { transform: translateX(4px); background: var(--wine-500); }
   .lg-aside:hover .lg-mark { transform: rotate(-6deg) scale(1.06); }
-  .lg-eye:hover { background: var(--surface-2); }
+  .lg-eye:hover { background: var(--surface-2); border-color: var(--offwhite); }
 }
 @keyframes lg-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }

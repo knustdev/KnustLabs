@@ -134,9 +134,9 @@ function Copies({ copies, rows }: { copies: Remote<Copy[]> & { retry?: () => voi
     return <PortalState variant="empty" title="Nenhum resultado encontrado">Ajuste a busca ou o filtro de categoria.</PortalState>;
   return (
     <div className="grid gap-2">
-      <p className="m-0 text-sm kp-muted">Exibindo as últimas {HISTORY_LIMIT} cópias geradas pela sua conta.</p>
+      <p className="m-0 type-desc kp-muted">Exibindo as últimas {HISTORY_LIMIT} cópias geradas pela sua conta.</p>
       <div className="overflow-x-auto kp-card">
-        <table className="w-full text-left text-sm">
+        <table className="w-full text-left type-desc">
           <caption className="sr-only">Downloads do Setup realizados pela sua conta</caption>
           <thead>
             <tr className="text-muted">
@@ -178,15 +178,15 @@ function Sha256Block({ sha256 }: { sha256: string }) {
   };
   return (
     <div className="kp-dl-sha grid gap-2">
-      <p className="m-0 text-sm"><span className="kp-muted">SHA-256:</span> <code className="kp-dl-hash">{sha256}</code></p>
+      <p className="m-0 type-desc"><span className="kp-muted">SHA-256:</span> <code className="kp-dl-hash">{sha256}</code></p>
       <div>
         <Button variant="secondary" size="md" onClick={() => void onCopy()}>Copiar SHA-256</Button>
       </div>
-      <p role="status" aria-live="polite" className="m-0 text-sm">
+      <p role="status" aria-live="polite" className="m-0 type-desc">
         {status === 'copied' && 'SHA-256 copiado.'}
         {status === 'failed' && 'Não foi possível copiar. Selecione o valor e copie manualmente.'}
       </p>
-      <p className="m-0 text-sm kp-muted">Para verificar a integridade do arquivo baixado:</p>
+      <p className="m-0 type-desc kp-muted">Para verificar a integridade do arquivo baixado:</p>
       <pre className="kp-dl-code"><code>{'Get-FileHash -Algorithm SHA256 <arquivo>'}</code></pre>
       <pre className="kp-dl-code"><code>{'sha256sum <arquivo>'}</code></pre>
     </div>
@@ -241,8 +241,8 @@ export function DownloadsView({
       <div className="kp-dl-head">
         {ZIP_ICON}
         <div className="grid gap-1">
-          <h3 id={`dl-item-${item.id}`} className="m-0 text-lg font-semibold">{item.name}</h3>
-          <p className="m-0 text-sm kp-muted">Formato: {item.type}</p>
+          <h3 id={`dl-item-${item.id}`} className="m-0 type-card">{item.name}</h3>
+          <p className="m-0 type-desc kp-muted">Formato: {item.type}</p>
         </div>
       </div>
       <dl className="kp-dl-facts m-0">
@@ -254,7 +254,7 @@ export function DownloadsView({
         <div><dt className="kp-muted">Data de publicação</dt><dd>{(item.date && formatDate(item.date)) || NOT_INFORMED}</dd></div>
         <div><dt className="kp-muted">Limite diário</dt><dd>{limitText}</dd></div>
       </dl>
-      <p className="m-0 text-sm">
+      <p className="m-0 type-desc">
         Instalação rápida: extraia o ZIP, abra o terminal na pasta e rode <code>node instalar.mjs ambos</code>.{' '}
         <Link to="/conta/instalacao">Ver passo a passo</Link>.
       </p>
@@ -262,18 +262,18 @@ export function DownloadsView({
         <Button loading={busy} onClick={onDownload}>{buttonLabel(busy, progress, feedback)}</Button>
       </div>
       {busy && (
-        <p role="status" className="m-0 text-sm">{progress === 'downloading' ? 'Baixando o arquivo…' : 'Iniciando o download…'}</p>
+        <p role="status" className="m-0 type-desc">{progress === 'downloading' ? 'Baixando o arquivo…' : 'Iniciando o download…'}</p>
       )}
       {feedback?.kind === 'success' && (
-        <p role="status" aria-live="polite" className="m-0 text-sm">Download concluído: {feedback.filename}</p>
+        <p role="status" aria-live="polite" className="m-0 type-desc">Download concluído: {feedback.filename}</p>
       )}
       {feedback?.kind === 'error' && (
-        <p role="alert" className="m-0 text-sm kp-danger">{ERROR_COPY[feedback.reason]}</p>
+        <p role="alert" className="m-0 type-desc kp-danger">{ERROR_COPY[feedback.reason]}</p>
       )}
       {sha256 ? (
         <Sha256Block sha256={sha256} />
       ) : (
-        <p className="m-0 text-sm kp-muted">SHA-256: aguardando publicação pela API.</p>
+        <p className="m-0 type-desc kp-muted">SHA-256: aguardando publicação pela API.</p>
       )}
     </article>
   );
@@ -285,8 +285,8 @@ export function DownloadsView({
     if (!entitlement.active)
       return <PortalState variant="empty" title="Sem acesso ativo">Os downloads ficam disponíveis com uma assinatura ou licença ativa.</PortalState>;
     if (CATALOG.some((i) => i.category === c.id) && (q || (category !== 'all' && category !== c.id)))
-      return <p className="m-0 text-sm kp-muted">Nenhum arquivo encontrado para a busca ou o filtro atual.</p>;
-    return <p className="m-0 text-sm kp-muted">{c.empty}</p>;
+      return <p className="m-0 type-desc kp-muted">Nenhum arquivo encontrado para a busca ou o filtro atual.</p>;
+    return <p className="m-0 type-desc kp-muted">{c.empty}</p>;
   };
 
   const tabs = CATEGORIES.map((c) => {
@@ -301,8 +301,8 @@ export function DownloadsView({
       content: (
         <section className={`kp-dl-cat kp-surface ${c.surface} grid gap-3`} aria-labelledby={`dl-cat-${c.id}`}>
           <div className="grid gap-1">
-            <h2 id={`dl-cat-${c.id}`} className="m-0 text-base font-semibold">{c.number}. {c.title}</h2>
-            <p className="m-0 text-sm kp-muted">{c.description}</p>
+            <h2 id={`dl-cat-${c.id}`} className="m-0 type-card">{c.number}. {c.title}</h2>
+            <p className="m-0 type-desc kp-muted">{c.description}</p>
           </div>
           {list.length > 0 ? list.map(renderItem) : categoryEmpty(c)}
         </section>
@@ -342,11 +342,11 @@ export function DownloadsView({
         </div>
         <Tabs label="Categorias de arquivos" tabs={tabs} />
         <section className="grid gap-3" aria-labelledby="dl-updates">
-          <h2 id="dl-updates" className="m-0 text-base font-semibold">Atualizações</h2>
-          <p className="m-0 text-sm kp-muted">Nenhuma nova versão publicada.</p>
+          <h2 id="dl-updates" className="m-0 type-card">Atualizações</h2>
+          <p className="m-0 type-desc kp-muted">Nenhuma nova versão publicada.</p>
         </section>
         <section className="grid gap-3" aria-labelledby="dl-history">
-          <h2 id="dl-history" className="m-0 text-base font-semibold">Histórico de downloads</h2>
+          <h2 id="dl-history" className="m-0 type-card">Histórico de downloads</h2>
           <Copies copies={copies} rows={rows} />
         </section>
       </div>

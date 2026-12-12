@@ -63,7 +63,7 @@ export function Login() {
   };
 
   return (
-    <div className="site-page site-page--center">
+    <div className="site-page site-page--center auth-page">
       <Container>
         <div className="login-split">
         <aside className="login-aside lg-aside" aria-label="O que você acessa na sua conta">
@@ -119,7 +119,7 @@ export function Login() {
             <p className="lg-trust">Conexão protegida. Sua senha nunca é exibida a ninguém da Knust Labs.</p>
             {error && <Notice tone="error">{error}</Notice>}
           </form>
-          <p className="mt-4 text-sm text-muted">
+          <p className="mt-4 type-desc text-muted">
             Esqueceu a senha, ou comprou com um e-mail que já tinha conta?{' '}
             <button type="button" className="underline" onClick={() => void resetPassword()} disabled={busy}>
               Enviar link para definir a senha
@@ -131,7 +131,7 @@ export function Login() {
               {info}
             </Notice>
           )}
-          <p className="mt-6 text-sm text-muted">
+          <p className="mt-6 type-desc text-muted">
             Ainda não tem conta? Ela é criada ao final da compra.{' '}
             <TextLink to="/#planos" className="lg-cta">Criar conta escolhendo um plano →</TextLink>
           </p>

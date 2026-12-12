@@ -10,7 +10,7 @@ import { claimAccount, MIN_PASSWORD } from '../lib/auth';
 
 function Result({ label, title, children, account = false, claim }: { label: string; title: string; children: string; account?: boolean; claim?: string | null }) {
   return (
-    <div className="site-page site-page--center">
+    <div className="site-page site-page--center auth-page">
       <Container>
         <Card as="section" aria-labelledby="checkout-result-title" className="site-narrow">
           <Eyebrow>{label}</Eyebrow>
@@ -22,7 +22,7 @@ function Result({ label, title, children, account = false, claim }: { label: str
           </p>
           {claim && <ClaimForm sessionId={claim} />}
           {account && (
-            <p className="mt-6 text-sm">
+            <p className="mt-6 type-desc">
               <TextLink to="/entrar">Entrar na minha conta</TextLink> para acompanhar a confirmação.
             </p>
           )}
@@ -55,7 +55,7 @@ function ClaimForm({ sessionId }: { sessionId: string }) {
 
   if (done)
     return (
-      <p className="mt-6 text-sm" role="status">
+      <p className="mt-6 type-desc" role="status">
         Conta criada. <TextLink to="/entrar">Entrar</TextLink> com o e-mail da compra e a senha escolhida.
       </p>
     );

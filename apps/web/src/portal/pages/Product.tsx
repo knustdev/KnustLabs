@@ -28,8 +28,8 @@ const group = (title: string) => PRODUCT_GROUPS.find((g) => g.title === title)?.
 function TabHead({ title, children }: { title: string; children: ReactNode }) {
   return (
     <header className="kp-prod-head">
-      <h2 className="m-0 text-base font-semibold">{title}</h2>
-      <p className="m-0 text-sm kp-muted">{children}</p>
+      <h2 className="m-0 type-card">{title}</h2>
+      <p className="m-0 type-desc kp-muted">{children}</p>
     </header>
   );
 }
@@ -88,7 +88,7 @@ function productTabs(plan: string): TabItem[] {
           <div className="kp-prod-groups">
             {PRODUCT_GROUPS.map((g) => (
               <section key={g.title} className="kp-surface kp-surface--secondary kp-prod-group" aria-label={g.title}>
-                <h3 className="m-0 text-sm font-semibold">{g.title}</h3>
+                <h3 className="m-0 type-label">{g.title}</h3>
                 <ItemList items={g.items} />
               </section>
             ))}
@@ -191,7 +191,7 @@ function productTabs(plan: string): TabItem[] {
             <Link to="/conta/instalacao" className="underline underline-offset-4">Instalação</Link>.
           </TabHead>
           <Items items={group('Instalador')} tone="info" />
-          <h3 className="m-0 text-sm font-semibold">Opções de linha de comando</h3>
+          <h3 className="m-0 type-label">Opções de linha de comando</h3>
           <DataList items={PRODUCT_INSTALL_FLAGS.map((f) => ({ label: <code>{f.flag}</code>, value: f.description }))} />
           <Callout tone="instruction" title="Desfazer alterações">{UNDO_TEXT}</Callout>
         </div>
@@ -255,7 +255,7 @@ export function ProductView({ status, entitlement }: { status: PortalStatus; ent
       <div className="grid gap-6">
         {main}
         <section className="grid gap-3" aria-labelledby="prod-extra">
-          <h2 id="prod-extra" className="m-0 text-base font-semibold">Materiais complementares</h2>
+          <h2 id="prod-extra" className="m-0 type-card">Materiais complementares</h2>
           <UnavailableCard />
         </section>
       </div>

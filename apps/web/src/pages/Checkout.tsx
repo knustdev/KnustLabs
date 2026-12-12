@@ -145,7 +145,7 @@ export function Checkout() {
   };
 
   return (
-    <div className="co-split">
+    <div className="co-split checkout-page">
       <aside className="co-aside" aria-label="Resumo do pedido">
         <div className="co-aside-in">
           <TextLink to="/#planos" className="co-back">

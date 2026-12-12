@@ -4,6 +4,7 @@
 @import './design/tokens.css';
 @import './design/holo-protected.css';
 @import './design/components.css';
+@import './design/theme-ink.css';
 @import './design/motion.css';
 
 @theme inline {
