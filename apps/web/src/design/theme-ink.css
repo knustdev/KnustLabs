@@ -36,4 +36,11 @@
   .site-link { color: var(--muted); }
   .site-link:hover, .site-link[aria-current] { color: var(--offwhite); }
   .site-footer, .site-foot { background: var(--ink-900); border-top-color: var(--border); }
+
+  /* Focus ring and active text of shared components: off-white (wine-600 is 1.6 to 1.8:1 on ink). */
+  .k-btn.ui-btn:focus-visible, .ui-tab:focus-visible, .ui-acc-trigger:focus-visible, .ui-modal-close:focus-visible,
+  .site-link:focus-visible, .site-toggle:focus-visible, .site-menu-link:focus-visible { outline-color: var(--focus); }
+  .ui-acc-trigger[aria-expanded='true'] { color: var(--offwhite); }
+  .site-menu-link:hover, .site-menu-link[aria-current='location'] { color: var(--offwhite); }
+  .site-toggle[aria-expanded='true'] { border-color: var(--border-strong); }
 }
