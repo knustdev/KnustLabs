@@ -1,6 +1,7 @@
-/* Knust design tokens (CP1). Light only, neutral foundation. Legacy --k-* aliases live in @knust/ui/tokens.css. */
+/* Knust design tokens: single source. Public site stays light (:root). Portal, login and checkout use the scoped
+   dark ink theme at the bottom. Legacy --k-* aliases live in @knust/ui/tokens.css and hold no color values. */
 :root {
-  /* Color */
+  /* Color: light base (public site, legal pages) */
   --bg: #ffffff;
   --surface: #f7f6f3;
   --surface-2: #f1efec;
@@ -14,6 +15,43 @@
   --success: #2f6b4f;
   --warning: #8a5a14;
   --danger: #a12a2a;
+  --silver: #d0cdca;
+  /* Fixed light brand values behind the legacy --k-* aliases. Scenes (landing) and themes override --bg/--ink/--signal on
+     html, which is also :root, so the aliases must not point at those. Keep equal to the light base above. */
+  --light-bg: #ffffff;
+  --light-surface: #f7f6f3;
+  --light-surface-2: #f1efec;
+  --light-ink: #171717;
+  --light-muted: #65615f;
+  --light-line: #e8e4e0;
+  --light-wine: #721c2d;
+  --light-wine-deep: #4b101d;
+  --light-wine-soft: #913246;
+
+  /* Color: official dark palette (names are semantic; --surface and --danger are set in the dark theme below) */
+  --ink-950: #080808;
+  --ink-900: #0D0A0B;
+  --surface-raised: #21171B;
+  --border: #302329;
+  --wine-700: #570D20;
+  --wine-600: #74162F;
+  --wine-500: #922440;
+  --offwhite: #F5F1EB;
+  --text-muted: #A8A0A2;
+  /* Form control edge, 3:1 or more on every ink background (WCAG 1.4.11). --border stays decorative. */
+  --border-strong: #7A7174;
+  /* State tones, validated at 4.5:1 or more on --ink-950/-900, --surface and --surface-raised (docs/DESIGN_SYSTEM.md).
+     Never color alone: components pair them with an icon and text. */
+  --ok: #3F9D6B;
+  --warn: #D99A2B;
+  --info: var(--text-muted);
+
+  /* Shadows kept for the public site (legacy --k-shadow-* point here) and exact translucent colors */
+  --shadow-legacy-sm: 0 1px 2px rgb(9 9 9 / 0.06);
+  --shadow-legacy-md: 0 4px 16px rgb(9 9 9 / 0.08);
+  --shadow-legacy-lg: 0 16px 48px rgb(23 23 23 / 0.1);
+  --overlay: rgb(23 23 23 / 0.45);
+  --glow: rgb(114 28 45 / 0.35);
 
   /* Typography */
   --font-ui: 'Hanken Grotesk', 'Hanken Fallback', ui-sans-serif, system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
@@ -39,6 +77,28 @@
   --leading-tight: 1.1;
   --leading-snug: 1.25;
   --leading-body: 1.55;
+
+  /* Semantic type scale: font shorthand (weight size/leading family) + tracking. Use `font: var(--type-x)` or .type-x. */
+  --type-display: var(--weight-medium) clamp(var(--text-32), 1.5rem + 2.5vw, var(--text-48))/var(--leading-tight) var(--font-display);
+  --type-display-tracking: var(--tracking-tight);
+  --type-page: var(--weight-medium) clamp(var(--text-24), 1.2rem + 1.6vw, var(--text-32))/1.15 var(--font-display);
+  --type-page-tracking: var(--tracking-tight);
+  --type-section: var(--weight-strong) var(--text-24)/var(--leading-snug) var(--font-ui);
+  --type-section-tracking: var(--tracking-tight);
+  --type-card: var(--weight-strong) var(--text-18)/1.3 var(--font-ui);
+  --type-card-tracking: var(--tracking-normal);
+  --type-body: var(--weight-regular) var(--text-16)/var(--leading-body) var(--font-ui);
+  --type-body-tracking: var(--tracking-normal);
+  --type-desc: var(--weight-regular) var(--text-14)/1.5 var(--font-ui);
+  --type-desc-tracking: var(--tracking-normal);
+  --type-label: var(--weight-strong) var(--text-14)/1.3 var(--font-ui);
+  --type-label-tracking: var(--tracking-normal);
+  --type-meta: var(--weight-medium) var(--text-12)/1.4 var(--font-ui);
+  --type-meta-tracking: var(--tracking-normal);
+  --type-nav: var(--weight-medium) var(--text-14)/1.4 var(--font-ui);
+  --type-nav-tracking: var(--tracking-normal);
+  --type-button: var(--weight-strong) var(--text-14)/1 var(--font-ui);
+  --type-button-tracking: var(--tracking-normal);
 
   /* Space (4px base) */
   --space-1: 0.25rem;
@@ -87,4 +147,53 @@
 
 @media (prefers-reduced-motion: reduce) {
   :root { --duration-fast: 0ms; --duration-base: 0ms; }
+}
+
+/* Dark ink theme: portal (/conta), login (/entrar) and checkout (/checkout*). Scoped to the route container, so the
+   landing and the legal pages keep the light base. Legacy names (--bg, --ink, --signal...) are remapped to the palette;
+   --k-* aliases are restated because var() in :root resolves at :root. */
+html:has(.kp-shell),
+html:has(.auth-page),
+html:has(.checkout-page) {
+  --surface: #151012;
+  --danger: #E5584F;
+  --bg: var(--ink-950);
+  --surface-2: var(--surface-raised);
+  --ink: var(--offwhite);
+  --muted: var(--text-muted);
+  --line: var(--border);
+  --signal: var(--wine-600);
+  --signal-soft: var(--wine-500);
+  /* Hover and pressed read lighter on dark: wine-500 */
+  --signal-deep: var(--wine-500);
+  --success: var(--ok);
+  --warning: var(--warn);
+  --accent-fill: var(--wine-600);
+  --accent-hover: var(--wine-500);
+  --on-accent: var(--offwhite);
+  --focus: var(--offwhite);
+  /* Hairline details (input hover, eyebrow rule) that are near-black on the light site */
+  --accent-ink: var(--offwhite);
+  --shadow-1: 0 1px 0 rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --shadow-2: 0 18px 40px -12px rgb(0 0 0 / 0.7);
+  --shadow-3: 0 30px 60px -12px rgb(0 0 0 / 0.8);
+  --overlay: rgb(0 0 0 / 0.6);
+
+  --k-bg: var(--bg);
+  --k-surface: var(--surface);
+  --k-surface-2: var(--surface-2);
+  --k-text: var(--ink);
+  --k-text-muted: var(--muted);
+  --k-border: var(--line);
+  --k-hairline: var(--line);
+  --k-accent: var(--accent-fill);
+  --k-accent-hover: var(--accent-hover);
+  --k-accent-text: var(--offwhite);
+  --k-accent-contrast: var(--on-accent);
+  --k-focus: var(--focus);
+  --k-overlay: var(--overlay);
+
+  color-scheme: dark;
+  background: var(--bg);
+  color: var(--ink);
 }

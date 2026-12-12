@@ -207,3 +207,16 @@
 .ui-input:hover:not(:disabled) { border-color: var(--accent-ink); }
 .ui-input:focus-visible { border-color: var(--accent-ink); }
 .ui-eyebrow::before { content: ''; display: inline-block; inline-size: 0.75rem; block-size: 2px; margin-inline-end: var(--space-2); background: var(--accent-ink); vertical-align: middle; }
+
+
+/* ---- Type roles (semantic scale from tokens.css) ---- */
+.type-display { font: var(--type-display); letter-spacing: var(--type-display-tracking); }
+.type-page { font: var(--type-page); letter-spacing: var(--type-page-tracking); }
+.type-section { font: var(--type-section); letter-spacing: var(--type-section-tracking); }
+.type-card { font: var(--type-card); letter-spacing: var(--type-card-tracking); }
+.type-body { font: var(--type-body); letter-spacing: var(--type-body-tracking); }
+.type-desc { font: var(--type-desc); letter-spacing: var(--type-desc-tracking); }
+.type-label { font: var(--type-label); letter-spacing: var(--type-label-tracking); }
+.type-meta { font: var(--type-meta); letter-spacing: var(--type-meta-tracking); }
+.type-nav { font: var(--type-nav); letter-spacing: var(--type-nav-tracking); }
+.type-button { font: var(--type-button); letter-spacing: var(--type-button-tracking); }

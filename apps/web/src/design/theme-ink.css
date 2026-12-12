@@ -1,0 +1,39 @@
+/* Dark ink theme: overrides for shared primitives (Button, Card, Field, Notice, Header, Footer, Logo) on portal, login and
+   checkout only. Variables live in tokens.css; the landing and legal pages never match this scope. Tokens only, no raw colors. */
+:is(html:has(.kp-shell), html:has(.auth-page), html:has(.checkout-page)) {
+  /* Text links and active items: offwhite, never wine text (wine-600 on ink is 1.7:1). */
+  .ui-link[aria-current] { color: var(--offwhite); border-bottom-color: var(--wine-500); }
+  .ui-link:focus-visible { outline-color: var(--focus); }
+  .ui-badge--signal { color: var(--offwhite); border-color: var(--wine-500); }
+  .ui-dl dd[data-key] { color: var(--offwhite); }
+
+  /* Cards and panels. */
+  .ui-card { background: var(--surface); border-color: var(--border); }
+  .ui-card--panel { background: var(--surface-raised); }
+
+  /* Controls: 3:1 edge, offwhite focus. */
+  .ui-input { background: var(--ink-900); border-color: var(--border-strong); }
+  .ui-input:hover:not(:disabled) { border-color: var(--offwhite); }
+  .ui-input:focus-visible { border-color: var(--offwhite); box-shadow: inset 0 -2px 0 var(--wine-500); outline-color: var(--focus); }
+  .ui-input:disabled { background: var(--surface); }
+  .ui-btn { font: var(--type-button); letter-spacing: var(--type-button-tracking); }
+  .ui-btn.border-line { border-color: var(--border-strong); }
+  .ui-btn.border-line:hover:not(:disabled) { border-color: var(--offwhite); }
+  .ui-btn.bg-accent { border: 1px solid transparent; }
+
+  /* Notices: tone color + visible icon + text (the hidden prefix names the tone for screen readers). */
+  .ui-notice { background: var(--surface-raised); border-color: var(--border); }
+  .ui-notice::before { float: inline-start; margin-inline-end: var(--space-2); font-weight: var(--weight-strong); }
+  .ui-notice--info::before { content: 'i' / ''; color: var(--info); }
+  .ui-notice--success::before { content: '✓' / ''; color: var(--ok); }
+  .ui-notice--warning::before { content: '!' / ''; color: var(--warn); }
+  .ui-notice--error::before { content: '✕' / ''; color: var(--danger); }
+  .ui-field-error::before { content: '✕ ' / ''; }
+
+  /* Shell shared with the public site: Header, Footer, Logo. */
+  .site-header { background: color-mix(in srgb, var(--ink-950) 90%, transparent); border-bottom-color: var(--border); }
+  .site-header[data-solid='true'] { background: var(--ink-950); }
+  .site-link { color: var(--muted); }
+  .site-link:hover, .site-link[aria-current] { color: var(--offwhite); }
+  .site-footer, .site-foot { background: var(--ink-900); border-top-color: var(--border); }
+}
