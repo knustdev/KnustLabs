@@ -77,6 +77,10 @@ function scopeFiles(exts: string[]): string[] {
 }
 const scoped = scopeFiles(['.css', '.tsx', '.ts']).map((f) => ({ f: f.slice(src.length), text: readFileSync(f, 'utf8') }));
 const scopedCss = scoped.filter((s) => s.f.endsWith('.css'));
+// Shared files that also render in the dark scope (the landing and legal pages use them too).
+const sharedFiles = [join(src, 'design/components.css'), join(src, 'components/site-shell.css'), fileURLToPath(new URL('../../../../packages/ui/src/tokens.css', import.meta.url))];
+const shared = sharedFiles.map((f) => ({ f: f.slice(f.indexOf('apps') >= 0 ? f.indexOf('apps') : f.indexOf('packages')), text: readFileSync(f, 'utf8') }));
+const guarded = [...scoped, ...shared];
 const scopedTsx = scoped.filter((s) => s.f.endsWith('.tsx'));
 const outsideTokens = scopedCss.filter((s) => !s.f.endsWith('tokens.css'));
 
@@ -173,8 +177,43 @@ describe('dark scope guard (portal, login, checkout)', () => {
     for (const { f, text } of scoped) for (const hex of banned) expect(text.toLowerCase().includes(hex), `${f} ${hex}`).toBe(false);
   });
 
-  it('has no pink, purple or lilac word', () => {
-    for (const { f, text } of scoped) expect(text, f).not.toMatch(/\b(violet|purple|fuchsia|pink|lilac|magenta)\b/i);
+  it('has no pink, purple or lilac word or named color', () => {
+    for (const { f, text } of guarded) expect(text, f).not.toMatch(/\b(violet|purple|fuchsia|pink|lilac|magenta|hotpink|deeppink|rebeccapurple|orchid|plum|lavender)\b/i);
+  });
+
+  it('uses no oklch()/lab() colors and no pink/purple hsl()', () => {
+    for (const { f, text } of guarded) {
+      const code = text.replace(/\/\*[\s\S]*?\*\//g, '');
+      expect(code, f).not.toMatch(/\b(oklch|oklab|lab|lch|hwb)\(/i);
+      for (const m of code.matchAll(/hsla?\(\s*([\d.]+)(?:deg)?[\s,]+([\d.]+)%/gi)) {
+        if (Number(m[2]) > 15) expect(Number(m[1]) < 250 || Number(m[1]) > 340, `${f} ${m[0]}`).toBe(true);
+      }
+    }
+  });
+
+  it('has no pink/purple hex in shared files', () => {
+    for (const { f, text } of shared) {
+      for (const m of text.matchAll(/#([0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b/gi)) {
+        const { h, s } = rgbToHsl(...hexRgb(m[0]));
+        if (s > 0.15) expect(h < 250 || h > 340, `${f} ${m[0]}`).toBe(true);
+      }
+    }
+  });
+
+  it('never leaves a wine (--signal) focus outline without a theme-ink override', () => {
+    const ink = readFileSync(join(src, 'design/theme-ink.css'), 'utf8');
+    const files = [...scopedCss.filter((s) => !s.f.endsWith('theme-ink.css')), ...shared];
+    let found = 0;
+    for (const { f, text } of files) {
+      const code = text.replace(/\/\*[\s\S]*?\*\//g, '');
+      for (const m of code.matchAll(/([^{}]+)\{([^{}]*outline(?:-color)?:[^;}]*var\(--signal\)[^}]*)\}/g)) {
+        for (const sel of m[1]!.split(',').map((s) => s.trim()).filter(Boolean)) {
+          found++;
+          expect(ink.includes(sel), `${f}: ${sel}`).toBe(true);
+        }
+      }
+    }
+    expect(found).toBeGreaterThan(0);
   });
 
   it('has no hex or rgb() color with a pink/purple hue', () => {
