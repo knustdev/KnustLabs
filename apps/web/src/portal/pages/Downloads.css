@@ -56,21 +56,6 @@
   }
 }
 
-.kp-dl-select {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.kp-dl-select select {
-  min-height: 2.75rem;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--kp-line);
-  border-radius: var(--radius-2);
-  background: var(--kp-bg-2);
-  color: var(--kp-text);
-  font: inherit;
-}
-
 .kp-dl-cat {
   margin-top: var(--space-3);
 }

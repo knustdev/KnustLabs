@@ -17,6 +17,20 @@ export interface PortalData {
   logout: () => void;
 }
 
+type EntitlementFailure = NonNullable<PortalData['entitlementError']>;
+
+/** O que fazer com o resultado da consulta: sair (sessão inválida), usar o dado ou mostrar a falha. */
+export function entitlementOutcome(
+  r: RemoteResult<Entitlement>,
+): { type: 'logout' } | { type: 'ready'; entitlement: Entitlement } | { type: 'failed'; error: EntitlementFailure } {
+  if (r.status === 'error' && r.kind === 'auth') return { type: 'logout' };
+  if (r.status === 'ready') return { type: 'ready', entitlement: r.data };
+  return { type: 'failed', error: r };
+}
+
+/** Estado aplicado ao tentar de novo: volta a carregar e limpa o erro anterior. */
+export const RETRY_RESET = { status: 'loading', entitlementError: null } as const;
+
 const PortalContext = createContext<PortalData | null>(null);
 
 /** Session guard + single entitlement fetch for every /conta page. */
@@ -28,8 +42,8 @@ export function PortalDataProvider({ children }: { children: ReactNode }) {
   const [entitlementError, setEntitlementError] = useState<PortalData['entitlementError']>(null);
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => {
-    setStatus('loading');
-    setEntitlementError(null);
+    setStatus(RETRY_RESET.status);
+    setEntitlementError(RETRY_RESET.entitlementError);
     setAttempt((n) => n + 1);
   }, []);
 
@@ -54,14 +68,15 @@ export function PortalDataProvider({ children }: { children: ReactNode }) {
     void fetchEntitlement(session.token).then((r) => {
       if (!live) return;
       logRemoteError('entitlement', r);
-      if (r.status === 'error' && r.kind === 'auth') {
+      const o = entitlementOutcome(r);
+      if (o.type === 'logout') {
         clearSession();
         navigate('/entrar', { replace: true, state: { notice: 'session' } });
-      } else if (r.status === 'ready') {
-        setEntitlement(r.data);
+      } else if (o.type === 'ready') {
+        setEntitlement(o.entitlement);
         setStatus('ready');
       } else {
-        setEntitlementError(r);
+        setEntitlementError(o.error);
         setStatus('unavailable');
       }
     });

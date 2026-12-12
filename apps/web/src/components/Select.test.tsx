@@ -1,6 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Select } from './Select';
+import { findElements } from './test-tree';
+
+// Select usa useId, que só roda em render: fixamos o id para chamar o componente como função.
+vi.mock('react', async (orig) => ({ ...(await orig<typeof import('react')>()), useId: () => 'sel' }));
 
 const options = [
   { value: 'mensal', label: 'Mensal' },
@@ -32,5 +36,13 @@ describe('Select', () => {
     expect(h).toContain('aria-invalid="true"');
     expect(h).toContain('role="alert"');
     expect(h).toContain('aria-describedby="p-error"');
+  });
+
+  it('forwards onChange to the native select', () => {
+    const onChange = vi.fn();
+    const [sel] = findElements(Select({ label: 'Período', options, onChange }), (el) => el.type === 'select');
+    expect(sel).toBeDefined();
+    (sel!.props.onChange as (e: unknown) => void)({ target: { value: 'mensal' } });
+    expect(onChange).toHaveBeenCalledWith({ target: { value: 'mensal' } });
   });
 });

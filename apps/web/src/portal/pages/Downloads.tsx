@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { clearSession } from '../../lib/auth';
 import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
+import { Select } from '../../components/Select';
 import { Field } from '../../components/Field';
 import { Tabs } from '../../components/Tabs';
 import { AssistantDock } from '../assistant/AssistantDock';
@@ -19,10 +20,10 @@ import {
 } from '../../lib/account';
 import { PageHeader } from '../components/PageHeader';
 import { PortalState } from '../components/PortalState';
-import { useToast } from '../components/Toast';
+import { useToast } from '../../components/Toast';
 import { useCopy } from '../useCopy';
 import { usePortalData, type PortalData, type PortalStatus } from '../usePortalData';
-import { canRetry, RemoteFallback, remoteMessage } from '../components/RemoteFallback';
+import { RemoteFallback } from '../components/RemoteFallback';
 import { ErrorState } from '../../components/ErrorState';
 import { useRemote, type Remote } from '../useRemote';
 import './Downloads.css';
@@ -286,12 +287,10 @@ export function DownloadsView({
   const categoryEmpty = (c: (typeof CATEGORIES)[number]): ReactNode => {
     if (status === 'loading') return <PortalState variant="loading" title="Carregando downloads" />;
     if (status === 'unavailable' || !entitlement)
-      return (
-        <ErrorState
-          title="Não foi possível verificar seu acesso"
-          message={entitlementError ? remoteMessage(entitlementError) : 'Tente novamente em instantes.'}
-          onRetry={entitlementError && canRetry(entitlementError) ? onRetry : undefined}
-        />
+      return entitlementError ? (
+        <RemoteFallback remote={entitlementError} title="Downloads" errorTitle="Não foi possível verificar seu acesso" onRetry={onRetry} />
+      ) : (
+        <ErrorState title="Não foi possível verificar seu acesso" message="Tente novamente em instantes." />
       );
     if (!entitlement.active)
       return <PortalState variant="empty" title="Sem acesso ativo">Os downloads ficam disponíveis com uma assinatura ou licença ativa.</PortalState>;
@@ -333,23 +332,18 @@ export function DownloadsView({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Nome, tipo, ID da cópia, plano ou data"
           />
-          <label className="kp-dl-select">
-            <span className="ui-field-label">Categoria</span>
-            <select value={category} onChange={(e) => setCategory(e.target.value as 'all' | CategoryId)}>
-              <option value="all">Todas as categorias</option>
-              {CATEGORIES.map((c) => (
-                <option key={c.id} value={c.id}>{c.number} {c.title}</option>
-              ))}
-            </select>
-          </label>
-          <label className="kp-dl-select">
-            <span className="ui-field-label">Ordenar por</span>
-            <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
-              {(Object.keys(SORT_LABEL) as SortKey[]).map((k) => (
-                <option key={k} value={k}>{SORT_LABEL[k]}</option>
-              ))}
-            </select>
-          </label>
+          <Select
+            label="Categoria"
+            value={category}
+            onChange={(e) => setCategory(e.target.value as 'all' | CategoryId)}
+            options={[{ value: 'all', label: 'Todas as categorias' }, ...CATEGORIES.map((c) => ({ value: c.id, label: `${c.number} ${c.title}` }))]}
+          />
+          <Select
+            label="Ordenar por"
+            value={sort}
+            onChange={(e) => setSort(e.target.value as SortKey)}
+            options={(Object.keys(SORT_LABEL) as SortKey[]).map((k) => ({ value: k, label: SORT_LABEL[k] }))}
+          />
         </div>
         <Tabs label="Categorias de arquivos" tabs={tabs} />
         <section className="grid gap-3" aria-labelledby="dl-updates">

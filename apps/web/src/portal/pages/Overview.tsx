@@ -85,21 +85,24 @@ type Retryable<R> = R & { retry?: () => void };
 type Failed = Retryable<Exclude<Remote<unknown>, { status: 'loading' | 'ready' }>>;
 
 /** Estado de um card ou gráfico cuja fonte não carregou: falha com "Tentar novamente", ou "Em breve" neutro sem backend. */
-function RemoteLine({ label, remote }: { label: string; remote: Failed }) {
+function RemoteLine({ label, failure, remote }: { label: string; failure: string; remote: Failed }) {
   if (remote.status === 'error')
-    return <ErrorState title={`Não foi possível carregar ${label.toLowerCase()}`} message={remoteMessage(remote)} onRetry={remote.retry && canRetry(remote) ? remote.retry : undefined} />;
+    return <ErrorState title={failure} message={remoteMessage(remote)} onRetry={remote.retry && canRetry(remote) ? remote.retry : undefined} />;
   return <EmptyState title={label} description={remoteMessage(remote)} />;
 }
 
 /** Card de resumo: título, ícone, estado (carregando/indisponível/dado), indicador e ação relacionada. */
 function SummaryCard({
   title,
+  failure,
   iconPath,
   remote,
   children,
   action,
 }: {
   title: string;
+  /** Frase completa mostrada quando a consulta falha (ex.: "Não foi possível carregar a licença"). */
+  failure: string;
   iconPath: string[];
   remote: Retryable<Remote<unknown>>;
   children?: ReactNode;
@@ -112,7 +115,7 @@ function SummaryCard({
         <h2 className="kp-ov-card-title">{title}</h2>
       </header>
       {remote.status === 'loading' && <p className="kp-ov-card-text">Carregando…</p>}
-      {remote.status !== 'loading' && remote.status !== 'ready' && <RemoteLine label={title} remote={remote} />}
+      {remote.status !== 'loading' && remote.status !== 'ready' && <RemoteLine label={title} failure={failure} remote={remote} />}
       {remote.status === 'ready' && children}
       <div className="kp-ov-card-action">{action}</div>
     </section>
@@ -181,7 +184,7 @@ function UsageChart({ downloads, now }: { downloads: Retryable<Remote<DownloadCo
         </div>
       </header>
       {downloads.status === 'loading' && <p className="kp-ov-card-text">Carregando…</p>}
-      {downloads.status !== 'loading' && downloads.status !== 'ready' && <RemoteLine label="Cópias por dia" remote={downloads} />}
+      {downloads.status !== 'loading' && downloads.status !== 'ready' && <RemoteLine label="Cópias por dia" failure="Não foi possível carregar as cópias por dia" remote={downloads} />}
       {downloads.status === 'ready' && total === 0 && <p className="kp-ov-card-text">Nenhuma cópia gerada nos últimos {days} dias.</p>}
       {downloads.status === 'ready' && total > 0 && (
         <figure className="kp-ov-plot">
@@ -339,7 +342,7 @@ export function OverviewView({
         ) : activityLoading ? (
           <PortalState variant="loading" title="Carregando atividade" />
         ) : activityFailed ? (
-          <RemoteLine label="Atividade recente" remote={activityFailed} />
+          <RemoteLine label="Atividade recente" failure="Não foi possível carregar a atividade recente" remote={activityFailed} />
         ) : allActivity.length > 0 ? (
           <p className="kp-ov-card-text">Nenhum item neste filtro.</p>
         ) : (
@@ -350,6 +353,7 @@ export function OverviewView({
       <div className="kp-ov-grid">
         <SummaryCard
           title="Produto"
+          failure="Não foi possível carregar o produto"
           iconPath={navItem('/conta/produto')?.icon ?? []}
           remote={entRemote}
           action={<Link to="/conta/produto" className="kp-ov-text-link">Ver produto</Link>}
@@ -360,6 +364,7 @@ export function OverviewView({
 
         <SummaryCard
           title="Licença"
+          failure="Não foi possível carregar a licença"
           iconPath={navItem('/conta/licenca')?.icon ?? []}
           remote={license}
           action={<Link to="/conta/licenca" className="kp-ov-text-link">Ver licença</Link>}
@@ -374,6 +379,7 @@ export function OverviewView({
 
         <SummaryCard
           title="Cópias 24 h"
+          failure="Não foi possível carregar as cópias das últimas 24 h"
           iconPath={navItem('/conta/downloads')?.icon ?? []}
           remote={license}
           action={<Link to="/conta/licenca" className="kp-ov-text-link">Ver limite</Link>}
@@ -393,6 +399,7 @@ export function OverviewView({
 
         <SummaryCard
           title="Modalidade"
+          failure="Não foi possível carregar a modalidade"
           iconPath={navItem('/conta/assinatura')?.icon ?? []}
           remote={entRemote}
           action={
@@ -427,6 +434,7 @@ export function OverviewView({
 
         <SummaryCard
           title="Downloads"
+          failure="Não foi possível carregar os downloads"
           iconPath={navItem('/conta/downloads')?.icon ?? []}
           remote={downloads}
           action={<Link to="/conta/downloads" className="kp-ov-text-link">Ver downloads</Link>}
@@ -437,6 +445,7 @@ export function OverviewView({
 
         <SummaryCard
           title="Último pagamento"
+          failure="Não foi possível carregar o último pagamento"
           iconPath={navItem('/conta/assinatura')?.icon ?? []}
           remote={payments}
           action={<Link to="/conta/assinatura" className="kp-ov-text-link">Ver cobrança</Link>}

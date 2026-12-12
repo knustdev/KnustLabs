@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
-import { DataList, Table, type TableColumn } from '../../components/DataList';
+import { DataList } from '../../components/DataList';
+import { Table, type TableColumn } from '../../components/Table';
 import { fetchPayments, formatDate, planName, type PaymentItem, type PaymentStatus } from '../../lib/account';
 import { Callout } from '../components/Callout';
 import { PageHeader } from '../components/PageHeader';
@@ -56,12 +57,12 @@ function Section({
 }
 
 const HISTORY_COLUMNS: readonly TableColumn<PaymentItem>[] = [
-  { key: 'plan', header: 'Plano', cell: (p) => planName(p.planId) },
-  { key: 'kind', header: 'Tipo', cell: (p) => (p.kind === 'subscription' ? 'Assinatura' : 'Compra única') },
+  { key: 'plan', header: 'Plano', render: (p) => planName(p.planId) },
+  { key: 'kind', header: 'Tipo', render: (p) => (p.kind === 'subscription' ? 'Assinatura' : 'Compra única') },
   {
     key: 'status',
     header: 'Status',
-    cell: (p) => (
+    render: (p) => (
       <>
         {Object.hasOwn(STATUS_LABEL, p.status) ? STATUS_LABEL[p.status] : 'Desconhecido'}
         {p.refunded && <Badge tone="warning">Reembolsado</Badge>}
@@ -69,7 +70,7 @@ const HISTORY_COLUMNS: readonly TableColumn<PaymentItem>[] = [
       </>
     ),
   },
-  { key: 'date', header: 'Data', cell: (p) => formatDate(p.date) ?? '—' },
+  { key: 'date', header: 'Data', render: (p) => formatDate(p.date) ?? '—' },
 ];
 
 export function PaymentHistory({ payments }: { payments: Remote<PaymentItem[]> & { retry?: () => void } }) {
@@ -87,7 +88,7 @@ export function PaymentHistory({ payments }: { payments: Remote<PaymentItem[]> &
         caption="Pagamentos e assinaturas da sua conta"
         columns={HISTORY_COLUMNS}
         rows={payments.data}
-        rowKey={(p) => `${p.kind}-${p.planId}-${p.date}`}
+        getRowKey={(p) => `${p.kind}-${p.planId}-${p.date}`}
       />
     </Section>
   );

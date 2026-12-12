@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createToastStore, ToastProvider, TOAST_DURATION_MS } from './Toast';
+import { createToastStore, ToastProvider, TOAST_DURATION_MS, useToast } from './Toast';
 
 describe('toast store', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -63,6 +63,19 @@ describe('ToastProvider', () => {
     );
     expect(h).toContain('<p>Conteúdo</p>');
     expect(h).toContain('class="ui-toast-region"');
-    expect(h).not.toContain('role="status"');
+  });
+
+  it('always mounts a polite status region and a separate assertive alert region', () => {
+    const h = renderToStaticMarkup(<ToastProvider>{null}</ToastProvider>);
+    expect(h).toMatch(/<div role="status" aria-live="polite"[^>]*><\/div>/);
+    expect(h).toMatch(/<div role="alert" aria-live="assertive"[^>]*><\/div>/);
+  });
+
+  it('useToast is null without a provider', () => {
+    function Probe() {
+      return <span>{useToast() ? 'provider' : 'none'}</span>;
+    }
+    expect(renderToStaticMarkup(<Probe />)).toContain('none');
+    expect(renderToStaticMarkup(<ToastProvider><Probe /></ToastProvider>)).toContain('provider');
   });
 });

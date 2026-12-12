@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { Table } from './Table';
@@ -35,5 +36,11 @@ describe('Table', () => {
   it('applies alignment to header and cell', () => {
     const h = renderToStaticMarkup(<Table caption="Faturas" columns={columns} rows={rows} getRowKey={(r) => r.id} />);
     expect(h).toMatch(/<th scope="col" data-align="end">Valor<\/th>/);
+  });
+
+  it('css stacks below 640px and breaks long words', () => {
+    const css = readFileSync(new URL('../design/components.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/@media \(max-width: 39\.999rem\)[\s\S]*\.ui-table td \{ display: grid/);
+    expect(css).toMatch(/\.ui-table th, \.ui-table td \{[^}]*overflow-wrap: anywhere/);
   });
 });

@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Wordmark } from '../components/Wordmark';
 import { useReveal } from '../hooks/useReveal';
 import { PortalTopbar } from './components/PortalTopbar';
-import { ToastProvider } from './components/Toast';
+import { ToastProvider } from '../components/Toast';
 import { readCollapsed, writeCollapsed } from './collapse';
 import { PORTAL_NAV_GROUPS } from './nav';
 import { PortalDataProvider, usePortalData } from './usePortalData';

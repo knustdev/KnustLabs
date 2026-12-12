@@ -65,33 +65,47 @@ export function createToastStore(duration = TOAST_DURATION_MS) {
 type ToastStore = ReturnType<typeof createToastStore>;
 const ToastContext = createContext<ToastStore | null>(null);
 
+function ToastView({ item, onDismiss }: { item: ToastItem; onDismiss: (id: number) => void }) {
+  return (
+    <div className={`ui-toast ui-toast--${item.tone}`}>
+      <span className="sr-only">{PREFIX[item.tone]}: </span>
+      <p className="ui-toast-msg">{item.message}</p>
+      <button type="button" aria-label="Fechar notificação" className="ui-toast-close" onClick={() => onDismiss(item.id)}>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+    </div>
+  );
+}
+
 export function ToastProvider({ children, duration }: { children: ReactNode; duration?: number }) {
   const [store] = useState(() => createToastStore(duration));
   const items = useSyncExternalStore(store.subscribe, store.getItems, store.getItems);
   useEffect(() => () => store.clear(), [store]);
+  const polite = items.filter((t) => t.tone !== 'error');
+  const assertive = items.filter((t) => t.tone === 'error');
   return (
     <ToastContext.Provider value={store}>
       {children}
+      {/* Regiões sempre montadas: leitores de tela só anunciam mudanças em regiões já presentes no DOM. */}
       <div className="ui-toast-region">
-        {items.map((t) => (
-          <div key={t.id} role={t.tone === 'error' ? 'alert' : 'status'} className={`ui-toast ui-toast--${t.tone}`}>
-            <span className="sr-only">{PREFIX[t.tone]}: </span>
-            <p className="ui-toast-msg">{t.message}</p>
-            <button type="button" aria-label="Fechar notificação" className="ui-toast-close" onClick={() => store.dismiss(t.id)}>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            </button>
-          </div>
-        ))}
+        <div role="status" aria-live="polite" className="ui-toast-live">
+          {polite.map((t) => (
+            <ToastView key={t.id} item={t} onDismiss={store.dismiss} />
+          ))}
+        </div>
+        <div role="alert" aria-live="assertive" className="ui-toast-live">
+          {assertive.map((t) => (
+            <ToastView key={t.id} item={t} onDismiss={store.dismiss} />
+          ))}
+        </div>
       </div>
     </ToastContext.Provider>
   );
 }
 
-/** Returns `show` and `dismiss`. Must be used under ToastProvider. */
-export function useToast(): ToastApi {
-  const store = useContext(ToastContext);
-  if (!store) throw new Error('useToast precisa de ToastProvider');
-  return store;
+/** Devolve `show` e `dismiss`, ou null fora do ToastProvider: quem chama degrada em silêncio (`toast?.show`). */
+export function useToast(): ToastApi | null {
+  return useContext(ToastContext);
 }

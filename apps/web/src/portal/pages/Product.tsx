@@ -2,12 +2,13 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { planName, type Entitlement } from '../../lib/account';
 import { Disclosure } from '../../components/Disclosure';
-import { DataList, Table } from '../../components/DataList';
+import { DataList } from '../../components/DataList';
+import { Table } from '../../components/Table';
 import { Tabs, type TabItem } from '../../components/Tabs';
 import { Callout, type CalloutTone } from '../components/Callout';
 import { PageHeader } from '../components/PageHeader';
 import { PortalState } from '../components/PortalState';
-import { canRetry, remoteMessage } from '../components/RemoteFallback';
+import { RemoteFallback } from '../components/RemoteFallback';
 import { UnavailableCard } from '../components/UnavailableCard';
 import { ErrorState } from '../../components/ErrorState';
 import { usePortalData, type PortalData } from '../usePortalData';
@@ -108,11 +109,11 @@ function productTabs(plan: string): TabItem[] {
           <Table
             caption="Pedidos e quem atende"
             columns={[
-              { key: 'pedido', header: 'Pedido', cell: (r) => r[0] },
-              { key: 'atende', header: 'Quem atende', cell: (r) => r[1] },
+              { key: 'pedido', header: 'Pedido', render: (r) => r[0] },
+              { key: 'atende', header: 'Quem atende', render: (r) => r[1] },
             ]}
             rows={REQUESTS}
-            rowKey={(r) => r[0]}
+            getRowKey={(r) => r[0]}
           />
           <Callout tone="tip">Não precisa citar skill nem agente. Descreva o que você quer.</Callout>
         </div>
@@ -252,12 +253,10 @@ export function ProductView({
   let main;
   if (status === 'loading') main = <PortalState variant="loading" title="Carregando produto" />;
   else if (status === 'unavailable' || !entitlement)
-    main = (
-      <ErrorState
-        title="Não foi possível carregar o produto"
-        message={entitlementError ? remoteMessage(entitlementError) : 'Não foi possível verificar sua assinatura agora.'}
-        onRetry={entitlementError && canRetry(entitlementError) ? onRetry : undefined}
-      />
+    main = entitlementError ? (
+      <RemoteFallback remote={entitlementError} title="Produto" errorTitle="Não foi possível carregar o produto" onRetry={onRetry} />
+    ) : (
+      <ErrorState title="Não foi possível carregar o produto" message="Não foi possível verificar sua assinatura agora." />
     );
   else if (!entitlement.active)
     main = <PortalState variant="empty" title="Sem acesso ativo">Não há produto ativo nesta conta.</PortalState>;

@@ -9,7 +9,7 @@ import { clearSession, fetchAuthUser, MIN_PASSWORD, signOutOthers, updatePasswor
 import { readCollapsed, writeCollapsed } from '../collapse';
 import { PageHeader } from '../components/PageHeader';
 import { ErrorState } from '../../components/ErrorState';
-import { canRetry, remoteMessage } from '../components/RemoteFallback';
+import { RemoteFallback, remoteMessage } from '../components/RemoteFallback';
 import { PortalState } from '../components/PortalState';
 import { UnavailableCard } from '../components/UnavailableCard';
 import { usePortalData } from '../usePortalData';
@@ -108,11 +108,11 @@ function AccountInfo() {
   if (status === 'loading') return <PortalState variant="loading" title="Carregando dados da conta" />;
   if (!entitlement)
     return (
-      <ErrorState
-        title="Não foi possível carregar sua conta"
-        message={entitlementError ? remoteMessage(entitlementError) : 'Tente novamente em instantes.'}
-        onRetry={entitlementError && canRetry(entitlementError) ? retry : undefined}
-      />
+      entitlementError ? (
+        <RemoteFallback remote={entitlementError} title="Conta" errorTitle="Não foi possível carregar sua conta" onRetry={retry} />
+      ) : (
+        <ErrorState title="Não foi possível carregar sua conta" message="Tente novamente em instantes." />
+      )
     );
   const mode = entitlement.kind === 'subscription' ? 'Assinatura' : entitlement.kind === 'lifetime' ? 'Vitalícia' : null;
   return (

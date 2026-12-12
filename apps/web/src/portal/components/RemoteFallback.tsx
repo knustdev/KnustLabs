@@ -31,12 +31,13 @@ export const canRetry = (r: Failed): boolean => r.status === 'error' && r.retrya
 
 /**
  * Section-level state for a non-ready remote.
+ * `errorTitle` só vale para falha; sem ele, `title` serve aos dois casos.
  * Failure (error) → ErrorState with retry only when retryable.
  * Feature without backend (notAvailable) and empty → neutral EmptyState, no error tone.
  */
-export function RemoteFallback({ remote, title, hint, onRetry }: { remote: Failed; title: string; hint?: string; onRetry?: () => void }) {
+export function RemoteFallback({ remote, title, errorTitle, hint, onRetry }: { remote: Failed; title: string; errorTitle?: string; hint?: string; onRetry?: () => void }) {
   const message = [remoteMessage(remote), hint].filter(Boolean).join(' ');
   if (remote.status === 'error')
-    return <ErrorState title={title} message={message} onRetry={onRetry && canRetry(remote) ? onRetry : undefined} />;
+    return <ErrorState title={errorTitle ?? title} message={message} onRetry={onRetry && canRetry(remote) ? onRetry : undefined} />;
   return <EmptyState title={title} description={message} />;
 }
