@@ -7,10 +7,10 @@ import { fetchPayments, formatDate, planName, type PaymentItem, type PaymentStat
 import { Callout } from '../components/Callout';
 import { PageHeader } from '../components/PageHeader';
 import { PortalState } from '../components/PortalState';
-import { UnavailableCard } from '../components/UnavailableCard';
 import '../components/surfaces.css';
 import { useBillingPortal } from '../useBillingPortal';
 import { usePortalData } from '../usePortalData';
+import { RemoteFallback } from '../components/RemoteFallback';
 import { useRemote, type Remote } from '../useRemote';
 import './Billing.css';
 
@@ -72,15 +72,9 @@ const HISTORY_COLUMNS: readonly TableColumn<PaymentItem>[] = [
   { key: 'date', header: 'Data', cell: (p) => formatDate(p.date) ?? '—' },
 ];
 
-export function PaymentHistory({ payments }: { payments: Remote<PaymentItem[]> }) {
-  if (payments.state === 'loading') return <PortalState variant="loading" title="Carregando histórico de pagamentos" />;
-  if (payments.state === 'unavailable')
-    return (
-      <UnavailableCard
-        title="Histórico de pagamentos"
-        description="Não foi possível carregar o histórico agora. Faturas e comprovantes de assinaturas ficam no portal de pagamento da Stripe."
-      />
-    );
+export function PaymentHistory({ payments }: { payments: Remote<PaymentItem[]> & { retry?: () => void } }) {
+  if (payments.status === 'loading') return <PortalState variant="loading" title="Carregando histórico de pagamentos" />;
+  if (payments.status !== 'ready') return <RemoteFallback remote={payments} title="Histórico de pagamentos" hint="Faturas e comprovantes de assinaturas ficam no portal de pagamento da Stripe." onRetry={payments.retry} />;
   if (payments.data.length === 0)
     return (
       <PortalState variant="empty" title="Histórico de pagamentos">

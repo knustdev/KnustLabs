@@ -8,16 +8,6 @@ export interface Entitlement {
 
 const API = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
 
-export async function fetchEntitlement(token: string, fetchImpl: typeof fetch = fetch): Promise<Entitlement | 'unauthorized' | null> {
-  try {
-    const res = await fetchImpl(`${API}/me/entitlement`, { headers: { authorization: `Bearer ${token}` } });
-    if (res.status === 401) return 'unauthorized';
-    return res.ok ? ((await res.json()) as Entitlement) : null;
-  } catch {
-    return null;
-  }
-}
-
 export interface DownloadCopy { id: string; planId: string; createdAt: string }
 export type PaymentStatus = 'unpaid' | 'paid' | 'failed' | 'pending' | 'trialing' | 'active' | 'past_due' | 'canceled' | 'incomplete';
 export interface PaymentItem { kind: 'purchase' | 'subscription'; planId: string; status: PaymentStatus; date: string; refunded: boolean; disputed: boolean }
@@ -33,14 +23,64 @@ export interface LicenseInfo {
   downloadsPerDay: number;
 }
 
-/** GET with Bearer: data | 'unauthorized' | null (404/503/network = unavailable, never invented data). */
-async function getMe<T>(path: string, token: string, fetchImpl: typeof fetch, pick: (j: unknown) => T | null): Promise<T | 'unauthorized' | null> {
+export type RemoteErrorKind = 'auth' | 'forbidden' | 'server' | 'network' | 'timeout' | 'invalid_response';
+
+/** Outcome of one read-only /me call. An integration failure is never `empty`; `notAvailable` means the route does not exist yet (404/501). */
+export type RemoteResult<T> =
+  | { status: 'ready'; data: T }
+  | { status: 'empty' }
+  | { status: 'notAvailable' }
+  | { status: 'error'; kind: RemoteErrorKind; httpStatus?: number; code?: string; retryable: boolean };
+
+export const REMOTE_TIMEOUT_MS = 10_000;
+
+const fail = (kind: RemoteErrorKind, retryable: boolean, extra: { httpStatus?: number; code?: string } = {}): RemoteResult<never> => ({
+  status: 'error',
+  kind,
+  retryable,
+  ...extra,
+});
+
+/** API error code from `{ error: { code } }`, if the body is that JSON. */
+async function errorCode(res: Response): Promise<string | undefined> {
   try {
-    const res = await fetchImpl(`${API}${path}`, { headers: { authorization: `Bearer ${token}` } });
-    if (res.status === 401) return 'unauthorized';
-    return res.ok ? pick(await res.json()) : null;
+    const code = ((await res.json()) as { error?: { code?: unknown } } | null)?.error?.code;
+    return typeof code === 'string' ? code : undefined;
   } catch {
-    return null;
+    return undefined;
+  }
+}
+
+/** GET with Bearer and a 10 s timeout, mapped to a RemoteResult. `pick` returns null when the JSON has the wrong shape. */
+async function getMe<T>(path: string, token: string, fetchImpl: typeof fetch, pick: (j: unknown) => T | null): Promise<RemoteResult<T>> {
+  const ctrl = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    ctrl.abort();
+  }, REMOTE_TIMEOUT_MS);
+  try {
+    const res = await fetchImpl(`${API}${path}`, { headers: { authorization: `Bearer ${token}` }, signal: ctrl.signal });
+    const httpStatus = res.status;
+    if (httpStatus === 404 || httpStatus === 501) return { status: 'notAvailable' };
+    if (httpStatus === 401) return fail('auth', false, { httpStatus });
+    if (httpStatus === 403) return fail('forbidden', false, { httpStatus });
+    if (!res.ok) {
+      const code = await errorCode(res);
+      return fail('server', httpStatus === 429 || httpStatus >= 500, { httpStatus, ...(code ? { code } : {}) });
+    }
+    let json: unknown;
+    try {
+      json = await res.json();
+    } catch {
+      return fail('invalid_response', false, { httpStatus });
+    }
+    const data = pick(json);
+    return data === null ? fail('invalid_response', false, { httpStatus }) : { status: 'ready', data };
+  } catch {
+    return timedOut ? fail('timeout', true) : fail('network', true);
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -49,12 +89,17 @@ const items = <T>(j: unknown): T[] | null => {
   return Array.isArray(v) ? (v as T[]) : null;
 };
 
+const hasActive = <T extends { active: boolean }>(j: unknown): T | null =>
+  j && typeof j === 'object' && typeof (j as T).active === 'boolean' ? (j as T) : null;
+
+export const fetchEntitlement = (token: string, fetchImpl: typeof fetch = fetch) =>
+  getMe<Entitlement>('/me/entitlement', token, fetchImpl, hasActive<Entitlement>);
 export const fetchDownloads = (token: string, fetchImpl: typeof fetch = fetch) =>
   getMe<DownloadCopy[]>('/me/downloads', token, fetchImpl, items);
 export const fetchPayments = (token: string, fetchImpl: typeof fetch = fetch) =>
   getMe<PaymentItem[]>('/me/payments', token, fetchImpl, items);
 export const fetchLicense = (token: string, fetchImpl: typeof fetch = fetch) =>
-  getMe<LicenseInfo>('/me/license', token, fetchImpl, (j) => (j && typeof j === 'object' && typeof (j as LicenseInfo).active === 'boolean' ? (j as LicenseInfo) : null));
+  getMe<LicenseInfo>('/me/license', token, fetchImpl, hasActive<LicenseInfo>);
 
 /** Customer Portal url for subscribers, or null (no subscription, unavailable, network). */
 export async function openPortal(token: string, fetchImpl: typeof fetch = fetch): Promise<string | null> {

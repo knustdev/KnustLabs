@@ -20,9 +20,9 @@ import {
 import { PageHeader } from '../components/PageHeader';
 import { PortalState } from '../components/PortalState';
 import { useToast } from '../components/Toast';
-import { UnavailableCard } from '../components/UnavailableCard';
 import { useCopy } from '../useCopy';
 import { usePortalData, type PortalStatus } from '../usePortalData';
+import { RemoteFallback } from '../components/RemoteFallback';
 import { useRemote, type Remote } from '../useRemote';
 import './Downloads.css';
 
@@ -126,10 +126,9 @@ export function historyRows(data: Copy[], q: string, category: 'all' | CategoryI
   );
 }
 
-function Copies({ copies, rows }: { copies: Remote<Copy[]>; rows: Copy[] }) {
-  if (copies.state === 'loading') return <PortalState variant="loading" title="Carregando histórico" />;
-  if (copies.state === 'unavailable')
-    return <UnavailableCard title="Histórico de downloads" description="Não foi possível carregar o histórico agora." />;
+function Copies({ copies, rows }: { copies: Remote<Copy[]> & { retry?: () => void }; rows: Copy[] }) {
+  if (copies.status === 'loading') return <PortalState variant="loading" title="Carregando histórico" />;
+  if (copies.status !== 'ready') return <RemoteFallback remote={copies} title="Histórico de downloads" onRetry={copies.retry} />;
   if (copies.data.length === 0) return <PortalState variant="empty" title="Nenhum download realizado ainda" />;
   if (rows.length === 0)
     return <PortalState variant="empty" title="Nenhum resultado encontrado">Ajuste a busca ou o filtro de categoria.</PortalState>;
@@ -163,7 +162,7 @@ function Copies({ copies, rows }: { copies: Remote<Copy[]>; rows: Copy[] }) {
 
 /** SHA-256 da cópia mais recente que o API publicou (valida o formato antes de exibir). */
 function latestSha256(copies: Remote<Copy[]>): string | null {
-  if (copies.state !== 'ready') return null;
+  if (copies.status !== 'ready') return null;
   const latest = copies.data
     .filter((c) => c.sha256 && SHA256.test(c.sha256))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
@@ -207,8 +206,8 @@ export function DownloadsView({
   progress = null,
   feedback = null,
   onDownload,
-  copies = { state: 'loading' },
-  license = { state: 'loading' },
+  copies = { status: 'loading' },
+  license = { status: 'loading' },
 }: {
   status: PortalStatus;
   entitlement: Entitlement | null;
@@ -224,7 +223,7 @@ export function DownloadsView({
   const [sort, setSort] = useState<SortKey>('recent');
   const sha256 = latestSha256(copies);
   const limitText =
-    license.state === 'ready'
+    license.status === 'ready'
       ? `Cópias nas últimas 24 h: ${license.data.downloadsLast24h} de ${license.data.downloadsPerDay}.`
       : LIMIT_NOTICE;
   const q = query.trim().toLowerCase();
@@ -235,7 +234,7 @@ export function DownloadsView({
         (i) => (category === 'all' || i.category === category) && matches(q, i.name, i.type, i.description, i.purpose, i.compatibility),
       ).sort((a, b) => (sort === 'id' || sort === 'plan' ? a.name.localeCompare(b.name) : 0))
     : [];
-  const rows = copies.state === 'ready' ? historyRows(copies.data, q, category, sort) : [];
+  const rows = copies.status === 'ready' ? historyRows(copies.data, q, category, sort) : [];
 
   const renderItem = (item: CatalogItem) => (
     <article key={item.id} className="kp-dl-main kp-surface kp-surface--main grid gap-4" aria-labelledby={`dl-item-${item.id}`}>

@@ -68,19 +68,19 @@ describe('Billing', () => {
   const hist = (p: Remote<PaymentItem[]>) => renderToStaticMarkup(<PaymentHistory payments={p} />);
 
   it('payment history unavailable: card pointing to Stripe portal, no table', () => {
-    const h = hist({ state: 'unavailable' });
+    const h = hist({ status: 'error', kind: 'server', retryable: true });
     expect(h).toContain('Histórico de pagamentos');
     expect(h).toContain('portal de pagamento da Stripe');
     expect(h).not.toContain('<table');
   });
 
   it('payment history empty: empty state', () => {
-    expect(hist({ state: 'ready', data: [] })).toContain('Nenhum pagamento registrado');
+    expect(hist({ status: 'ready', data: [] })).toContain('Nenhum pagamento registrado');
   });
 
   it('payment history table: translated status, pt-BR date, badges', () => {
     const h = hist({
-      state: 'ready',
+      status: 'ready',
       data: [
         { kind: 'purchase', planId: 'vitalicio', status: 'paid', date: '2026-12-01T10:00:00Z', refunded: true, disputed: false },
         { kind: 'subscription', planId: 'mensal', status: 'past_due', date: '2026-11-15T10:00:00Z', refunded: false, disputed: true },
@@ -130,7 +130,7 @@ describe('Billing', () => {
   });
   it('history uses global Table and Badge, no inline style', () => {
     const h = hist({
-      state: 'ready',
+      status: 'ready',
       data: [{ kind: 'purchase', planId: 'mensal', status: 'paid', date: '2026-12-01T10:00:00Z', refunded: true, disputed: false }],
     });
     expect(h).toContain('class="ui-table"');
