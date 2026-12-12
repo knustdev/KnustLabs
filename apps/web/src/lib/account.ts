@@ -73,7 +73,7 @@ async function getMe<T>(path: string, token: string, fetchImpl: typeof fetch, pi
     try {
       json = await res.json();
     } catch {
-      return fail('invalid_response', false, { httpStatus });
+      return timedOut ? fail('timeout', true) : fail('invalid_response', false, { httpStatus });
     }
     const data = pick(json);
     return data === null ? fail('invalid_response', false, { httpStatus }) : { status: 'ready', data };
@@ -84,22 +84,36 @@ async function getMe<T>(path: string, token: string, fetchImpl: typeof fetch, pi
   }
 }
 
-const items = <T>(j: unknown): T[] | null => {
-  const v = (j as { items?: unknown } | null)?.items;
-  return Array.isArray(v) ? (v as T[]) : null;
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object';
+const str = (v: unknown) => typeof v === 'string';
+const bool = (v: unknown) => typeof v === 'boolean';
+const KINDS = ['subscription', 'lifetime'];
+const kindOrNull = (v: unknown) => v === null || KINDS.includes(v as string);
+
+/** Every element must pass `valid` (fields the UI really uses); otherwise null => invalid_response. */
+const items = <T>(valid: (e: Record<string, unknown>) => boolean) => (j: unknown): T[] | null => {
+  const v = isObj(j) ? j.items : undefined;
+  return Array.isArray(v) && v.every((e) => isObj(e) && valid(e)) ? (v as T[]) : null;
 };
+const validDownload = (e: Record<string, unknown>) => str(e.id) && str(e.planId) && str(e.createdAt);
+const validPayment = (e: Record<string, unknown>) =>
+  (e.kind === 'purchase' || e.kind === 'subscription') && str(e.planId) && str(e.status) && str(e.date) && bool(e.refunded) && bool(e.disputed);
 
 const hasActive = <T extends { active: boolean }>(j: unknown): T | null =>
-  j && typeof j === 'object' && typeof (j as T).active === 'boolean' ? (j as T) : null;
+  isObj(j) && bool(j.active) && kindOrNull(j.kind ?? null) ? (j as unknown as T) : null;
+const licensePick = (j: unknown): LicenseInfo | null => {
+  const l = hasActive<LicenseInfo>(j);
+  return l && typeof l.downloadsLast24h === 'number' && typeof l.downloadsPerDay === 'number' ? l : null;
+};
 
 export const fetchEntitlement = (token: string, fetchImpl: typeof fetch = fetch) =>
   getMe<Entitlement>('/me/entitlement', token, fetchImpl, hasActive<Entitlement>);
 export const fetchDownloads = (token: string, fetchImpl: typeof fetch = fetch) =>
-  getMe<DownloadCopy[]>('/me/downloads', token, fetchImpl, items);
+  getMe<DownloadCopy[]>('/me/downloads', token, fetchImpl, items<DownloadCopy>(validDownload));
 export const fetchPayments = (token: string, fetchImpl: typeof fetch = fetch) =>
-  getMe<PaymentItem[]>('/me/payments', token, fetchImpl, items);
+  getMe<PaymentItem[]>('/me/payments', token, fetchImpl, items<PaymentItem>(validPayment));
 export const fetchLicense = (token: string, fetchImpl: typeof fetch = fetch) =>
-  getMe<LicenseInfo>('/me/license', token, fetchImpl, hasActive<LicenseInfo>);
+  getMe<LicenseInfo>('/me/license', token, fetchImpl, licensePick);
 
 /** Customer Portal url for subscribers, or null (no subscription, unavailable, network). */
 export async function openPortal(token: string, fetchImpl: typeof fetch = fetch): Promise<string | null> {

@@ -48,11 +48,13 @@ describe('downloadSetup', () => {
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const lic = { active: true, kind: 'lifetime', planId: 'vitalicio', currentPeriodEnd: null, cancelAtPeriodEnd: false, licensee: 'a@b.c', latestCopy: null, downloadsLast24h: 0, downloadsPerDay: 5 };
+const dl = { id: 'KN-1', planId: 'mensal', createdAt: '2026-01-01T00:00:00Z' };
+const pay = { kind: 'purchase', planId: 'mensal', status: 'paid', date: '2026-01-01T00:00:00Z', refunded: false, disputed: false };
 const ent = { active: true, kind: 'lifetime', planId: 'vitalicio', currentPeriodEnd: null, cancelAtPeriodEnd: false };
 
 describe.each([
-  ['fetchDownloads', fetchDownloads, '/me/downloads', { items: [{ id: 'KN-1' }] }, [{ id: 'KN-1' }]],
-  ['fetchPayments', fetchPayments, '/me/payments', { items: [{ id: 'KN-1' }] }, [{ id: 'KN-1' }]],
+  ['fetchDownloads', fetchDownloads, '/me/downloads', { items: [dl] }, [dl]],
+  ['fetchPayments', fetchPayments, '/me/payments', { items: [pay] }, [pay]],
   ['fetchLicense', fetchLicense, '/me/license', lic, lic],
   ['fetchEntitlement', fetchEntitlement, '/me/entitlement', ent, ent],
 ] as const)('%s', (_n, fn, path, body, data) => {
@@ -123,5 +125,52 @@ describe.each([
 describe('empty list', () => {
   it('a valid empty items array is ready with no rows (never an error)', async () => {
     expect(await fetchDownloads('t', mock(json({ items: [] })))).toEqual({ status: 'ready', data: [] });
+  });
+});
+
+describe('element validation', () => {
+  it.each([
+    ['createdAt not a string', { ...dl, createdAt: 5 }],
+    ['planId missing', { id: 'x', createdAt: 'y' }],
+    ['null element', null],
+  ])('downloads: %s is invalid_response', async (_n, el) => {
+    expect(await fetchDownloads('t', mock(json({ items: [dl, el] })))).toMatchObject({ status: 'error', kind: 'invalid_response' });
+  });
+
+  it.each([
+    ['status object', { ...pay, status: {} }],
+    ['refunded not boolean', { ...pay, refunded: 'no' }],
+    ['date missing', { ...pay, date: undefined }],
+    ['unknown kind', { ...pay, kind: 'x' }],
+  ])('payments: %s is invalid_response', async (_n, el) => {
+    expect(await fetchPayments('t', mock(json({ items: [el] })))).toMatchObject({ status: 'error', kind: 'invalid_response' });
+  });
+
+  it('payments: status "__proto__" string is accepted (label guarded in UI)', async () => {
+    const r = await fetchPayments('t', mock(new Response(JSON.stringify({ items: [{ ...pay, status: '__proto__' }] }))));
+    expect(r.status).toBe('ready');
+  });
+
+  it('license: non-numeric downloads is invalid_response', async () => {
+    expect(await fetchLicense('t', mock(json({ ...lic, downloadsPerDay: 'x' })))).toMatchObject({ kind: 'invalid_response' });
+  });
+});
+
+describe('abort while reading body', () => {
+  it('timeout during res.json() is timeout, not invalid_response', async () => {
+    vi.useFakeTimers();
+    try {
+      const f = ((_u: string, i?: RequestInit) =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () => new Promise((_r, rej) => i?.signal?.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError')))),
+        })) as unknown as typeof fetch;
+      const p = fetchDownloads('t', f);
+      await vi.advanceTimersByTimeAsync(REMOTE_TIMEOUT_MS);
+      expect(await p).toEqual({ status: 'error', kind: 'timeout', retryable: true });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
