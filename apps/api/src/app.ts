@@ -61,7 +61,7 @@ export async function buildApp(env: ServerEnv, deps: AppDeps = {}): Promise<Fast
   const leadStore = deps.leads?.store ?? (serviceDb ? createSupabaseLeadStore(serviceDb) : undefined);
   const leadNotifier = deps.leads?.notifier ?? (leadStore ? createLeadNotifier({ store: leadStore, env }) : undefined);
   registerLeadRoutes(app, { env, store: leadStore, notifier: leadNotifier, now: deps.leads?.now, honeypotDelayMs: deps.leads?.honeypotDelayMs, alertBudgetMs: deps.leads?.alertBudgetMs });
-  registerLeadRetryRoute(app, { env, notifier: leadNotifier });
+  registerLeadRetryRoute(app, { env, store: leadStore, notifier: leadNotifier });
   const auth = deps.auth ?? (env.SUPABASE_URL && env.SUPABASE_ANON_KEY ? createSupabaseAuth(env.SUPABASE_URL, env.SUPABASE_ANON_KEY) : undefined);
   const template =
     deps.template ??

@@ -323,13 +323,57 @@ describe('GET /internal/leads/retry', () => {
     expect((await get(app, SECRET)).statusCode).toBe(401);
   });
 
-  it('503 without CRON_SECRET (before the token) and with the notifier off', async () => {
+  it('503 without CRON_SECRET (before the token) and without a store', async () => {
     const a = await build({ CRON_SECRET: '' });
     expect((await get(a.app, 'Bearer qualquer-coisa-1234567890')).statusCode).toBe(503);
-    const b = await build({ RESEND_API_KEY: '', LEAD_ALERT_EMAIL: '', LEAD_ALERT_FROM: '' });
+    const b = await build({}, { noLeads: true });
     const res = await get(b.app, `Bearer ${SECRET}`);
     expect(res.statusCode).toBe(503);
     expect(res.json().error.code).toBe('leads_unavailable');
+  });
+
+  const YEAR_AND_A_DAY = 366 * 24 * 60 * MIN;
+
+  it('purges expired leads even with the notifier off', async () => {
+    const { app, store, sendEmail } = await build({ RESEND_API_KEY: '', LEAD_ALERT_EMAIL: '', LEAD_ALERT_FROM: '' });
+    await post(app, body());
+    nowMs += YEAR_AND_A_DAY;
+    const res = await get(app, `Bearer ${SECRET}`);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ processed: 0, purged: 1 });
+    expect(store.rows.size).toBe(0);
+    expect(sendEmail).not.toHaveBeenCalled();
+  });
+
+  it('does not purge without the right token', async () => {
+    const { app, store } = await build();
+    await post(app, body());
+    nowMs += YEAR_AND_A_DAY;
+    expect((await get(app, `Bearer ${SECRET}x`)).statusCode).toBe(401);
+    expect(store.rows.size).toBe(1);
+  });
+
+  it('a purge failure does not stop the sweep, then answers 500 without leaking the error', async () => {
+    const memory = createMemoryLeadStore(clock);
+    const failing: LeadStore = { ...memory, purgeExpired: async () => { throw new Error(`supabase ${EMAIL}`); } };
+    const claimDue = vi.spyOn(failing, 'claimDue');
+    const { app } = await build({}, { store: failing });
+    const res = await get(app, `Bearer ${SECRET}`);
+    expect(res.statusCode).toBe(500);
+    expect(res.json().error.code).toBe('leads_cron_failed');
+    expect(res.body).not.toContain(EMAIL);
+    expect(claimDue).toHaveBeenCalledTimes(1);
+  });
+
+  it('a sweep failure does not stop the purge, then answers 500', async () => {
+    const store = createMemoryLeadStore(clock);
+    const purge = vi.spyOn(store, 'purgeExpired');
+    const notifier = { enabled: true, dispatch: async () => {}, sweep: async () => { throw new Error('boom'); } };
+    const app = await buildApp(parseServerEnv({ NODE_ENV: 'test', CRON_SECRET: SECRET, ...ENV }), { leads: { store, notifier } });
+    apps.push(app);
+    const res = await get(app, `Bearer ${SECRET}`);
+    expect(res.statusCode).toBe(500);
+    expect(purge).toHaveBeenCalledTimes(1);
   });
 
   it('sweep resends a failed lead whose retry is due, and the response carries no data', async () => {
@@ -340,11 +384,11 @@ describe('GET /internal/leads/retry', () => {
     const id = (await post(app, body())).json().id as string;
     expect(store.rows.get(id)?.notificationStatus).toBe('failed');
 
-    expect(await (await get(app, `Bearer ${SECRET}`)).json()).toEqual({ processed: 0 });
+    expect(await (await get(app, `Bearer ${SECRET}`)).json()).toEqual({ processed: 0, purged: 0 });
     nowMs += 2 * MIN;
     const res = await get(app, `Bearer ${SECRET}`);
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ processed: 1 });
+    expect(res.json()).toEqual({ processed: 1, purged: 0 });
     expect(sendEmail).toHaveBeenCalledTimes(2);
     expect(store.rows.get(id)?.notificationStatus).toBe('sent');
     expect(res.body).not.toContain(EMAIL);
@@ -361,6 +405,6 @@ describe('GET /internal/leads/retry', () => {
     expect(row.attempts).toBe(5);
     expect(row.notificationStatus).toBe('dead');
     nowMs += 13 * 60 * MIN;
-    expect((await get(app, `Bearer ${SECRET}`)).json()).toEqual({ processed: 0 });
+    expect((await get(app, `Bearer ${SECRET}`)).json()).toEqual({ processed: 0, purged: 0 });
   });
 });

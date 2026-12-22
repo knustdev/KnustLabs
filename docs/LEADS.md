@@ -13,7 +13,7 @@ Objetivo: receber o contato do formulário público, gravar no Postgres e avisar
 | `supabase/migrations/20261222120000_leads.sql` | Tabela, índices, RLS e funções |
 | `packages/validation/src/leads.ts` | Schema compartilhado (só `zod`) |
 | `apps/api/src/billing/leads-store.ts` | Store (memória para teste, Supabase em produção) |
-| `apps/api/src/leads.ts` | Rota, notifier, e-mail e cron de retry |
+| `apps/api/src/leads.ts` | Rota, notifier, e-mail e cron (retenção e retry) |
 
 ## 2. Contrato
 
@@ -47,7 +47,7 @@ Falha de e-mail nunca muda a resposta.
 1. Valida, gera o `public_id` (data UTC + 4 chars Crockford via `crypto.randomInt`, até 3 tentativas em colisão) e chama `insert_lead`.
 2. Se o notifier está ligado, envia o alerta aguardando até 4 s (a Vercel congela a função após a resposta) e faz um `sweep(2)` oportunista.
 3. Backoff: 1 min, 5 min, 30 min, 2 h, 12 h. `dead` após 5 tentativas ou erro permanente do Resend.
-4. Cron diário `GET /internal/leads/retry` (12:30 UTC) com `Authorization: Bearer <CRON_SECRET>`: `503` sem segredo ou notifier desligado (antes de checar o token), `401` token errado, `{ processed }` no sucesso.
+4. Cron diário `GET /internal/leads/retry` (12:30 UTC) com `Authorization: Bearer <CRON_SECRET>`: apaga os leads vencidos (seção 5) e reenvia alertas. `503` sem segredo ou sem store (antes de checar o token), `401` token errado, `{ processed, purged }` no sucesso. Com o notifier desligado a exclusão roda do mesmo jeito. Falha em uma etapa não impede a outra; a resposta é `500 leads_cron_failed`.
 
 E-mail em texto simples. Assunto `Novo lead Knust Labs | <service> | KL-...`, sem nome nem e-mail do visitante. Corpo: id, serviço, nome, e-mail, empresa, problema truncado em 500. Nenhum campo do visitante entra em `to`, `from`, assunto ou cabeçalhos. `Idempotency-Key` do Resend: `lead-alert/<public_id>`.
 
@@ -60,8 +60,17 @@ E-mail em texto simples. Assunto `Novo lead Knust Labs | <service> | KL-...`, se
 - **Smoke de 429 obrigatório** antes de ligar o formulário: 6 POSTs válidos seguidos do mesmo cliente pelo domínio público devem terminar em 429, e um IP diferente não pode compartilhar o balde.
 - A migração só pode ser aplicada com ok do dono. Os endpoints do banco não são acessíveis a `anon` nem `authenticated`.
 
-## 5. Pendências do dono
+## 5. Retenção
 
-- TODO(dono): política de retenção. Proposta: 12 meses e depois apagar ou anonimizar. Decisão do dono; nada foi implementado.
+O lead é apagado 12 meses após a última interação (`last_interaction_at`), pelo cron diário (`purge_expired_leads()`, só `service_role`).
+
+- Começa na criação do lead.
+- Mudança de `status` para qualquer valor diferente de `spam` e `archived` renova o prazo (trigger `leads_touch_interaction`). Atualizações do envio de e-mail não renovam.
+- Uma data informada à mão no mesmo `update` prevalece sobre o trigger.
+- **Contato sem mudança de status não renova nada.** Ajuste à mão: `update public.leads set last_interaction_at = now() where public_id = 'KL-...';`
+- A exclusão cobre só a tabela `public.leads`. Não cobre o e-mail de alerta na caixa do dono, os registros do Resend nem os backups do banco.
+
+## 6. Pendências do dono
+
 - TODO(owner): e-mail de confirmação ao visitante. Não implementado: o gancho está comentado em `apps/api/src/leads.ts`. Exige texto aprovado pelo dono, remetente verificado e cuidado para não virar vetor de spam (só `to` vindo do formulário).
 - Tabela guarda dados pessoais: confirmar base legal e aviso na política de privacidade antes de ligar o formulário em produção.

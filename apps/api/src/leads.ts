@@ -292,20 +292,42 @@ export function registerLeadRoutes(app: FastifyInstance, deps: LeadRouteDeps): v
   );
 }
 
-/** Daily Vercel cron: retries failed and lease-expired lead alerts. Token: exact `Bearer <CRON_SECRET>`. */
-export function registerLeadRetryRoute(app: FastifyInstance, deps: { env: ServerEnv; notifier?: LeadNotifier }): void {
+/**
+ * Daily Vercel cron: purges expired leads and retries failed and lease-expired alerts.
+ * Token: exact `Bearer <CRON_SECRET>`. One step failing never skips the other.
+ */
+export function registerLeadRetryRoute(
+  app: FastifyInstance,
+  deps: { env: ServerEnv; store?: LeadStore; notifier?: LeadNotifier; log?: (entry: LeadLog) => void },
+): void {
+  const log = deps.log ?? ((entry: LeadLog) => console.warn(JSON.stringify(entry)));
+
   app.get('/internal/leads/retry', async (req, reply) => {
     const secret = deps.env.CRON_SECRET;
+    const { store, notifier } = deps;
     // Checked before the token: an unavailable endpoint reveals nothing about auth.
-    if (!secret || !deps.notifier?.enabled) {
+    if (!secret || !store) {
       return reply.status(503).send({ error: { code: 'leads_unavailable', message: 'Leads unavailable' } });
     }
     const authorized = timingSafeEqual(digest(req.headers.authorization ?? ''), digest(`Bearer ${secret}`));
     if (!authorized) return reply.status(401).send();
-    try {
-      return { processed: await deps.notifier.sweep(SWEEP_LIMIT) };
-    } catch {
-      return reply.status(500).send({ error: { code: 'leads_sweep_failed', message: 'Sweep failed' } });
+
+    let failed = false;
+    const step = async (event: string, work: () => Promise<number>) => {
+      try {
+        return await work();
+      } catch {
+        failed = true;
+        log({ event });
+        return 0;
+      }
+    };
+    // Purge first: it is cheap, and the sweep waits on e-mail sends.
+    const purged = await step('lead_purge_error', () => store.purgeExpired());
+    const processed = await step('lead_alert_sweep_error', async () => (notifier ? notifier.sweep(SWEEP_LIMIT) : 0));
+    if (failed) {
+      return reply.status(500).send({ error: { code: 'leads_cron_failed', message: 'Cron failed' } });
     }
+    return { processed, purged };
   });
 }
