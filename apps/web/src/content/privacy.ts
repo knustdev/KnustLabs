@@ -21,7 +21,7 @@ export const PRIVACY: { title: string; updated: string; sections: PrivacySection
       title: '2. Quais dados coletamos',
       body: [
         'Quando você utiliza nosso formulário de contato ou solicita uma proposta, podemos coletar:',
-        ['Nome.', 'Endereço de e-mail.', 'Nome da empresa.', 'Segmento de atuação.', 'Serviço de interesse.', 'Descrição da necessidade ou problema.', 'Sistemas utilizados pela empresa.', 'Prazo desejado.', 'Informações de orçamento, quando fornecidas.', 'Informações adicionais enviadas voluntariamente.'],
+        ['Nome.', 'Endereço de e-mail.', 'Nome da empresa.', 'Segmento de atuação.', 'Serviço de interesse.', 'Descrição da necessidade ou problema.', 'Sistemas utilizados pela empresa.', 'Prazo desejado.', 'Informações de orçamento, quando fornecidas.', 'Informações adicionais enviadas voluntariamente.', 'Origem do acesso (serviço e página de onde o formulário foi aberto).', 'Data e versão do consentimento.'],
         'Também poderão ser tratados dados técnicos necessários à segurança e ao funcionamento do formulário, como endereço IP, registros de requisições e informações relacionadas à prevenção de abusos.',
         'Não solicitamos intencionalmente dados pessoais sensíveis por meio do formulário comercial.',
       ],
