@@ -7,7 +7,7 @@ export interface LabsNavItem {
 }
 
 /** Section ids of the Labs home. They must not collide with the legacy Setup hashes (see LEGACY_SETUP_HASHES). */
-export const LABS_SECTION_IDS = ['desafios', 'servicos', 'projetos', 'processo', 'diferenciais', 'perguntas', 'contato'] as const;
+export const LABS_SECTION_IDS = ['desafios', 'fluxo', 'servicos', 'projetos', 'processo', 'diferenciais', 'perguntas', 'contato'] as const;
 
 /** Hashes of the old Setup landing at `/`. A visit to `/#<one of these>` is sent to `/setup#<hash>`. */
 export const LEGACY_SETUP_HASHES = [
@@ -49,6 +49,31 @@ export const HERO_CARDS: readonly { icon: LabsIconName; title: string; text: str
 ];
 
 export const PROBLEMS_SECTION = { id: 'desafios', eyebrow: 'DESAFIOS', title: 'Sua operação pode funcionar melhor.' } as const;
+
+export const FLOW_SECTION = {
+  id: 'fluxo',
+  eyebrow: 'AUTOMAÇÃO NA PRÁTICA',
+  title: 'Como uma automação pode funcionar.',
+  disclaimer: 'Demonstração ilustrativa — os dados exibidos são fictícios e não representam resultados de clientes.',
+} as const;
+
+export interface FlowStep {
+  id: string;
+  title: string;
+  /** Generic illustrative lines. No figures, amounts, client names or metrics. */
+  lines: readonly string[];
+}
+
+export const FLOW_STEPS: readonly FlowStep[] = [
+  { id: 'recebimento', title: 'Recebimento de informações', lines: ['Documento recebido', 'Origem identificada', 'Informações colocadas na fila'] },
+  { id: 'processamento', title: 'Processamento automatizado', lines: ['Leitura do conteúdo', 'Dados extraídos', 'Campos classificados'] },
+  { id: 'validacao', title: 'Validação de dados', lines: ['Campo validado', 'Regra de conferência aplicada', 'Cruzamento com o cadastro'] },
+  { id: 'excecoes', title: 'Identificação de exceções', lines: ['Exceção encontrada: valor divergente', 'Item separado do fluxo automático', 'Motivo registrado'] },
+  { id: 'aprovacao', title: 'Aprovação humana quando necessária', lines: ['Aguardando aprovação', 'Responsável avisado', 'Decisão registrada no histórico'] },
+  { id: 'conclusao', title: 'Conclusão do fluxo', lines: ['Fluxo concluído', 'Resultado registrado', 'Dados enviados ao sistema de destino'] },
+];
+
+export const PROCESS_SECTION = { id: 'processo', eyebrow: 'PROCESSO', title: 'Da necessidade à solução em uso.' } as const;
 
 export interface Service {
   slug: string;

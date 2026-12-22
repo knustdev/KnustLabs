@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-import { LABS_SECTION_IDS, LEGACY_SETUP_HASHES, PROBLEMS } from '../content/labs';
+import { FLOW_STEPS, LABS_SECTION_IDS, LEGACY_SETUP_HASHES, PROBLEMS, PROCESS } from '../content/labs';
 import { LabsHome } from '../pages/LabsHome';
 
 const html = renderToStaticMarkup(
@@ -32,11 +32,28 @@ describe('LabsHome markup', () => {
     expect(html).toContain('Sua operação pode funcionar melhor.');
   });
 
+  it('renders the automation demo with the fictional-data label and 6 steps', () => {
+    expect(html).toContain('Demonstração ilustrativa — os dados exibidos são fictícios e não representam resultados de clientes.');
+    expect(html.match(/class="lb-flow-step"/g)).toHaveLength(FLOW_STEPS.length);
+    expect(FLOW_STEPS).toHaveLength(6);
+    expect(html).toContain('Como uma automação pode funcionar.');
+    expect(html).toContain('aria-current="step"');
+  });
+
+  it('renders the 5 process steps, padded in the UI', () => {
+    expect(html).toContain('Da necessidade à solução em uso.');
+    expect(html.match(/class="lb-tl-item"/g)).toHaveLength(PROCESS.length);
+    for (const p of PROCESS) {
+      expect(html).toContain(p.title);
+      expect(html).toContain(`>${String(p.order).padStart(2, '0')}<`);
+    }
+  });
+
   it('keeps section ids unique and clear of the legacy Setup hashes', () => {
     const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(LEGACY_SETUP_HASHES as readonly string[]).not.toContain(id);
-    for (const id of ['desafios', 'servicos', 'projetos', 'processo']) expect(ids).toContain(id);
+    for (const id of ['desafios', 'fluxo', 'servicos', 'projetos', 'processo']) expect(ids).toContain(id);
     expect(LABS_SECTION_IDS).toContain('desafios');
   });
 

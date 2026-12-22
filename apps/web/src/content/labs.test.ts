@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  DIFFERENTIALS, LABS_CTA, LABS_FAQ, LABS_NAV, LABS_SECTION_IDS, LEGACY_SETUP_HASHES, PROBLEMS, PROCESS, PROJECT_STATUSES, PROJECTS,
+  DIFFERENTIALS, FLOW_SECTION, FLOW_STEPS, LABS_CTA, LABS_FAQ, LABS_NAV, LABS_SECTION_IDS, LEGACY_SETUP_HASHES, PROBLEMS, PROCESS, PROCESS_SECTION, PROJECT_STATUSES, PROJECTS,
   SERVICES, legacySetupTarget,
 } from './labs';
 
@@ -40,6 +40,7 @@ describe('labs content', () => {
 
   it('has the agreed counts', () => {
     expect(PROBLEMS).toHaveLength(7);
+    expect(FLOW_STEPS).toHaveLength(6);
     expect(PROCESS.map((p) => p.order)).toEqual([1, 2, 3, 4, 5]);
     expect(DIFFERENTIALS).toHaveLength(7);
     expect(LABS_FAQ).toHaveLength(7);
@@ -56,7 +57,7 @@ describe('labs content', () => {
   });
 
   it('has no digit, percent, star or curly quote in marketing text', () => {
-    const all = texts({ LABS_NAV, LABS_CTA, SERVICES, PROJECTS, PROBLEMS, PROCESS, DIFFERENTIALS, LABS_FAQ });
+    const all = texts({ LABS_NAV, LABS_CTA, SERVICES, PROJECTS, PROBLEMS, PROCESS, DIFFERENTIALS, LABS_FAQ, FLOW_SECTION, FLOW_STEPS, PROCESS_SECTION });
     expect(all.length).toBeGreaterThan(50);
     for (const t of all) {
       expect(t.trim(), t).not.toBe('');
