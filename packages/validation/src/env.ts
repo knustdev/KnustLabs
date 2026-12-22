@@ -27,6 +27,8 @@ export const serverEnvSchema = z
     RESEND_API_KEY: z.string().regex(/^re_/).optional().or(z.literal('').transform(() => undefined)),
     SALES_ALERT_EMAIL: z.email().optional().or(z.literal('').transform(() => undefined)),
     SALES_ALERT_FROM: z.string().min(1).optional().or(z.literal('').transform(() => undefined)),
+    /** POST /leads answers 503 unless exactly 'true'. The retention cron runs either way. */
+    LEADS_INTAKE_ENABLED: z.enum(['true', 'false', '']).default('false').transform((v) => v === 'true'),
     /** Lead alerts (own recipient, no fallback to SALES_ALERT_*). Off unless RESEND_API_KEY, LEAD_ALERT_EMAIL and LEAD_ALERT_FROM are set. */
     LEAD_ALERT_EMAIL: z.email().optional().or(z.literal('').transform(() => undefined)),
     LEAD_ALERT_FROM: z.string().min(1).optional().or(z.literal('').transform(() => undefined)),
@@ -34,6 +36,10 @@ export const serverEnvSchema = z
     CRON_SECRET: z.string().min(16).optional().or(z.literal('').transform(() => undefined)),
   })
   .superRefine((env, ctx) => {
+    // Collecting leads without the cron secret would disable the retention purge.
+    if (env.LEADS_INTAKE_ENABLED && !env.CRON_SECRET) {
+      ctx.addIssue({ code: 'custom', path: ['CRON_SECRET'], message: 'required when LEADS_INTAKE_ENABLED is true' });
+    }
     if (env.NODE_ENV !== 'production') return;
     for (const key of ['CHECKOUT_SUCCESS_URL', 'CHECKOUT_CANCEL_URL', 'PORTAL_RETURN_URL'] as const) {
       const value = env[key];

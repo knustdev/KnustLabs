@@ -89,6 +89,18 @@ describe('parseServerEnv', () => {
     expect(() => parseServerEnv({ CRON_SECRET: 'curto' })).toThrow(/CRON_SECRET/);
     expect(() => parseServerEnv({ RESEND_API_KEY: secret })).not.toThrow(secret);
   });
+  it('keeps lead intake off unless LEADS_INTAKE_ENABLED is exactly true', () => {
+    expect(parseServerEnv({}).LEADS_INTAKE_ENABLED).toBe(false);
+    expect(parseServerEnv({ LEADS_INTAKE_ENABLED: '' }).LEADS_INTAKE_ENABLED).toBe(false);
+    expect(parseServerEnv({ LEADS_INTAKE_ENABLED: 'false' }).LEADS_INTAKE_ENABLED).toBe(false);
+    expect(parseServerEnv({ LEADS_INTAKE_ENABLED: 'true', CRON_SECRET: 'x'.repeat(16) }).LEADS_INTAKE_ENABLED).toBe(true);
+    expect(() => parseServerEnv({ LEADS_INTAKE_ENABLED: '1' })).toThrow(/LEADS_INTAKE_ENABLED/);
+  });
+  it('requires CRON_SECRET when lead intake is on: without the cron nothing is ever purged', () => {
+    for (const CRON_SECRET of [undefined, '']) {
+      expect(() => parseServerEnv({ LEADS_INTAKE_ENABLED: 'true', CRON_SECRET })).toThrow(/CRON_SECRET/);
+    }
+  });
   it('parses lead alert env, treating empty values as unset', () => {
     const env = parseServerEnv({ LEAD_ALERT_EMAIL: 'leads@example.com', LEAD_ALERT_FROM: 'Leads <leads@example.com>' });
     expect(env.LEAD_ALERT_EMAIL).toBe('leads@example.com');

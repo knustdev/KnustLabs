@@ -13,6 +13,7 @@ const ENV = {
   RESEND_API_KEY: 're_test_1',
   LEAD_ALERT_EMAIL: 'dono@example.com',
   LEAD_ALERT_FROM: 'Leads <leads@example.com>',
+  LEADS_INTAKE_ENABLED: 'true',
 };
 const NAME = 'Maria Souza';
 const EMAIL = 'maria.souza@example.com';
@@ -155,6 +156,23 @@ describe('POST /leads', () => {
     const res = await post(app, body({ problem: `${PROBLEM} 6` }));
     expect(res.statusCode).toBe(429);
     expect(res.json().error.code).toBe('request_error');
+  });
+
+  it('503 while intake is off (the default), nothing stored or sent', async () => {
+    for (const off of ['', 'false']) {
+      const { app, store, sendEmail } = await build({ LEADS_INTAKE_ENABLED: off });
+      const res = await post(app, body());
+      expect(res.statusCode).toBe(503);
+      expect(res.json().error.code).toBe('leads_unavailable');
+      expect(store.rows.size).toBe(0);
+      expect(sendEmail).not.toHaveBeenCalled();
+    }
+  });
+
+  it('the cron keeps running while intake is off', async () => {
+    const { app } = await build({ LEADS_INTAKE_ENABLED: 'false' });
+    const res = await app.inject({ method: 'GET', url: '/internal/leads/retry', headers: { authorization: `Bearer ${SECRET}` } });
+    expect(res.statusCode).toBe(200);
   });
 
   it('503 without a store', async () => {
@@ -324,7 +342,7 @@ describe('GET /internal/leads/retry', () => {
   });
 
   it('503 without CRON_SECRET (before the token) and without a store', async () => {
-    const a = await build({ CRON_SECRET: '' });
+    const a = await build({ CRON_SECRET: '', LEADS_INTAKE_ENABLED: 'false' });
     expect((await get(a.app, 'Bearer qualquer-coisa-1234567890')).statusCode).toBe(503);
     const b = await build({}, { noLeads: true });
     const res = await get(b.app, `Bearer ${SECRET}`);

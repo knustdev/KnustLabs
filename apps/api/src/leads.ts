@@ -206,7 +206,8 @@ export function registerLeadRoutes(app: FastifyInstance, deps: LeadRouteDeps): v
     },
     async (req, reply) => {
       const { store, notifier } = deps;
-      if (!store) {
+      // Intake is opt-in (LEADS_INTAKE_ENABLED=true); the retention cron is not gated by it.
+      if (!deps.env.LEADS_INTAKE_ENABLED || !store) {
         return reply.status(503).send({ error: { code: 'leads_unavailable', message: 'Leads unavailable' } });
       }
 
