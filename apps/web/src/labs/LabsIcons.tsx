@@ -73,6 +73,41 @@ PATHS['desenvolvimento-web'] = (
   </>
 );
 
+/** Differentials. */
+PATHS['escopo-alinhado'] = (
+  <>
+    <circle cx="12" cy="12" r="8" />
+    <circle cx="12" cy="12" r="3" />
+    <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+  </>
+);
+PATHS['solucoes-personalizadas'] = <path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6" />;
+PATHS['validacao-funcional'] = (
+  <>
+    <circle cx="12" cy="12" r="8" />
+    <path d="M8.5 12.5l2.5 2.5 4.5-5" />
+  </>
+);
+PATHS['seguranca-na-arquitetura'] = (
+  <>
+    <path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" />
+    <path d="M9.5 12l2 2 3-3.5" />
+  </>
+);
+PATHS.documentacao = (
+  <>
+    <path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" />
+    <path d="M9 9h6M9 13h6" />
+  </>
+);
+PATHS.comunicacao = (
+  <>
+    <path d="M4 5h16v11H9l-5 4z" />
+    <path d="M8 10h8" />
+  </>
+);
+PATHS['arquitetura-evolutiva'] = <path d="M4 20h4v-4h4v-4h4V8h4M4 20V4M20 8V4h-4" />;
+
 export function LabsIcon({ name }: { name: string }) {
   return (
     <svg

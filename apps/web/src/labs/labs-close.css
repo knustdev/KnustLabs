@@ -1,0 +1,44 @@
+/* Labs home: FAQ and final CTA. Tokens only. Motion: transform/opacity, off under reduced motion. */
+.lb-faq { max-width: 52rem; }
+.lb-faq .ui-acc-trigger { font: var(--type-card); min-height: 2.75rem; }
+.lb-faq .ui-acc-trigger:focus-visible { outline-color: var(--lb-coral); }
+.lb-faq .ui-acc-body { font: var(--type-body); }
+.lb-faq .ui-acc-body p { margin: 0; }
+
+.lb-cta-final {
+  position: relative;
+  overflow: clip;
+  isolation: isolate;
+  padding: var(--space-16) var(--grid-margin);
+  background: var(--lb-wine-700);
+  outline: none;
+}
+.lb-cta-inner { max-width: 44rem; margin-inline: auto; text-align: center; }
+.lb-cta-inner .lb-h2 { margin-bottom: var(--space-4); }
+.lb-cta-inner .lb-lede { margin-inline: auto; color: var(--lb-ink); }
+.lb-cta-inner .lb-actions { justify-content: center; }
+.lb-btn-light { color: var(--lb-ink); background: var(--lb-wine-500); border-color: var(--lb-ink); }
+.lb-btn-light:hover { background: var(--lb-surface); }
+.lb-btn-light:focus-visible { outline: 2px solid var(--lb-ink); outline-offset: 3px; }
+
+/* Softer ambient glow than the hero. */
+.lb-cta-glow { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.lb-cta-glow::before {
+  content: '';
+  position: absolute;
+  width: 32rem;
+  height: 32rem;
+  max-width: 100%;
+  inset-inline-end: -8%;
+  top: -10rem;
+  border-radius: 50%;
+  filter: blur(48px);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--lb-wine-500) 55%, transparent), transparent);
+  opacity: 0.45;
+  will-change: transform, opacity;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lb-cta-glow::before { animation: lb-cta-drift 22s ease-in-out infinite alternate; }
+}
+@keyframes lb-cta-drift { from { transform: translate3d(0, 0, 0); opacity: 0.35; } to { transform: translate3d(-4%, 6%, 0); opacity: 0.55; } }
+@media (min-width: 64rem) { .lb-cta-final { padding-block: var(--space-24); } }

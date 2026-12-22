@@ -23,6 +23,7 @@ export function LabsFooter() {
             </ul>
           </nav>
         </div>
+        {/* TODO(dono): redes sociais oficiais ainda não definidas; não inventar links. */}
         <div className="lb-footer-row">
           <nav aria-label="Rodapé: legal">
             <ul className="lb-footer-list">

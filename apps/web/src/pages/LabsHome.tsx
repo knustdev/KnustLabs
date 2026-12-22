@@ -5,10 +5,12 @@ import { LabsProblems } from '../labs/LabsProblems';
 import { LabsProcess } from '../labs/LabsProcess';
 import { LabsProjects } from '../labs/LabsProjects';
 import { LabsServices } from '../labs/LabsServices';
+import { LabsCta, LabsDifferentials, LabsFaq } from '../labs/LabsClose';
 import '../labs/labs-hero.css';
 import '../labs/labs-flow.css';
+import '../labs/labs-close.css';
 
-/** Labs home. Differentials, FAQ and contact come in the next slices. */
+/** Labs home. */
 export function LabsHome() {
   useReveal('labs-home');
   return (
@@ -19,6 +21,9 @@ export function LabsHome() {
       <LabsServices />
       <LabsProjects />
       <LabsProcess />
+      <LabsDifferentials />
+      <LabsFaq />
+      <LabsCta />
     </>
   );
 }

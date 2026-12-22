@@ -10,6 +10,7 @@ import { PlanCards } from '../components/PlanCards';
 import { StatusBadge } from '../components/StatusBadge';
 import { StatusHud } from '../components/StatusHud';
 import { Eyebrow, Heading, TextLink } from '../components/Typography';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { GlobeStage } from '../landing/globe/GlobeStage';
 import { ABOUT, ARC, BENEFITS_SECTION, CREDIBILITY, EDITORIAL, FAQ, FEATURES, HERO, HERO_BAR, HERO_CARDS, PROBLEMS, PRODUCT, PRODUCT_STATS, RESOURCE_CARDS, RESOURCES_SECTION, RESULTS, SETUP_DETAILS, STATS_NOTES, STEPS, TRUST } from '../content/landing';
 import { ArcDiagram, DotField, SolutionArt } from '../landing/sections/Art';
@@ -49,6 +50,7 @@ function ResourceIcon({ index }: { index: number }) {
 }
 
 export function Landing() {
+  useDocumentTitle('Knust AI Setup | Ambiente de desenvolvimento com IA organizado', false);
   useLayoutEffect(() => {
     document.documentElement.dataset.scene = 'dark';
     return () => {

@@ -7,7 +7,7 @@ export interface LabsNavItem {
 }
 
 /** Section ids of the Labs home. They must not collide with the legacy Setup hashes (see LEGACY_SETUP_HASHES). */
-export const LABS_SECTION_IDS = ['desafios', 'fluxo', 'servicos', 'projetos', 'processo', 'diferenciais', 'perguntas', 'contato'] as const;
+export const LABS_SECTION_IDS = ['desafios', 'fluxo', 'servicos', 'projetos', 'processo', 'diferenciais', 'perguntas', 'comecar'] as const;
 
 /** Hashes of the old Setup landing at `/`. A visit to `/#<one of these>` is sent to `/setup#<hash>`. */
 export const LEGACY_SETUP_HASHES = [
@@ -321,13 +321,24 @@ export const DIFFERENTIALS: readonly Differential[] = [
   { slug: 'arquitetura-evolutiva', title: 'Arquitetura preparada para evolução', description: 'A base permite crescer sem reescrever tudo.' },
 ];
 
+export const DIFFERENTIALS_SECTION = { id: 'diferenciais', eyebrow: 'DIFERENCIAIS', title: 'Compromissos concretos, sem promessa vaga.' } as const;
+export const FAQ_SECTION = { id: 'perguntas', eyebrow: 'PERGUNTAS FREQUENTES', title: 'O que você pode querer saber antes de começar.' } as const;
+/** Final CTA. The id is not `contato`: `/contato` is the route of the contact page. */
+export const CTA_SECTION = {
+  id: 'comecar',
+  title: 'Vamos construir sua próxima solução?',
+  text: 'Apresente seu desafio. A Knust Labs pode ajudar a transformá-lo em uma solução tecnológica.',
+  cta: { label: 'Começar um projeto', to: '/contato' },
+} as const;
+
 export interface FaqItem {
   id: string;
   question: string;
   answer: string;
 }
 
-export const LABS_FAQ: readonly FaqItem[] = [
+// TODO(dono): validar condições comerciais (orçamento, entrega, suporte). Sem prazos, preços ou garantias até a validação.
+export const LABS_FAQ:readonly FaqItem[] = [
   { id: 'como-contratar', question: 'Como contratar a Knust Labs?', answer: 'Envie uma mensagem pela página de contato descrevendo o problema. Respondemos para combinar uma conversa de diagnóstico.' },
   { id: 'orcamento', question: 'Como funciona o orçamento?', answer: 'O orçamento é feito após o diagnóstico do escopo. As condições são combinadas em proposta.' },
   { id: 'tecnologias', question: 'Quais tecnologias são utilizadas?', answer: 'Escolhemos conforme o problema. Trabalhamos com aplicações web, APIs, bancos de dados e modelos de IA, sempre justificando a escolha na proposta.' },
