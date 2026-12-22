@@ -37,7 +37,7 @@ Request: `name`, `email`, `service`, `problem`, `consent: true` obrigatórios. O
 | `201` com `id` falso | Honeypot preenchido: nada é gravado nem enviado. Espera constante (400 ms) para não ser distinguível por tempo |
 | `400 { error: { code: 'request_error', message, fields } }` | Validação. `fields` lista só nomes de campo. Violação de CHECK no banco (23514) também vira 400, nunca 500 |
 | `413`, `415`, `429` | Corpo grande, tipo errado, limite de 5 por 10 min por IP (além do global de 120/min) |
-| `503 leads_unavailable` | Sem Supabase configurado |
+| `503 leads_unavailable` | `LEADS_INTAKE_ENABLED` diferente de `true` (padrão), ou sem Supabase configurado |
 | `500 internal_error` | Falha ao gravar. Mensagem genérica |
 
 Falha de e-mail nunca muda a resposta.
@@ -53,22 +53,50 @@ E-mail em texto simples. Assunto `Novo lead Knust Labs | <service> | KL-...`, se
 
 ## 4. Configuração
 
+- `LEADS_INTAKE_ENABLED`: padrão desligado. Só `true` liga o `POST /leads`; vazio ou `false` respondem `503`; qualquer outro valor derruba a inicialização. O cron de retenção roda com a flag desligada.
 - `LEAD_ALERT_EMAIL` e `LEAD_ALERT_FROM`, além de `RESEND_API_KEY`. Sem os três o alerta fica desligado e o lead continua sendo gravado.
 - Sem fallback para `SALES_ALERT_*`. Reusa `CRON_SECRET`.
 - **Rate limit (5 por 10 min).** A chave é o IP do cliente: `x-vercel-forwarded-for` (definido pela Vercel, não forjável), depois `x-real-ip`, depois `req.ip`. Valores vazios ou que não são IP são ignorados. Fora da Vercel esses cabeçalhos podem ser forjados, e `req.ip` só é confiável com `TRUST_PROXY=true`. Como o rewrite do web passa pela API, confira qual IP a API enxerga.
 - **WAF/Firewall.** Recomendado criar uma regra de rate limit da Vercel para `/leads` nos projetos web e API, como segunda camada.
-- **Smoke de 429 obrigatório** antes de ligar o formulário: 6 POSTs válidos seguidos do mesmo cliente pelo domínio público devem terminar em 429, e um IP diferente não pode compartilhar o balde.
-- A migração só pode ser aplicada com ok do dono. Os endpoints do banco não são acessíveis a `anon` nem `authenticated`.
+- **Smoke de 429 obrigatório** (com `LEADS_INTAKE_ENABLED=true`) antes de ligar o formulário: 6 POSTs válidos seguidos do mesmo cliente pelo domínio público devem terminar em 429, e um IP diferente não pode compartilhar o balde.
+- A migração só pode ser aplicada com ok do dono. Antes de aplicar, confirme com `supabase migration list` que ela ainda não está em produção. Ensaio: `docs/LEADS-REHEARSAL.md`. `anon` e `authenticated` não acessam nada; `service_role` só executa as funções da API e lê ou atualiza as colunas de notificação.
 
 ## 5. Retenção
 
-O lead é apagado 12 meses após a última interação (`last_interaction_at`), pelo cron diário (`purge_expired_leads()`, só `service_role`).
+O lead é apagado 12 meses após a última interação (`last_interaction_at`), pelo cron diário (`purge_expired_leads()`, executável só por `service_role`). O histórico em `lead_interactions` sai junto (cascade).
+
+### Regras temporais
 
 - Começa na criação do lead.
-- Mudança de `status` para qualquer valor diferente de `spam` e `archived` renova o prazo (trigger `leads_touch_interaction`). Atualizações do envio de e-mail não renovam.
-- Uma data informada à mão no mesmo `update` prevalece sobre o trigger.
-- **Contato sem mudança de status não renova nada.** Ajuste à mão: `update public.leads set last_interaction_at = now() where public_id = 'KL-...';`
-- A exclusão cobre só a tabela `public.leads`. Não cobre o e-mail de alerta na caixa do dono, os registros do Resend nem os backups do banco.
+- Elegível quando `last_interaction_at <= (now() at time zone 'UTC' - interval '12 months') at time zone 'UTC'`. O instante exato já é elegível.
+- Meses de calendário contados em UTC, independentemente do fuso da sessão.
+- 29/02: o Postgres recua para 28/02. Interação em 28/02/2027 vence em 28/02/2028; interação em 29/02/2028 só vence em 01/03/2029.
+- O cron roda uma vez por dia (12:30 UTC): a exclusão pode atrasar até cerca de 1 dia, mais se o cron falhar (a resposta `500 leads_cron_failed` indica).
+
+### O que renova
+
+Só um registro em `lead_interactions` move a data (sempre com `greatest`, nunca para trás).
+
+- Mudança de `status` para valor diferente de `spam` e `archived` grava `status_change` sozinha.
+- Contato sem mudança de status: registre no SQL Editor do Supabase (papel `postgres`):
+
+```sql
+select public.record_lead_interaction('KL-AAAAMMDD-XXXX', 'meeting', 'dono');
+-- data passada: quarto argumento
+select public.record_lead_interaction('KL-AAAAMMDD-XXXX', 'email', 'dono', '2026-12-20 14:00-03');
+```
+
+- `kind`: `email`, `call`, `meeting`, `message`, `proposal`. `actor`: apelido curto (`[a-z0-9._-]`, até 40), sem nome completo nem anotação. Não há campo de texto livre.
+- Recusa lead inexistente, `spam`/`archived`, data futura ou anterior à criação.
+- Não há grant para `anon`, `authenticated` nem `service_role`, e não há endpoint.
+- `update` direto de `last_interaction_at` é rejeitado. Atualizações do envio de e-mail não renovam.
+- Limite do mecanismo: o dono do banco (`postgres`) pode desativar triggers. As travas evitam engano e acesso pela API, não um administrador.
+
+### Alcance
+
+A exclusão cobre `public.leads` e `public.lead_interactions`. Não cobre o e-mail de alerta na caixa do dono, os registros do Resend nem os backups do banco.
+
+**Pendência (guarda por obrigação legal):** não existe mecanismo para segurar um lead além do prazo. Se houver obrigação legal, precisa ser um mecanismo auditável (motivo, responsável e data final) definido pelo dono; não usar interação falsa para isso.
 
 ## 6. Pendências do dono
 

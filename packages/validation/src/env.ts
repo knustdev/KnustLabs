@@ -27,6 +27,8 @@ export const serverEnvSchema = z
     RESEND_API_KEY: z.string().regex(/^re_/).optional().or(z.literal('').transform(() => undefined)),
     SALES_ALERT_EMAIL: z.email().optional().or(z.literal('').transform(() => undefined)),
     SALES_ALERT_FROM: z.string().min(1).optional().or(z.literal('').transform(() => undefined)),
+    /** POST /leads answers 503 unless exactly 'true'. The retention cron runs either way. */
+    LEADS_INTAKE_ENABLED: z.enum(['true', 'false', '']).default('false').transform((v) => v === 'true'),
     /** Lead alerts (own recipient, no fallback to SALES_ALERT_*). Off unless RESEND_API_KEY, LEAD_ALERT_EMAIL and LEAD_ALERT_FROM are set. */
     LEAD_ALERT_EMAIL: z.email().optional().or(z.literal('').transform(() => undefined)),
     LEAD_ALERT_FROM: z.string().min(1).optional().or(z.literal('').transform(() => undefined)),

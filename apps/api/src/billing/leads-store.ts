@@ -70,7 +70,7 @@ export interface LeadStore {
   markSent(publicId: string, providerMessageId: string, claimedAttempts: number): Promise<boolean>;
   /** Same fence. Backoff from claimedAttempts; 'dead' when permanent or claimedAttempts >= 5. */
   markFailed(publicId: string, errorCode: string, opts: { permanent: boolean }, claimedAttempts: number): Promise<boolean>;
-  /** Deletes leads whose last interaction is older than 12 months. Returns how many. */
+  /** Deletes leads whose last interaction is 12 months old or older. Returns how many. */
   purgeExpired(): Promise<number>;
 }
 
@@ -80,8 +80,8 @@ type MemoryLeadRow = LeadRow & { input: LeadInput; status: LeadStatus; lastInter
 
 export type MemoryLeadStore = LeadStore & {
   rows: Map<string, MemoryLeadRow>;
-  /** Manual status change (done in the database in production). Mirrors the leads_touch_interaction trigger. */
-  setStatus(publicId: string, status: LeadStatus, lastInteractionAt?: Date): void;
+  /** Manual status change (done in the database in production). Mirrors the leads_record_status_change trigger. */
+  setStatus(publicId: string, status: LeadStatus): void;
 };
 
 /** Postgres `ts - interval '12 months'`: same day a year before, 29 Feb clamps to 28 Feb. */
@@ -183,19 +183,18 @@ export function createMemoryLeadStore(clock: Clock = () => new Date()): MemoryLe
       if (!dead) r.nextRetryAt = new Date(clock().getTime() + nextRetryDelayMs(claimedAttempts));
       return true;
     },
-    setStatus(publicId, status, lastInteractionAt) {
+    setStatus(publicId, status) {
       const r = rows.get(publicId);
       if (!r) return;
       const renews = status !== r.status && status !== 'spam' && status !== 'archived';
       r.status = status;
-      if (lastInteractionAt) r.lastInteractionAt = lastInteractionAt;
-      else if (renews) r.lastInteractionAt = clock();
+      if (renews) r.lastInteractionAt = clock();
     },
     async purgeExpired() {
       const cutoff = twelveMonthsBefore(clock());
       let purged = 0;
       for (const [publicId, r] of rows) {
-        if (r.lastInteractionAt.getTime() >= cutoff) continue;
+        if (r.lastInteractionAt.getTime() > cutoff) continue;
         rows.delete(publicId);
         if (r.input.idempotencyKey) byKey.delete(r.input.idempotencyKey);
         purged++;
