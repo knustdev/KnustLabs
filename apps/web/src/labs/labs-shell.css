@@ -66,8 +66,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
   color: var(--lb-ink);
   background: transparent;
   border: 1px solid var(--lb-line);
@@ -77,6 +77,8 @@
 .lb-toggle[aria-expanded='true'] { border-color: var(--border-strong); }
 
 .lb-menu {
+  max-height: calc(100dvh - 4.5rem);
+  overflow-y: auto;
   border-top: 1px solid var(--lb-line);
   background: var(--lb-bg);
   padding: var(--space-4) var(--grid-margin) var(--space-6);

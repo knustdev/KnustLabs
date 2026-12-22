@@ -48,7 +48,7 @@ export function LabsFlow() {
             <span className="lb-flow-dots" aria-hidden="true"><i /><i /><i /></span>
             <span className="lb-flow-name">Fluxo de documentos</span>
             {!reduced && (
-              <button type="button" className="lb-flow-toggle" onClick={() => dispatch({ type: 'toggle' })} aria-pressed={state.paused}>
+              <button type="button" className="lb-flow-toggle" onClick={() => dispatch({ type: 'toggle' })}>
                 {state.paused ? 'Retomar' : 'Pausar'}
               </button>
             )}
