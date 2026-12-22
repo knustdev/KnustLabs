@@ -1,0 +1,10 @@
+/* Dark Labs overrides for shared primitives (.ui-btn, .ui-link, .ui-card) on the Labs home. Tokens only. */
+html:has(.labs-home) {
+  .ui-link:focus-visible, .ui-btn:focus-visible, .k-btn.ui-btn:focus-visible { outline-color: var(--lb-coral); }
+  .ui-link[aria-current] { color: var(--lb-ink); border-bottom-color: var(--lb-wine-500); }
+  .ui-card { background: var(--lb-surface); border-color: var(--lb-line); }
+  .ui-card--panel { background: var(--lb-raised); }
+  .ui-btn { font: var(--type-button); letter-spacing: var(--type-button-tracking); }
+  .ui-btn.bg-accent { border: 1px solid transparent; }
+  .ui-btn.border-line { border-color: var(--border-strong); }
+}
