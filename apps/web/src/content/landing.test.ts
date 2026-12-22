@@ -122,8 +122,8 @@ describe('sections below the hero', () => {
   it('uses only the real counters and links the final CTA to real anchors', () => {
     expect(landingSrc).toContain('PRODUCT_STATS.map');
     const cta = landingSrc.slice(landingSrc.indexOf('id="cta"'));
-    expect(cta).toContain('to="/#planos"');
-    expect(cta).toContain('to="/#demonstracao"');
+    expect(cta).toContain('to="/setup#planos"');
+    expect(cta).toContain('to="/setup#demonstracao"');
   });
 
   it('states there is no public blog', () => {

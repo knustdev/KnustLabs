@@ -124,7 +124,7 @@ export function Billing() {
           variant="empty"
           title="Nenhuma assinatura ativa"
           action={
-            <Link to={{ pathname: '/', hash: 'planos' }} className="kp-billing-link">
+            <Link to={{ pathname: '/setup', hash: 'planos' }} className="kp-billing-link">
               Ver planos
             </Link>
           }

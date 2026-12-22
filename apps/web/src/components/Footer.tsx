@@ -12,7 +12,7 @@ export function Footer() {
       <Container>
         <div className="site-foot-top">
           <p className="site-foot-claim">Estrutura para quem constrói software com IA.</p>
-          <Link to="/#planos" className={buttonClasses({ size: 'lg' })}>Ver planos</Link>
+          <Link to="/setup#planos" className={buttonClasses({ size: 'lg' })}>Ver planos</Link>
         </div>
         <div className="site-foot-grid">
           <div className="site-foot-brand">
@@ -26,7 +26,7 @@ export function Footer() {
             <ul>
               {NAV.map((item) => (
                 <li key={item.id}>
-                  <TextLink to={`/#${item.id}`}>{item.label}</TextLink>
+                  <TextLink to={`/setup#${item.id}`}>{item.label}</TextLink>
                 </li>
               ))}
             </ul>

@@ -104,15 +104,15 @@ export function Layout() {
   useFaceStateSync();
   const { pathname } = useLocation();
   useReveal(pathname);
-  const isHome = pathname === '/';
-  const holoNear = useHoloNear(isHome, pathname);
+  const isSetup = pathname === '/setup';
+  const holoNear = useHoloNear(isSetup, pathname);
   return (
     <>
       <a href="#conteudo" className="skip-link">
         Ir para o conteúdo
       </a>
-      {isHome && <SystemIntro />}
-      {isHome && holoNear && (
+      {isSetup && <SystemIntro />}
+      {isSetup && holoNear && (
         <HoloErrorBoundary>
           <HoloStage />
         </HoloErrorBoundary>

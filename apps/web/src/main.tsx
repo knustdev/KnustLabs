@@ -8,6 +8,7 @@ import { CheckoutCancel, CheckoutSuccess } from './pages/CheckoutResult';
 import { Landing } from './pages/Landing';
 import { Legal } from './pages/Legal';
 import { Login } from './pages/Login';
+import { SetupRedirect } from './pages/SetupRedirect';
 import { NotFound } from './pages/NotFound';
 import { PortalShell } from './portal/PortalShell';
 import { Assistant } from './portal/pages/Assistant';
@@ -23,6 +24,7 @@ import { TutorialDetail } from './portal/pages/TutorialDetail';
 import { Tutorials } from './portal/pages/Tutorials';
 
 const router = createBrowserRouter([
+  { path: '/', element: <SetupRedirect /> },
   {
     path: '/conta',
     element: <PortalShell />,
@@ -43,7 +45,7 @@ const router = createBrowserRouter([
   {
     element: <Layout />,
     children: [
-      { path: '/', element: <Landing /> },
+      { path: '/setup', element: <Landing /> },
       { path: '/checkout', element: <Checkout /> },
       { path: '/checkout/sucesso', element: <CheckoutSuccess /> },
       { path: '/checkout/cancelado', element: <CheckoutCancel /> },

@@ -64,7 +64,7 @@ export function Header() {
           {NAV.map((n) => (
             <Link
               key={n.id}
-              to={{ pathname: '/', hash: n.id }}
+              to={{ pathname: '/setup', hash: n.id }}
               aria-current={active === n.id ? 'location' : undefined}
               className="site-link"
             >
@@ -78,7 +78,7 @@ export function Header() {
               Entrar
             </Link>
           </span>
-          <Link to={{ pathname: '/', hash: 'planos' }} className={buttonClasses({ className: 'site-cta max-sm:hidden whitespace-nowrap' })}>
+          <Link to={{ pathname: '/setup', hash: 'planos' }} className={buttonClasses({ className: 'site-cta max-sm:hidden whitespace-nowrap' })}>
             Ver planos
           </Link>
           <button
@@ -115,7 +115,7 @@ export function Header() {
             {NAV.map((n) => (
               <li key={n.id}>
                 <Link
-                  to={{ pathname: '/', hash: n.id }}
+                  to={{ pathname: '/setup', hash: n.id }}
                   onClick={() => setMenu('closing')}
                   aria-current={active === n.id ? 'location' : undefined}
                   className="site-menu-link"
@@ -131,7 +131,7 @@ export function Header() {
             </li>
             <li className="site-menu-cta">
               <Link
-                to={{ pathname: '/', hash: 'planos' }}
+                to={{ pathname: '/setup', hash: 'planos' }}
                 onClick={() => setMenu('closing')}
                 className={buttonClasses({ size: 'lg', fullWidth: true })}
               >

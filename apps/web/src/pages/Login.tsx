@@ -133,7 +133,7 @@ export function Login() {
           )}
           <p className="mt-6 type-desc text-muted">
             Ainda não tem conta? Ela é criada ao final da compra.{' '}
-            <TextLink to="/#planos" className="lg-cta">Criar conta escolhendo um plano →</TextLink>
+            <TextLink to="/setup#planos" className="lg-cta">Criar conta escolhendo um plano →</TextLink>
           </p>
         </Card>
         </div>
