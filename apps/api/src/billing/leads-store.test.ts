@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { createMemoryLeadStore, createSupabaseLeadStore, LeadPublicIdCollisionError, type LeadInput } from './leads-store.js';
+import { LeadConstraintError, createMemoryLeadStore, createSupabaseLeadStore, LeadPublicIdCollisionError, type LeadInput } from './leads-store.js';
 
 const MIN = 60_000;
 const START = Date.parse('2026-01-01T00:00:00Z');
@@ -13,6 +13,7 @@ const lead = (over: Partial<LeadInput> = {}): LeadInput => ({
   problem: 'Preciso de ajuda com automacao.',
   details: {},
   source: {},
+  consentVersion: '2026-12-22',
   ...over,
 });
 
@@ -103,16 +104,18 @@ describe('lead store (supabase adapter)', () => {
       .mockResolvedValueOnce({ data: [{ out_public_id: 'KL-20260101-AAAA', out_inserted: true }], error: null })
       .mockResolvedValueOnce({ data: [{ out_public_id: 'KL-20260101-ZZZZ', out_inserted: false }], error: null })
       .mockResolvedValueOnce({ data: null, error: { code: '23505', message: 'duplicate maria@example.com' } })
+      .mockResolvedValueOnce({ data: null, error: { code: '23514', message: 'check maria@example.com' } })
       .mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'permission denied maria@example.com' } });
     const store = createSupabaseLeadStore({ rpc } as unknown as SupabaseClient);
     expect(await store.insert(lead({ idempotencyKey: 'k1' }))).toEqual({ publicId: 'KL-20260101-AAAA', inserted: true });
     expect(rpc).toHaveBeenNthCalledWith(
       1,
       'insert_lead',
-      expect.objectContaining({ p_public_id: 'KL-20260101-AAAA', p_idempotency_key: 'k1', p_company: null, p_service: 'outro' }),
+      expect.objectContaining({ p_public_id: 'KL-20260101-AAAA', p_idempotency_key: 'k1', p_company: null, p_service: 'outro', p_consent_version: '2026-12-22' }),
     );
     expect(await store.insert(lead())).toEqual({ publicId: 'KL-20260101-ZZZZ', inserted: false });
     await expect(store.insert(lead())).rejects.toBeInstanceOf(LeadPublicIdCollisionError);
+    await expect(store.insert(lead())).rejects.toBeInstanceOf(LeadConstraintError);
     const err = (await store.insert(lead()).catch((e: unknown) => e)) as Error;
     expect(err.message).toBe('supabase insertLead failed (42501)');
   });

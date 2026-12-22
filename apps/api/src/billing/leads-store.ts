@@ -20,6 +20,8 @@ export interface LeadInput {
   extra?: string;
   details: Record<string, unknown>;
   source: Record<string, unknown>;
+  /** Server constant (LEAD_CONSENT_VERSION), never client input. */
+  consentVersion: string;
 }
 
 /** Personal data lives here: never log a LeadRow. */
@@ -46,6 +48,13 @@ export interface LeadRow {
 export class LeadPublicIdCollisionError extends Error {
   constructor() {
     super('lead public id collision');
+  }
+}
+
+/** A database CHECK rejected the row (23514): a client-side validation gap, answered as 400. */
+export class LeadConstraintError extends Error {
+  constructor() {
+    super('lead constraint violation');
   }
 }
 
@@ -158,6 +167,7 @@ export function createMemoryLeadStore(clock: Clock = () => new Date()): MemoryLe
 }
 
 const UNIQUE_VIOLATION = '23505';
+const CHECK_VIOLATION = '23514';
 
 function fail(op: string, error: { code?: string } | null): void {
   // Code only: messages may echo row data (personal data).
@@ -206,8 +216,10 @@ export function createSupabaseLeadStore(db: SupabaseClient, clock: Clock = () =>
         p_extra: l.extra ?? null,
         p_details: l.details,
         p_source: l.source,
+        p_consent_version: l.consentVersion,
       });
       if (error?.code === UNIQUE_VIOLATION) throw new LeadPublicIdCollisionError();
+      if (error?.code === CHECK_VIOLATION) throw new LeadConstraintError();
       fail('insertLead', error);
       const row = (data as { out_public_id: string; out_inserted: boolean }[] | null)?.[0];
       if (!row) throw new Error('supabase insertLead returned no row');

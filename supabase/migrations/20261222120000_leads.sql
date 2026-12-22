@@ -25,6 +25,7 @@ create table public.leads (
     check (jsonb_typeof(source) = 'object' and pg_column_size(source) <= 512),
   consent boolean not null check (consent),
   consent_at timestamptz not null,
+  consent_version text not null check (char_length(consent_version) between 1 and 40),
   status text not null default 'new'
     check (status in ('new', 'contacted', 'qualified', 'won', 'lost', 'spam', 'archived')),
   notification_status text not null default 'pending'
@@ -45,7 +46,7 @@ create index leads_created_idx on public.leads (created_at desc);
 alter table public.leads enable row level security;
 revoke all on public.leads from public, anon, authenticated;
 
--- Inserts a lead. consent_at is the server clock, never client input.
+-- Inserts a lead. consent_at is the server clock and consent_version a server constant, never client input.
 -- Same idempotency_key twice: nothing is written and the existing public_id comes back with inserted = false.
 -- A public_id collision raises unique_violation (23505); the API retries with a new id.
 create function public.insert_lead(
@@ -62,7 +63,8 @@ create function public.insert_lead(
   p_budget text,
   p_extra text,
   p_details jsonb,
-  p_source jsonb
+  p_source jsonb,
+  p_consent_version text
 ) returns table (out_public_id text, out_inserted boolean)
 language plpgsql
 security definer
@@ -73,12 +75,12 @@ declare
 begin
   insert into public.leads (
     public_id, idempotency_key, name, email, company, segment, service, problem,
-    systems, deadline, budget, extra, details, source, consent, consent_at
+    systems, deadline, budget, extra, details, source, consent, consent_at, consent_version
   )
   values (
     p_public_id, p_idempotency_key, p_name, p_email, p_company, p_segment, p_service, p_problem,
     p_systems, p_deadline, p_budget, p_extra,
-    coalesce(p_details, '{}'::jsonb), coalesce(p_source, '{}'::jsonb), true, now()
+    coalesce(p_details, '{}'::jsonb), coalesce(p_source, '{}'::jsonb), true, now(), p_consent_version
   )
   on conflict (idempotency_key) do nothing
   returning public.leads.public_id into v_public_id;
@@ -166,11 +168,11 @@ begin
 end;
 $$;
 
-revoke execute on function public.insert_lead(text, text, text, text, text, text, text, text, text, text, text, text, jsonb, jsonb) from public, anon, authenticated;
+revoke execute on function public.insert_lead(text, text, text, text, text, text, text, text, text, text, text, text, jsonb, jsonb, text) from public, anon, authenticated;
 revoke execute on function public.mark_exhausted_lead_notifications() from public, anon, authenticated;
 revoke execute on function public.claim_lead_notification(text, int) from public, anon, authenticated;
 revoke execute on function public.claim_due_lead_notifications(int, int) from public, anon, authenticated;
-grant execute on function public.insert_lead(text, text, text, text, text, text, text, text, text, text, text, text, jsonb, jsonb) to service_role;
+grant execute on function public.insert_lead(text, text, text, text, text, text, text, text, text, text, text, text, jsonb, jsonb, text) to service_role;
 grant execute on function public.mark_exhausted_lead_notifications() to service_role;
 grant execute on function public.claim_lead_notification(text, int) to service_role;
 grant execute on function public.claim_due_lead_notifications(int, int) to service_role;

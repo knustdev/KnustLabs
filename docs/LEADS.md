@@ -24,14 +24,18 @@ Request: `name`, `email`, `service`, `problem`, `consent: true` obrigatórios. O
 - Textos: trim, espaços colapsados e caracteres de controle removidos (só `\n` sobrevive em `problem` e `extra`). HTML é preservado como texto e nunca renderizado como HTML.
 - `service`: `automatizacao-de-processos`, `agentes-de-ia`, `desenvolvimento-de-software`, `desenvolvimento-web`, `integracoes-e-apis`, `outro`.
 - `details`: objeto estrito por serviço (2 a 3 campos, enum ou texto até 300). Detalhe de outro serviço é rejeitado.
-- `source`: `servico`, `origem`, `path`, cada um até 64 chars, `^[a-z0-9-]*$`.
+- `source`: `servico`, `origem`, `path`, cada um até 64 chars, `^[a-z0-9-]*$`. `source.path` deve ser um slug `[a-z0-9-]` (sem `/`).
+- Limites contam code points (um emoji vale 1), como o `char_length` do Postgres.
+- `idempotencyKey`: o front gera uma chave nova (uuid) quando o conteúdo do formulário mudar. Reenviar o mesmo conteúdo reaproveita a chave e devolve o mesmo `id`.
+- Import no front: `@knust/validation/leads` (subpath que carrega só `zod`, sem `env.ts`).
+- `consent_version`: coluna `not null` preenchida pelo servidor com `LEAD_CONSENT_VERSION` (`packages/validation/src/leads.ts`, hoje `2026-12-22`). Mude a constante quando o texto de consentimento mudar. O cliente não envia o campo (chave extra é rejeitada). `consent_at` é o relógio do servidor.
 
 | Resposta | Quando |
 | --- | --- |
 | `201 { id, status: 'received' }` | Lead gravado. `id` é o `KL-AAAAMMDD-XXXX` |
-| `200` com o mesmo `id` | Duplicata: mesma `idempotencyKey`, ou mesmo e-mail, serviço e problema na janela de 10 min (hash `h:`) |
-| `201` com `id` falso | Honeypot preenchido: nada é gravado nem enviado |
-| `400 { error: { code: 'request_error', message, fields } }` | Validação. `fields` lista só nomes de campo |
+| `201` com o mesmo `id` e o mesmo corpo | Duplicata (indistinguível de um lead novo): mesma `idempotencyKey`, ou mesmo e-mail, serviço e problema na janela de 10 min (hash `h:`) |
+| `201` com `id` falso | Honeypot preenchido: nada é gravado nem enviado. Espera constante (400 ms) para não ser distinguível por tempo |
+| `400 { error: { code: 'request_error', message, fields } }` | Validação. `fields` lista só nomes de campo. Violação de CHECK no banco (23514) também vira 400, nunca 500 |
 | `413`, `415`, `429` | Corpo grande, tipo errado, limite de 5 por 10 min por IP (além do global de 120/min) |
 | `503 leads_unavailable` | Sem Supabase configurado |
 | `500 internal_error` | Falha ao gravar. Mensagem genérica |
@@ -51,6 +55,9 @@ E-mail em texto simples. Assunto `Novo lead Knust Labs | <service> | KL-...`, se
 
 - `LEAD_ALERT_EMAIL` e `LEAD_ALERT_FROM`, além de `RESEND_API_KEY`. Sem os três o alerta fica desligado e o lead continua sendo gravado.
 - Sem fallback para `SALES_ALERT_*`. Reusa `CRON_SECRET`.
+- **Rate limit (5 por 10 min).** A chave é o IP do cliente: `x-vercel-forwarded-for` (definido pela Vercel, não forjável), depois `x-real-ip`, depois `req.ip`. Valores vazios ou que não são IP são ignorados. Fora da Vercel esses cabeçalhos podem ser forjados, e `req.ip` só é confiável com `TRUST_PROXY=true`. Como o rewrite do web passa pela API, confira qual IP a API enxerga.
+- **WAF/Firewall.** Recomendado criar uma regra de rate limit da Vercel para `/leads` nos projetos web e API, como segunda camada.
+- **Smoke de 429 obrigatório** antes de ligar o formulário: 6 POSTs válidos seguidos do mesmo cliente pelo domínio público devem terminar em 429, e um IP diferente não pode compartilhar o balde.
 - A migração só pode ser aplicada com ok do dono. Os endpoints do banco não são acessíveis a `anon` nem `authenticated`.
 
 ## 5. Pendências do dono

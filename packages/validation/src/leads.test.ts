@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LEAD_PUBLIC_ID_RE, LEAD_SERVICES, leadInvalidFields, leadRequestSchema } from './leads.js';
+import { readFileSync } from 'node:fs';
+import { LEAD_CONSENT_VERSION, LEAD_PUBLIC_ID_RE, LEAD_SERVICES, leadInvalidFields, leadRequestSchema } from './leads.js';
 
 const valid = (over: Record<string, unknown> = {}) => ({
   name: 'Maria Souza',
@@ -130,5 +131,29 @@ describe('LEAD_PUBLIC_ID_RE', () => {
     expect(LEAD_PUBLIC_ID_RE.test('KL-20261222-7K3M')).toBe(true);
     expect(LEAD_PUBLIC_ID_RE.test('KL-20261222-ILOU')).toBe(false);
     expect(LEAD_PUBLIC_ID_RE.test('KL-2026122-7K3M')).toBe(false);
+  });
+});
+
+describe('code point counting', () => {
+  it('counts an emoji as one character, like Postgres char_length', () => {
+    expect(parse(valid({ name: '😀a' })).success).toBe(true);
+    expect(parse(valid({ name: '😀' })).success).toBe(false);
+    expect(parse(valid({ name: '😀'.repeat(120) })).success).toBe(true);
+    expect(parse(valid({ name: '😀'.repeat(121) })).success).toBe(false);
+    expect(parse(valid({ problem: '😀'.repeat(10) })).success).toBe(true);
+    expect(parse(valid({ problem: '😀'.repeat(9) })).success).toBe(false);
+    expect(parse(valid({ problem: '😀'.repeat(2000) })).success).toBe(true);
+    expect(parse(valid({ problem: '😀'.repeat(2001) })).success).toBe(false);
+  });
+});
+
+describe('subpath export', () => {
+  it('leads.ts imports only zod and is exported as ./leads', () => {
+    const src = readFileSync(new URL('./leads.ts', import.meta.url), 'utf8');
+    const specifiers = [...src.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1]);
+    expect(specifiers).toEqual(['zod']);
+    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+    expect(pkg.exports).toEqual({ '.': './src/index.ts', './leads': './src/leads.ts' });
+    expect(LEAD_CONSENT_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });

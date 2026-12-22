@@ -1,11 +1,13 @@
 import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { leadInvalidFields, leadRequestSchema, type ServerEnv } from '@knust/validation';
-import { LeadPublicIdCollisionError, type LeadRow, type LeadStore } from './billing/leads-store.js';
+import { isIP } from 'node:net';
+import { LEAD_CONSENT_VERSION, leadInvalidFields, leadRequestSchema, type ServerEnv } from '@knust/validation';
+import { LeadConstraintError, LeadPublicIdCollisionError, type LeadRow, type LeadStore } from './billing/leads-store.js';
 import { sendViaResend, type OutgoingMail, type SendResult } from './sales-alerts.js';
 
 const LEASE_SECONDS = 120;
 const ALERT_BUDGET_MS = 4000;
+const HONEYPOT_DELAY_MS = 400;
 const SWEEP_LIMIT = 10;
 const OPPORTUNISTIC_SWEEP = 2;
 const BODY_LIMIT = 16_384;
@@ -136,6 +138,10 @@ export interface LeadRouteDeps {
   notifier?: LeadNotifier;
   log?: (entry: LeadLog) => void;
   now?: () => Date;
+  /** Constant wait on the honeypot path so it is not told apart by timing. */
+  honeypotDelayMs?: number;
+  /** Time the request waits for the alert e-mail before answering anyway. */
+  alertBudgetMs?: number;
 }
 
 /** KL-YYYYMMDD-XXXX: UTC date + 4 Crockford chars (randomInt, never Math.random). */
@@ -155,6 +161,20 @@ const ERROR_MESSAGES: Record<number, string> = {
   429: 'Too many requests',
 };
 
+const firstValid = (value: string | string[] | undefined): string | undefined => {
+  const v = (Array.isArray(value) ? value[0] : value)?.split(',')[0]?.trim();
+  return v && isIP(v) ? v : undefined;
+};
+
+/**
+ * Rate-limit key: the client IP. On Vercel `x-vercel-forwarded-for` is set by the platform and
+ * cannot be spoofed by the client; `x-real-ip` and req.ip (needs TRUST_PROXY) are fallbacks.
+ * Empty or non-IP header values are ignored.
+ */
+export function clientIp(req: FastifyRequest): string {
+  return firstValid(req.headers['x-vercel-forwarded-for']) ?? firstValid(req.headers['x-real-ip']) ?? req.ip;
+}
+
 function requireJson(req: FastifyRequest, reply: FastifyReply, done: (err?: Error) => void): void {
   if (!/^application\/json\s*(;|$)/i.test(req.headers['content-type'] ?? '')) {
     reply.status(415).send({ error: { code: 'request_error', message: ERROR_MESSAGES[415] } });
@@ -171,7 +191,7 @@ export function registerLeadRoutes(app: FastifyInstance, deps: LeadRouteDeps): v
     '/leads',
     {
       bodyLimit: BODY_LIMIT,
-      config: { rateLimit: { max: 5, timeWindow: '10 minutes' } },
+      config: { rateLimit: { max: 5, timeWindow: '10 minutes', keyGenerator: clientIp } },
       onRequest: requireJson,
       // Framework errors (413, malformed JSON, 429) get fixed messages: nothing from the request is echoed.
       errorHandler: (err, _req, reply) => {
@@ -200,6 +220,7 @@ export function registerLeadRoutes(app: FastifyInstance, deps: LeadRouteDeps): v
 
       // Honeypot: pretend success with a well-formed id that was never stored.
       if (lead.website?.trim()) {
+        await new Promise((resolve) => setTimeout(resolve, deps.honeypotDelayMs ?? HONEYPOT_DELAY_MS));
         return reply.status(201).send({ id: generatePublicId(now()), status: 'received' });
       }
 
@@ -226,12 +247,17 @@ export function registerLeadRoutes(app: FastifyInstance, deps: LeadRouteDeps): v
               extra: lead.extra,
               details: (lead.details ?? {}) as Record<string, unknown>,
               source: lead.source ?? {},
+              consentVersion: LEAD_CONSENT_VERSION,
             });
           } catch (err) {
             if (!(err instanceof LeadPublicIdCollisionError) || attempt + 1 >= ID_COLLISION_RETRIES) throw err;
           }
         }
-      } catch {
+      } catch (err) {
+        if (err instanceof LeadConstraintError) {
+          log({ event: 'lead_constraint_rejected' });
+          return reply.status(400).send({ error: { code: 'request_error', message: 'Invalid lead request' } });
+        }
         log({ event: 'lead_insert_error' });
         return reply.status(500).send({ error: { code: 'internal_error', message: 'Internal error' } });
       }
@@ -239,7 +265,7 @@ export function registerLeadRoutes(app: FastifyInstance, deps: LeadRouteDeps): v
       // The function is frozen after the response on Vercel, so the alert is awaited within a budget.
       // Alert failures never change the HTTP outcome: the lead is already stored.
       if (notifier?.enabled) {
-        const deadline = Date.now() + ALERT_BUDGET_MS;
+        const deadline = Date.now() + (deps.alertBudgetMs ?? ALERT_BUDGET_MS);
         const within = async (work: () => Promise<unknown>) => {
           const remaining = deadline - Date.now();
           if (remaining <= 0) return;
@@ -261,7 +287,7 @@ export function registerLeadRoutes(app: FastifyInstance, deps: LeadRouteDeps): v
         await within(() => notifier.sweep(OPPORTUNISTIC_SWEEP));
       }
 
-      return reply.status(result.inserted ? 201 : 200).send({ id: result.publicId, status: 'received' });
+      return reply.status(201).send({ id: result.publicId, status: 'received' });
     },
   );
 }

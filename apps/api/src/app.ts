@@ -24,7 +24,7 @@ export interface AppDeps {
   template?: TemplateSource;
   store?: BillingStore;
   salesAlerts?: WebhookSalesAlerts;
-  leads?: { store: LeadStore; notifier: LeadNotifier; now?: () => Date };
+  leads?: { store: LeadStore; notifier: LeadNotifier; now?: () => Date; honeypotDelayMs?: number; alertBudgetMs?: number };
 }
 
 export async function buildApp(env: ServerEnv, deps: AppDeps = {}): Promise<FastifyInstance> {
@@ -60,7 +60,7 @@ export async function buildApp(env: ServerEnv, deps: AppDeps = {}): Promise<Fast
   registerSalesAlertRoutes(app, { env, dispatcher: salesAlerts?.dispatcher });
   const leadStore = deps.leads?.store ?? (serviceDb ? createSupabaseLeadStore(serviceDb) : undefined);
   const leadNotifier = deps.leads?.notifier ?? (leadStore ? createLeadNotifier({ store: leadStore, env }) : undefined);
-  registerLeadRoutes(app, { env, store: leadStore, notifier: leadNotifier, now: deps.leads?.now });
+  registerLeadRoutes(app, { env, store: leadStore, notifier: leadNotifier, now: deps.leads?.now, honeypotDelayMs: deps.leads?.honeypotDelayMs, alertBudgetMs: deps.leads?.alertBudgetMs });
   registerLeadRetryRoute(app, { env, notifier: leadNotifier });
   const auth = deps.auth ?? (env.SUPABASE_URL && env.SUPABASE_ANON_KEY ? createSupabaseAuth(env.SUPABASE_URL, env.SUPABASE_ANON_KEY) : undefined);
   const template =

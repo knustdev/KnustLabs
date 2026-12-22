@@ -14,6 +14,9 @@ export type LeadService = (typeof LEAD_SERVICES)[number];
 /** KL-YYYYMMDD-XXXX, Crockford base32 (no I, L, O, U). */
 export const LEAD_PUBLIC_ID_RE = /^KL-[0-9]{8}-[0-9A-HJKMNP-TV-Z]{4}$/;
 
+/** Version of the consent text shown at the form. Stored with each lead; bump when the text changes. */
+export const LEAD_CONSENT_VERSION = '2026-12-22';
+
 const MAX_DETAILS_BYTES = 4096;
 const CONTROL = /[\p{Cc}\p{Zl}\p{Zp}]/gu;
 
@@ -30,11 +33,18 @@ const multiLine = (v: string) =>
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 
+/** Counts code points, like Postgres char_length (an emoji is 1, not 2). */
+const codePoints = (min: number, max: number) =>
+  z.string().refine((v) => {
+    const n = [...v].length;
+    return n >= min && n <= max;
+  });
+
 const text = (max: number, o: { min?: number; multiline?: boolean } = {}) =>
   z
     .string()
     .transform(o.multiline ? multiLine : oneLine)
-    .pipe(z.string().min(o.min ?? 0).max(max));
+    .pipe(codePoints(o.min ?? 0, max));
 
 const optionalText = (max: number, o: { multiline?: boolean } = {}) =>
   text(max, o)

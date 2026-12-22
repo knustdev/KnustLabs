@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { LEAD_PUBLIC_ID_RE, parseServerEnv } from '@knust/validation';
+import { LEAD_CONSENT_VERSION, LEAD_PUBLIC_ID_RE, parseServerEnv } from '@knust/validation';
 import { buildApp } from './app.js';
-import { createMemoryLeadStore, LeadPublicIdCollisionError, type LeadStore } from './billing/leads-store.js';
+import { createMemoryLeadStore, LeadConstraintError, LeadPublicIdCollisionError, type LeadStore } from './billing/leads-store.js';
 import { createLeadNotifier, formatLeadEmail, generatePublicId, type LeadLog } from './leads.js';
 import type { OutgoingMail, SendResult } from './sales-alerts.js';
 
@@ -38,7 +38,7 @@ afterEach(async () => {
 
 async function build(
   envOver: Record<string, string> = {},
-  o: { sendEmail?: (mail: OutgoingMail) => Promise<SendResult>; store?: LeadStore; noLeads?: boolean } = {},
+  o: { sendEmail?: (mail: OutgoingMail) => Promise<SendResult>; store?: LeadStore; noLeads?: boolean; honeypotDelayMs?: number; alertBudgetMs?: number } = {},
 ) {
   const env = parseServerEnv({ NODE_ENV: 'test', CRON_SECRET: SECRET, ...ENV, ...envOver });
   const memory = createMemoryLeadStore(clock);
@@ -46,7 +46,7 @@ async function build(
   const sendEmail = vi.fn(o.sendEmail ?? (async (): Promise<SendResult> => ({ ok: true, id: 'em_1' })));
   const logs: LeadLog[] = [];
   const notifier = createLeadNotifier({ store, env, sendEmail, log: (e) => logs.push(e) });
-  const app = await buildApp(env, o.noLeads ? {} : { leads: { store, notifier, now: clock } });
+  const app = await buildApp(env, o.noLeads ? {} : { leads: { store, notifier, now: clock, honeypotDelayMs: o.honeypotDelayMs ?? 0, alertBudgetMs: o.alertBudgetMs } });
   apps.push(app);
   return { app, store: memory, sendEmail, logs };
 }
@@ -81,25 +81,25 @@ describe('POST /leads', () => {
     }
   });
 
-  it('200 with the same id for the same idempotency key, without a second e-mail', async () => {
+  it('201 with the same id for the same idempotency key, without a second e-mail', async () => {
     const { app, store, sendEmail } = await build();
     const key = '3f1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f';
     const a = await post(app, body({ idempotencyKey: key }));
     const b = await post(app, body({ idempotencyKey: key }));
     expect(a.statusCode).toBe(201);
-    expect(b.statusCode).toBe(200);
-    expect(b.json().id).toBe(a.json().id);
+    expect(b.statusCode).toBe(201);
+    expect(b.json()).toEqual(a.json());
     expect(store.rows.size).toBe(1);
     expect(sendEmail).toHaveBeenCalledTimes(1);
   });
 
-  it('200 for the same e-mail, service and problem inside the 10 minute window, new lead after it', async () => {
+  it('201 with the same id for the same e-mail, service and problem inside the 10 minute window, new lead after it', async () => {
     const { app, store } = await build();
     const a = await post(app, body());
     nowMs += 1 * MIN;
     const b = await post(app, body());
-    expect(b.statusCode).toBe(200);
-    expect(b.json().id).toBe(a.json().id);
+    expect(b.statusCode).toBe(201);
+    expect(b.json()).toEqual(a.json());
     nowMs += 10 * MIN;
     const c = await post(app, body());
     expect(c.statusCode).toBe(201);
@@ -231,6 +231,63 @@ describe('POST /leads', () => {
     await post(app, body());
     const text = JSON.stringify([...logs, ...warn.mock.calls]);
     for (const pii of [EMAIL, NAME, PROBLEM, 'falha']) expect(text).not.toContain(pii);
+  });
+});
+
+describe('POST /leads hardening', () => {
+  it('stores the server consent version', async () => {
+    const { app, store } = await build();
+    const res = await post(app, body({ consentVersion: 'client' }));
+    expect(res.statusCode).toBe(400);
+    const ok = await post(app, body());
+    expect(store.rows.get(ok.json().id)?.input.consentVersion).toBe(LEAD_CONSENT_VERSION);
+  });
+
+  it('counts emoji as one character (name of 1 emoji + 1 letter is valid, 61 emoji pairs fit)', async () => {
+    const { app, store } = await build();
+    const res = await post(app, body({ name: '😀a', problem: '😀'.repeat(10) }));
+    expect(res.statusCode).toBe(201);
+    expect(store.rows.get(res.json().id)?.input.problem).toBe('😀'.repeat(10));
+    expect((await post(app, body({ name: '😀' }))).statusCode).toBe(400);
+  });
+
+  it('maps a database CHECK violation to 400, never 500', async () => {
+    const store: LeadStore = { ...createMemoryLeadStore(clock), insert: async () => { throw new LeadConstraintError(); } };
+    const { app } = await build({}, { store });
+    const res = await post(app, body());
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toEqual({ error: { code: 'request_error', message: 'Invalid lead request' } });
+  });
+
+  it('rate limit buckets by x-vercel-forwarded-for, x-real-ip, then req.ip; invalid values are ignored', async () => {
+    const { app } = await build();
+    const withIp = (headers: Record<string, string>, i: number) =>
+      post(app, body({ problem: `${PROBLEM} ${i}` }), { 'content-type': 'application/json', ...headers });
+    for (let i = 0; i < 5; i++) expect((await withIp({ 'x-vercel-forwarded-for': '203.0.113.1' }, i)).statusCode).toBe(201);
+    expect((await withIp({ 'x-vercel-forwarded-for': '203.0.113.1' }, 6)).statusCode).toBe(429);
+    expect((await withIp({ 'x-vercel-forwarded-for': '203.0.113.2' }, 7)).statusCode).toBe(201);
+    expect((await withIp({ 'x-real-ip': '203.0.113.3' }, 8)).statusCode).toBe(201);
+    // Invalid header falls back to req.ip (127.0.0.1), which is a different bucket from the ones above.
+    for (let i = 0; i < 5; i++) expect((await withIp({ 'x-vercel-forwarded-for': 'not-an-ip' }, 10 + i)).statusCode).toBe(201);
+    expect((await withIp({ 'x-vercel-forwarded-for': '' }, 20)).statusCode).toBe(429);
+  });
+
+  it('keeps 201 and the stored lead when the e-mail exceeds the alert budget', async () => {
+    const slow = () => new Promise<SendResult>((resolve) => setTimeout(() => resolve({ ok: true, id: 'late' }), 300));
+    const { app, store } = await build({}, { sendEmail: slow, alertBudgetMs: 20 });
+    const started = Date.now();
+    const res = await post(app, body());
+    expect(res.statusCode).toBe(201);
+    expect(Date.now() - started).toBeLessThan(250);
+    expect(store.rows.get(res.json().id)?.input.email).toBe(EMAIL);
+    expect(store.rows.get(res.json().id)?.notificationStatus).toBe('sending');
+  });
+
+  it('honeypot waits the configured constant delay', async () => {
+    const { app } = await build({}, { honeypotDelayMs: 60 });
+    const started = Date.now();
+    await post(app, body({ website: 'x' }));
+    expect(Date.now() - started).toBeGreaterThanOrEqual(55);
   });
 });
 
