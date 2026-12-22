@@ -181,6 +181,9 @@ export function LabsContact() {
               />
               <label htmlFor="lead-consent">{t.consent}</label>
             </div>
+            <p>
+              <Link className="ui-link" to="/privacidade" target="_blank" rel="noopener">{t.privacyLink}</Link>
+            </p>
             {errors.consent && <p id="lead-consent-error" className="ui-field-error">{errors.consent}</p>}
           </fieldset>
           <button type="submit" className="lb-btn lb-btn-primary lb-contact-submit" aria-disabled={sending || undefined}>

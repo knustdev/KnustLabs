@@ -8,6 +8,9 @@
 .site-prose { max-width: 42rem; }
 .site-prose > p:not(.ui-eyebrow) { margin: var(--space-6) 0 0; color: var(--muted); line-height: var(--leading-body); }
 .site-prose > .site-back { margin-top: var(--space-8); }
+.site-prose section { margin-top: var(--space-8); overflow-wrap: anywhere; }
+.site-prose section :is(p, ul) { margin: var(--space-4) 0 0; color: var(--muted); line-height: var(--leading-body); }
+.site-prose section ul { padding-inline-start: var(--space-6); list-style: disc; }
 .site-stack { display: grid; gap: var(--space-4); }
 .site-stack--lg { gap: var(--space-6); }
 .site-back { font-size: var(--text-14); }

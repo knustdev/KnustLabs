@@ -413,6 +413,7 @@ export const CONTACT_PAGE = {
   },
   // TODO(dono): revisar o texto de consentimento. Ao mudar, atualizar LEAD_CONSENT_VERSION.
   consent: 'Autorizo o uso dos dados informados neste formulário para responder a este contato.',
+  privacyLink: 'Leia a política de privacidade (abre em nova aba)',
   submit: 'Enviar mensagem',
   sending: 'Enviando…',
   fieldErrors: {

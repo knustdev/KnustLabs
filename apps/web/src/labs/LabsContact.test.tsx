@@ -26,6 +26,7 @@ describe('/contato', () => {
       expect(html, id).toContain(`id="lead-${id}"`);
     }
     expect(html).toContain(CONTACT_PAGE.consent);
+    expect(html).toContain('href="/privacidade"');
     expect(html).not.toContain('style="');
   });
 
