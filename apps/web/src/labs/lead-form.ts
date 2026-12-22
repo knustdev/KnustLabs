@@ -1,10 +1,8 @@
 /** Contact form logic: query preselection, payload, validation, idempotency key and POST /leads. */
+import './zod-csp';
 import { LEAD_PUBLIC_ID_RE, LEAD_SERVICES, leadInvalidFields, leadRequestSchema, type LeadService } from '@knust/validation/leads';
-import { z } from 'zod';
+import type { z } from 'zod';
 import { CONTACT_PAGE, DETAIL_FIELDS } from '../content/labs';
-
-// The CSP has no 'unsafe-eval': stop zod from probing `new Function`, which would log a violation.
-z.config({ jitless: true });
 
 const TIMEOUT_MS = 30_000;
 

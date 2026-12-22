@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import '../labs/zod-csp';
 import { LEAD_SERVICES } from '@knust/validation/leads';
 import { Field } from '../components/Field';
 import { CONTACT_PAGE as t, DETAIL_FIELDS, findService } from '../content/labs';
