@@ -238,7 +238,7 @@ export const PROJECTS_SECTION = {
   eyebrow: 'PROJETOS',
   title: 'Soluções desenvolvidas para desafios reais.',
   note: 'O selo de cada projeto indica a natureza real dele: produto próprio, projeto interno, demonstração ou em desenvolvimento.',
-  problemLabel: 'Problema resolvido',
+  problemLabel: 'Problema',
   cta: 'Conhecer projeto',
 } as const;
 
