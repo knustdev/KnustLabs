@@ -154,7 +154,29 @@ export interface Project {
   problem: string;
   /** Internal route, when the project has a public page. */
   link?: string;
+  /** What was built. Only filled with confirmed facts; the page shows a neutral note while it is empty. */
+  built?: readonly string[];
+  /** Technologies actually used. Only filled with confirmed facts. */
+  technologies?: readonly string[];
 }
+
+/** Badge text per status. The badge states the real nature of each project. */
+export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
+  entregue: 'Projeto entregue',
+  'produto-proprio': 'Produto próprio',
+  interno: 'Projeto interno',
+  demo: 'Demonstração',
+  'em-desenvolvimento': 'Em desenvolvimento',
+};
+
+/** Honest "current state" text per status. No claim of delivery to clients beyond the status itself. */
+export const PROJECT_STATE_TEXT: Record<ProjectStatus, string> = {
+  entregue: 'Projeto entregue ao cliente.',
+  'produto-proprio': 'Produto da própria Knust Labs, mantido e evoluído pela equipe.',
+  interno: 'Ferramenta de uso interno da Knust Labs, sem oferta pública.',
+  demo: 'Demonstração ilustrativa, sem dados de clientes.',
+  'em-desenvolvimento': 'Em desenvolvimento. Escopo e funcionalidades ainda podem mudar.',
+};
 
 // TODO(dono): confirmar status e descrição de NotaScan, ConciliadorZero, XtConta e Automação para a Domínio Web.
 // Os quatro são placeholders neutros: não afirmam entrega a clientes.
@@ -201,6 +223,56 @@ export const PROJECTS: readonly Project[] = [
     problem: 'Processos repetitivos entre sistemas contábeis.',
   },
 ];
+
+export const SERVICES_SECTION = {
+  id: 'servicos',
+  eyebrow: 'SERVIÇOS',
+  title: 'Serviços para cada etapa da sua operação.',
+  cta: 'Ver detalhes',
+} as const;
+
+export const PROJECTS_SECTION = {
+  id: 'projetos',
+  eyebrow: 'PROJETOS',
+  title: 'Soluções desenvolvidas para desafios reais.',
+  note: 'O selo de cada projeto indica a natureza real dele: produto próprio, projeto interno, demonstração ou em desenvolvimento.',
+  problemLabel: 'Problema resolvido',
+  cta: 'Conhecer projeto',
+} as const;
+
+export const SERVICE_PAGE = {
+  eyebrow: 'SERVIÇO',
+  problems: 'Problemas que resolvemos',
+  examples: 'Exemplos práticos',
+  deliverables: 'O que você recebe',
+  process: 'Como trabalhamos',
+  cta: 'Solicitar proposta',
+  ctaTitle: 'Vamos conversar sobre o seu caso?',
+  others: 'Outros serviços',
+  back: 'Todos os serviços',
+} as const;
+
+export const PROJECT_PAGE = {
+  eyebrow: 'PROJETO',
+  problem: 'Problema',
+  solution: 'Solução',
+  built: 'O que foi construído',
+  builtEmpty: 'Os detalhes técnicos deste projeto serão publicados quando confirmados.',
+  state: 'Estado atual',
+  technologies: 'Tecnologias',
+  cta: 'Conversar sobre um projeto parecido',
+  product: 'Conhecer o produto',
+  back: 'Todos os projetos',
+} as const;
+
+export const findService = (slug: string | undefined): Service | undefined => SERVICES.find((s) => s.slug === slug);
+export const findProject = (slug: string | undefined): Project | undefined => PROJECTS.find((p) => p.slug === slug);
+
+/** Contact route that carries the service of interest. */
+export const contactHref = (serviceSlug: string): string => `/contato?servico=${encodeURIComponent(serviceSlug)}`;
+
+/** Service that matches the project category, when there is one. */
+export const serviceForProject = (p: Project): Service | undefined => SERVICES.find((s) => s.title === p.category);
 
 export interface Problem {
   slug: string;

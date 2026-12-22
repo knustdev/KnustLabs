@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   DIFFERENTIALS, FLOW_SECTION, FLOW_STEPS, LABS_CTA, LABS_FAQ, LABS_NAV, LABS_SECTION_IDS, LEGACY_SETUP_HASHES, PROBLEMS, PROCESS, PROCESS_SECTION, PROJECT_STATUSES, PROJECTS,
-  SERVICES, legacySetupTarget,
+  SERVICES, PROJECT_PAGE, PROJECT_STATE_TEXT, PROJECT_STATUS_LABELS, PROJECTS_SECTION, SERVICE_PAGE, SERVICES_SECTION,
+  contactHref, findProject, findService, legacySetupTarget, serviceForProject,
 } from './labs';
 
 const KEBAB = /^[a-z]+(-[a-z]+)*$/;
@@ -57,12 +58,35 @@ describe('labs content', () => {
   });
 
   it('has no digit, percent, star or curly quote in marketing text', () => {
-    const all = texts({ LABS_NAV, LABS_CTA, SERVICES, PROJECTS, PROBLEMS, PROCESS, DIFFERENTIALS, LABS_FAQ, FLOW_SECTION, FLOW_STEPS, PROCESS_SECTION });
+    const all = texts({ LABS_NAV, LABS_CTA, SERVICES, PROJECTS, PROBLEMS, PROCESS, DIFFERENTIALS, LABS_FAQ, FLOW_SECTION, FLOW_STEPS, PROCESS_SECTION, SERVICES_SECTION, PROJECTS_SECTION, SERVICE_PAGE, PROJECT_PAGE, PROJECT_STATUS_LABELS, PROJECT_STATE_TEXT });
     expect(all.length).toBeGreaterThan(50);
     for (const t of all) {
       expect(t.trim(), t).not.toBe('');
       expect(t, t).not.toMatch(/[\d%★☆]|[“”‘’]/);
     }
+  });
+
+  it('has a label and a state text for every project status', () => {
+    for (const st of PROJECT_STATUSES) {
+      expect(PROJECT_STATUS_LABELS[st].length).toBeGreaterThan(0);
+      expect(PROJECT_STATE_TEXT[st].length).toBeGreaterThan(0);
+    }
+    expect(Object.keys(PROJECT_STATUS_LABELS)).toHaveLength(5);
+    expect(Object.values(PROJECT_STATUS_LABELS)).toEqual(['Projeto entregue', 'Produto próprio', 'Projeto interno', 'Demonstração', 'Em desenvolvimento']);
+  });
+
+  it('looks up services and projects by slug and returns undefined for unknown ones', () => {
+    expect(findService('agentes-de-ia')?.title).toBe('Agentes de IA');
+    expect(findService('nao-existe')).toBeUndefined();
+    expect(findService(undefined)).toBeUndefined();
+    expect(findService('constructor')).toBeUndefined();
+    expect(findProject('notascan')?.name).toBe('NotaScan');
+    expect(findProject('nao-existe')).toBeUndefined();
+  });
+
+  it('links every project to a service and builds the contact href', () => {
+    for (const p of PROJECTS) expect(serviceForProject(p), p.slug).toBeDefined();
+    expect(contactHref('agentes-de-ia')).toBe('/contato?servico=agentes-de-ia');
   });
 
   it('does not let home section ids collide with legacy Setup hashes', () => {

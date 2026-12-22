@@ -1,4 +1,4 @@
-import { StrictMode } from 'react';
+import { StrictMode, lazy } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider, createBrowserRouter } from 'react-router-dom';
 import './styles.css';
@@ -24,8 +24,18 @@ import { Support } from './portal/pages/Support';
 import { TutorialDetail } from './portal/pages/TutorialDetail';
 import { Tutorials } from './portal/pages/Tutorials';
 
+const LabsService = lazy(() => import('./pages/LabsService').then((m) => ({ default: m.LabsService })));
+const LabsProject = lazy(() => import('./pages/LabsProject').then((m) => ({ default: m.LabsProject })));
+
 const router = createBrowserRouter([
-  { element: <LabsLayout />, children: [{ path: '/', element: <LabsHome /> }] },
+  {
+    element: <LabsLayout />,
+    children: [
+      { path: '/', element: <LabsHome /> },
+      { path: '/servicos/:slug', element: <LabsService /> },
+      { path: '/projetos/:slug', element: <LabsProject /> },
+    ],
+  },
   {
     path: '/conta',
     element: <PortalShell />,

@@ -61,6 +61,18 @@ const PATHS: Record<LabsIconName | string, ReactNode> = {
   'ferramentas-inadequadas': <path d="M14 6a4 4 0 0 0 5 5l-9 9a2.5 2.5 0 0 1-3.5-3.5l9-9A4 4 0 0 0 14 6z" />,
 };
 
+/** Service slugs reuse the hero icons; web development gets its own. */
+PATHS['automatizacao-de-processos'] = PATHS.automacao;
+PATHS['agentes-de-ia'] = PATHS.agentes;
+PATHS['desenvolvimento-de-software'] = PATHS.software;
+PATHS['integracoes-e-apis'] = PATHS.integracoes;
+PATHS['desenvolvimento-web'] = (
+  <>
+    <circle cx="12" cy="12" r="8" />
+    <path d="M4 12h16M12 4a12 12 0 0 1 0 16M12 4a12 12 0 0 0 0 16" />
+  </>
+);
+
 export function LabsIcon({ name }: { name: string }) {
   return (
     <svg
