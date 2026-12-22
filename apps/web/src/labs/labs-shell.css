@@ -118,6 +118,3 @@
 .lb-footer-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); }
 .lb-footer-copy { font: var(--type-meta); color: var(--lb-muted); }
 .lb-footer .lb-brand { margin-inline-end: 0; }
-
-.lb-hero { max-width: var(--grid-max); margin-inline: auto; padding: var(--space-24) var(--grid-margin) var(--space-16); }
-.lb-hero h1 { font: var(--type-display); letter-spacing: var(--type-display-tracking); margin: 0; color: var(--lb-ink); }

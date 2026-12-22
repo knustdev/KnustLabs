@@ -1,10 +1,15 @@
-/** Stub of the Labs home. Sections are filled in by the next slice. */
+import { useReveal } from '../hooks/useReveal';
+import { LabsHero } from '../labs/LabsHero';
+import { LabsProblems } from '../labs/LabsProblems';
+import '../labs/labs-hero.css';
+
+/** Labs home. Services, projects and process are stubs until the next slices. */
 export function LabsHome() {
+  useReveal('labs-home');
   return (
     <>
-      <section className="lb-hero" aria-labelledby="labs-titulo">
-        <h1 id="labs-titulo">Knust Labs</h1>
-      </section>
+      <LabsHero />
+      <LabsProblems />
       <section id="servicos" tabIndex={-1} aria-label="Serviços" />
       <section id="projetos" tabIndex={-1} aria-label="Projetos" />
       <section id="processo" tabIndex={-1} aria-label="Processo" />

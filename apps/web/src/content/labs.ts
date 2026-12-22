@@ -7,7 +7,7 @@ export interface LabsNavItem {
 }
 
 /** Section ids of the Labs home. They must not collide with the legacy Setup hashes (see LEGACY_SETUP_HASHES). */
-export const LABS_SECTION_IDS = ['servicos', 'projetos', 'processo', 'diferenciais', 'perguntas', 'contato'] as const;
+export const LABS_SECTION_IDS = ['desafios', 'servicos', 'projetos', 'processo', 'diferenciais', 'perguntas', 'contato'] as const;
 
 /** Hashes of the old Setup landing at `/`. A visit to `/#<one of these>` is sent to `/setup#<hash>`. */
 export const LEGACY_SETUP_HASHES = [
@@ -27,6 +27,28 @@ export const LABS_NAV: readonly LabsNavItem[] = [
 ];
 
 export const LABS_CTA: LabsNavItem = { label: 'Começar projeto', to: '/contato' };
+
+export const LABS_HERO = {
+  eyebrow: 'KNUST LABS · TECHNOLOGY & AUTOMATION',
+  titleLead: 'Tecnologia inteligente.',
+  titleRest: 'Operações',
+  titleAccent: 'extraordinárias.',
+  description:
+    'Desenvolvemos softwares, agentes de inteligência artificial e automações personalizadas para transformar processos empresariais em operações mais eficientes.',
+  primary: { label: 'Explorar soluções', to: '#servicos' },
+  secondary: { label: 'Iniciar um projeto', to: '/contato' },
+} as const;
+
+export type LabsIconName = 'automacao' | 'agentes' | 'software' | 'integracoes';
+
+export const HERO_CARDS: readonly { icon: LabsIconName; title: string; text: string }[] = [
+  { icon: 'automacao', title: 'Automação', text: 'Rotinas que rodam sozinhas' },
+  { icon: 'agentes', title: 'Agentes de IA', text: 'Tarefas com revisão humana' },
+  { icon: 'software', title: 'Software', text: 'Sistemas sob medida' },
+  { icon: 'integracoes', title: 'Integrações', text: 'Plataformas conectadas' },
+];
+
+export const PROBLEMS_SECTION = { id: 'desafios', eyebrow: 'DESAFIOS', title: 'Sua operação pode funcionar melhor.' } as const;
 
 export interface Service {
   slug: string;
