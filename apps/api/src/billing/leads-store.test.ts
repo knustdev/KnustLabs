@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { LeadConstraintError, createMemoryLeadStore, createSupabaseLeadStore, LeadPublicIdCollisionError, type LeadInput } from './leads-store.js';
@@ -179,5 +180,87 @@ describe('lead store (supabase adapter)', () => {
     expect(hit.calls[0]!.filters).toEqual([...FENCE, ['notify_attempts', 1]]);
     const miss = fencedDb([]);
     expect(await createSupabaseLeadStore(miss.db).markSent('KL-20260101-AAAA', 're_1', 1)).toBe(false);
+  });
+});
+
+describe('lead retention (12 months after the last interaction)', () => {
+  const DAY = 24 * 60 * MIN;
+  const ID = 'KL-20260101-AAAA';
+  const YEAR_LATER = Date.parse('2027-01-01T00:00:00Z');
+
+  it.each([
+    ['keeps a lead one day short of 12 months', -DAY, 0],
+    ['keeps a lead at exactly 12 months', 0, 0],
+    ['purges a lead one day past 12 months', DAY, 1],
+  ])('%s', async (_name, offset, purged) => {
+    const { store, tick } = setup();
+    await store.insert(lead());
+    tick(YEAR_LATER - START + offset);
+    expect(await store.purgeExpired()).toBe(purged);
+    expect(store.rows.size).toBe(1 - purged);
+  });
+
+  it('clamps the end of month like the Postgres interval (29 Feb minus 12 months is 28 Feb)', async () => {
+    let t = Date.parse('2027-02-28T12:00:00Z');
+    const store = createMemoryLeadStore(() => new Date(t));
+    await store.insert(lead());
+    t = Date.parse('2028-02-29T00:00:00Z');
+    expect(await store.purgeExpired()).toBe(0);
+  });
+
+  it.each(['contacted', 'qualified', 'won', 'lost'] as const)('a status change to %s renews the period', async (status) => {
+    const { store, tick } = setup();
+    await store.insert(lead());
+    tick(300 * DAY);
+    store.setStatus(ID, status);
+    tick(300 * DAY);
+    expect(await store.purgeExpired()).toBe(0);
+  });
+
+  it.each(['spam', 'archived', 'new'] as const)('a status of %s does not renew the period', async (status) => {
+    const { store, tick } = setup();
+    await store.insert(lead());
+    tick(300 * DAY);
+    store.setStatus(ID, status);
+    tick(300 * DAY);
+    expect(await store.purgeExpired()).toBe(1);
+  });
+
+  it('a date set by hand in the same update wins, and notifier updates do not renew', async () => {
+    const { store, tick } = setup();
+    await store.insert(lead());
+    store.setStatus(ID, 'contacted', new Date('2024-01-01T00:00:00Z'));
+    tick(DAY);
+    await store.claim(ID, 60);
+    await store.markSent(ID, 'em_1', 1);
+    expect(store.rows.get(ID)?.lastInteractionAt).toEqual(new Date('2024-01-01T00:00:00Z'));
+  });
+
+  it('a purged lead frees its idempotency key', async () => {
+    const { store, tick } = setup();
+    await store.insert(lead({ idempotencyKey: 'k1' }));
+    tick(400 * DAY);
+    await store.purgeExpired();
+    expect((await store.insert(lead({ publicId: 'KL-20270205-BBBB', idempotencyKey: 'k1' }))).inserted).toBe(true);
+  });
+
+  it('supabase adapter calls purge_expired_leads and returns the count, errors carry the code only', async () => {
+    const rpc = vi.fn().mockResolvedValueOnce({ data: 3, error: null }).mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'x' } });
+    const store = createSupabaseLeadStore({ rpc } as unknown as SupabaseClient);
+    expect(await store.purgeExpired()).toBe(3);
+    expect(rpc).toHaveBeenNthCalledWith(1, 'purge_expired_leads');
+    await expect(store.purgeExpired()).rejects.toThrow('supabase purgeExpiredLeads failed (42501)');
+  });
+
+  // No Postgres in the unit suite: these only pin the SQL text the memory store mirrors.
+  it('migration declares the column, index, renewal trigger and service-role-only purge', () => {
+    const sql = readFileSync(new URL('../../../../supabase/migrations/20261222120000_leads.sql', import.meta.url), 'utf8').replace(/\s+/g, ' ');
+    expect(sql).toContain('last_interaction_at timestamptz not null default now()');
+    expect(sql).toContain('create index leads_last_interaction_idx on public.leads (last_interaction_at);');
+    expect(sql).toMatch(/before update on public\.leads for each row when \( new\.status is distinct from old\.status and new\.status not in \('spam', 'archived'\) and new\.last_interaction_at is not distinct from old\.last_interaction_at \)/);
+    expect(sql).toMatch(/function public\.purge_expired_leads\(\) returns int language sql security definer set search_path = ''/);
+    expect(sql).toContain("delete from public.leads where last_interaction_at < now() - interval '12 months'");
+    expect(sql).toContain('revoke execute on function public.purge_expired_leads() from public, anon, authenticated;');
+    expect(sql).toContain('grant execute on function public.purge_expired_leads() to service_role;');
   });
 });

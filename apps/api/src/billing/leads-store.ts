@@ -2,6 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { LeadService } from '@knust/validation';
 import { MAX_ATTEMPTS, nextRetryDelayMs } from './sales-alerts-store.js';
 
+export type LeadStatus = 'new' | 'contacted' | 'qualified' | 'won' | 'lost' | 'spam' | 'archived';
+
 export type LeadNotificationStatus = 'pending' | 'sending' | 'sent' | 'failed' | 'dead';
 
 export interface LeadInput {
@@ -68,14 +70,30 @@ export interface LeadStore {
   markSent(publicId: string, providerMessageId: string, claimedAttempts: number): Promise<boolean>;
   /** Same fence. Backoff from claimedAttempts; 'dead' when permanent or claimedAttempts >= 5. */
   markFailed(publicId: string, errorCode: string, opts: { permanent: boolean }, claimedAttempts: number): Promise<boolean>;
+  /** Deletes leads whose last interaction is older than 12 months. Returns how many. */
+  purgeExpired(): Promise<number>;
 }
 
 type Clock = () => Date;
 
-export type MemoryLeadStore = LeadStore & { rows: Map<string, LeadRow & { input: LeadInput }> };
+type MemoryLeadRow = LeadRow & { input: LeadInput; status: LeadStatus; lastInteractionAt: Date };
+
+export type MemoryLeadStore = LeadStore & {
+  rows: Map<string, MemoryLeadRow>;
+  /** Manual status change (done in the database in production). Mirrors the leads_touch_interaction trigger. */
+  setStatus(publicId: string, status: LeadStatus, lastInteractionAt?: Date): void;
+};
+
+/** Postgres `ts - interval '12 months'`: same day a year before, 29 Feb clamps to 28 Feb. */
+function twelveMonthsBefore(date: Date): number {
+  const d = new Date(date);
+  d.setUTCFullYear(d.getUTCFullYear() - 1);
+  if (d.getUTCMonth() !== date.getUTCMonth()) d.setUTCDate(0);
+  return d.getTime();
+}
 
 export function createMemoryLeadStore(clock: Clock = () => new Date()): MemoryLeadStore {
-  const rows = new Map<string, LeadRow & { input: LeadInput }>();
+  const rows = new Map<string, MemoryLeadRow>();
   const byKey = new Map<string, string>();
   let seq = 0;
 
@@ -125,6 +143,8 @@ export function createMemoryLeadStore(clock: Clock = () => new Date()): MemoryLe
         notifiedAt: null,
         createdAt: clock(),
         input: lead,
+        status: 'new',
+        lastInteractionAt: clock(),
       });
       if (lead.idempotencyKey) byKey.set(lead.idempotencyKey, lead.publicId);
       return { publicId: lead.publicId, inserted: true };
@@ -162,6 +182,25 @@ export function createMemoryLeadStore(clock: Clock = () => new Date()): MemoryLe
       r.leaseExpiresAt = null;
       if (!dead) r.nextRetryAt = new Date(clock().getTime() + nextRetryDelayMs(claimedAttempts));
       return true;
+    },
+    setStatus(publicId, status, lastInteractionAt) {
+      const r = rows.get(publicId);
+      if (!r) return;
+      const renews = status !== r.status && status !== 'spam' && status !== 'archived';
+      r.status = status;
+      if (lastInteractionAt) r.lastInteractionAt = lastInteractionAt;
+      else if (renews) r.lastInteractionAt = clock();
+    },
+    async purgeExpired() {
+      const cutoff = twelveMonthsBefore(clock());
+      let purged = 0;
+      for (const [publicId, r] of rows) {
+        if (r.lastInteractionAt.getTime() >= cutoff) continue;
+        rows.delete(publicId);
+        if (r.input.idempotencyKey) byKey.delete(r.input.idempotencyKey);
+        purged++;
+      }
+      return purged;
     },
   };
 }
@@ -268,6 +307,11 @@ export function createSupabaseLeadStore(db: SupabaseClient, clock: Clock = () =>
         .select('id');
       fail('markLeadFailed', error);
       return (data?.length ?? 0) > 0;
+    },
+    async purgeExpired() {
+      const { data, error } = await db.rpc('purge_expired_leads');
+      fail('purgeExpiredLeads', error);
+      return data as number;
     },
   };
 }
