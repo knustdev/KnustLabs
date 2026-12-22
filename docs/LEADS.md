@@ -1,0 +1,60 @@
+# Leads (POST /leads)
+
+Objetivo: receber o contato do formulário público, gravar no Postgres e avisar o dono por e-mail, sem nunca perder o lead por falha de e-mail. Fonte da verdade do contrato: `packages/validation/src/leads.ts`.
+
+## 1. Arquitetura
+
+- **Rota pública** `POST /leads` na API Fastify (`apps/api/src/leads.ts`). O front chama `/leads` na própria origem e `apps/web/vercel.json` reescreve para a API (a CSP não muda).
+- **Outbox no Postgres.** O lead entra em `public.leads` (RPC `insert_lead`) antes de qualquer e-mail. O envio usa o mesmo mecanismo dos alertas de venda: claim atômico com lease, backoff e `dead` (ver `docs/SALES_ALERTS.md`).
+- **Sem dados do visitante fora do banco e do corpo do e-mail.** Logs levam só `publicId` e códigos.
+
+| Arquivo | Papel |
+| --- | --- |
+| `supabase/migrations/20261222120000_leads.sql` | Tabela, índices, RLS e funções |
+| `packages/validation/src/leads.ts` | Schema compartilhado (só `zod`) |
+| `apps/api/src/billing/leads-store.ts` | Store (memória para teste, Supabase em produção) |
+| `apps/api/src/leads.ts` | Rota, notifier, e-mail e cron de retry |
+
+## 2. Contrato
+
+Só `application/json`, corpo até 16 KB (`413`), outro tipo `415`.
+
+Request: `name`, `email`, `service`, `problem`, `consent: true` obrigatórios. Opcionais: `company`, `segment`, `systems`, `deadline`, `budget`, `extra`, `details`, `source`, `idempotencyKey` (uuid) e `website` (honeypot, deve ficar vazio). Chave desconhecida é rejeitada.
+
+- Textos: trim, espaços colapsados e caracteres de controle removidos (só `\n` sobrevive em `problem` e `extra`). HTML é preservado como texto e nunca renderizado como HTML.
+- `service`: `automatizacao-de-processos`, `agentes-de-ia`, `desenvolvimento-de-software`, `desenvolvimento-web`, `integracoes-e-apis`, `outro`.
+- `details`: objeto estrito por serviço (2 a 3 campos, enum ou texto até 300). Detalhe de outro serviço é rejeitado.
+- `source`: `servico`, `origem`, `path`, cada um até 64 chars, `^[a-z0-9-]*$`.
+
+| Resposta | Quando |
+| --- | --- |
+| `201 { id, status: 'received' }` | Lead gravado. `id` é o `KL-AAAAMMDD-XXXX` |
+| `200` com o mesmo `id` | Duplicata: mesma `idempotencyKey`, ou mesmo e-mail, serviço e problema na janela de 10 min (hash `h:`) |
+| `201` com `id` falso | Honeypot preenchido: nada é gravado nem enviado |
+| `400 { error: { code: 'request_error', message, fields } }` | Validação. `fields` lista só nomes de campo |
+| `413`, `415`, `429` | Corpo grande, tipo errado, limite de 5 por 10 min por IP (além do global de 120/min) |
+| `503 leads_unavailable` | Sem Supabase configurado |
+| `500 internal_error` | Falha ao gravar. Mensagem genérica |
+
+Falha de e-mail nunca muda a resposta.
+
+## 3. Fluxo e e-mail
+
+1. Valida, gera o `public_id` (data UTC + 4 chars Crockford via `crypto.randomInt`, até 3 tentativas em colisão) e chama `insert_lead`.
+2. Se o notifier está ligado, envia o alerta aguardando até 4 s (a Vercel congela a função após a resposta) e faz um `sweep(2)` oportunista.
+3. Backoff: 1 min, 5 min, 30 min, 2 h, 12 h. `dead` após 5 tentativas ou erro permanente do Resend.
+4. Cron diário `GET /internal/leads/retry` (12:30 UTC) com `Authorization: Bearer <CRON_SECRET>`: `503` sem segredo ou notifier desligado (antes de checar o token), `401` token errado, `{ processed }` no sucesso.
+
+E-mail em texto simples. Assunto `Novo lead Knust Labs | <service> | KL-...`, sem nome nem e-mail do visitante. Corpo: id, serviço, nome, e-mail, empresa, problema truncado em 500. Nenhum campo do visitante entra em `to`, `from`, assunto ou cabeçalhos. `Idempotency-Key` do Resend: `lead-alert/<public_id>`.
+
+## 4. Configuração
+
+- `LEAD_ALERT_EMAIL` e `LEAD_ALERT_FROM`, além de `RESEND_API_KEY`. Sem os três o alerta fica desligado e o lead continua sendo gravado.
+- Sem fallback para `SALES_ALERT_*`. Reusa `CRON_SECRET`.
+- A migração só pode ser aplicada com ok do dono. Os endpoints do banco não são acessíveis a `anon` nem `authenticated`.
+
+## 5. Pendências do dono
+
+- TODO(dono): política de retenção. Proposta: 12 meses e depois apagar ou anonimizar. Decisão do dono; nada foi implementado.
+- TODO(owner): e-mail de confirmação ao visitante. Não implementado: o gancho está comentado em `apps/api/src/leads.ts`. Exige texto aprovado pelo dono, remetente verificado e cuidado para não virar vetor de spam (só `to` vindo do formulário).
+- Tabela guarda dados pessoais: confirmar base legal e aviso na política de privacidade antes de ligar o formulário em produção.

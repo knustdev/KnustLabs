@@ -5,6 +5,10 @@
       "destination": "https://knust-api.vercel.app/checkout/sessions"
     },
     {
+      "source": "/leads",
+      "destination": "https://knust-api.vercel.app/leads"
+    },
+    {
       "source": "/account/claim",
       "destination": "https://knust-api.vercel.app/account/claim"
     },
