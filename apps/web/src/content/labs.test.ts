@@ -103,11 +103,9 @@ describe('labs content', () => {
   it('points nav hrefs to existing routes and home sections', () => {
     const main = readFileSync(new URL('../main.tsx', import.meta.url), 'utf8');
     const routes = new Set([...main.matchAll(/path:\s*'([^']+)'/g)].map((m) => m[1]));
-    // /contato is built in a later slice (Fatia 3); until then it falls to NotFound.
-    const planned = new Set(['/contato']);
     for (const item of [...LABS_NAV, LABS_CTA]) {
       const [path, hash] = item.to.split('#') as [string, string | undefined];
-      expect(routes.has(path) || planned.has(path), item.to).toBe(true);
+      expect(routes.has(path), item.to).toBe(true);
       if (hash) expect(LABS_SECTION_IDS as readonly string[], item.to).toContain(hash);
     }
   });

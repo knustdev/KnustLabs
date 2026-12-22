@@ -1,5 +1,7 @@
 /** Knust Labs home content. Marketing text: no figures, percentages, clients, testimonials, prices or deadlines. */
 
+import type { LeadService } from '@knust/validation/leads';
+
 export interface LabsNavItem {
   label: string;
   /** Route path, optionally with a hash that points to a section id of the Labs home. */
@@ -347,3 +349,92 @@ export const LABS_FAQ:readonly FaqItem[] = [
   { id: 'entrega', question: 'Como funciona a entrega?', answer: 'A entrega é feita em etapas, com validação do que foi combinado e documentação da solução.' },
   { id: 'suporte', question: 'Existe suporte após a entrega?', answer: 'O suporte após a entrega é combinado em proposta, conforme a necessidade de cada projeto.' },
 ];
+
+export interface DetailField {
+  name: string;
+  label: string;
+  /** Present for select fields; absent for short free text. */
+  options?: readonly { value: string; label: string }[];
+}
+
+const options = (...pairs: [string, string][]) => pairs.map(([value, label]) => ({ value, label }));
+const YES_NO: [string, string][] = [['sim', 'Sim'], ['nao', 'Não']];
+
+/** Extra questions per service. Names and option values mirror `@knust/validation/leads`. */
+export const DETAIL_FIELDS: Record<LeadService, readonly DetailField[]> = {
+  'automatizacao-de-processos': [
+    { name: 'currentTools', label: 'Ferramentas usadas hoje' },
+    { name: 'volume', label: 'Volume da rotina', options: options(['baixo', 'Baixo'], ['medio', 'Médio'], ['alto', 'Alto']) },
+    { name: 'frequency', label: 'Frequência da rotina', options: options(['diaria', 'Diária'], ['semanal', 'Semanal'], ['mensal', 'Mensal'], ['eventual', 'Eventual']) },
+  ],
+  'agentes-de-ia': [
+    { name: 'channel', label: 'Canal de uso do agente', options: options(['whatsapp', 'WhatsApp'], ['site', 'Site'], ['email', 'E-mail'], ['interno', 'Uso interno'], ['outro', 'Outro']) },
+    { name: 'dataSources', label: 'Fontes de dados' },
+    { name: 'humanHandoff', label: 'Precisa transferir para uma pessoa?', options: options(...YES_NO, ['nao-sei', 'Não sei']) },
+  ],
+  'desenvolvimento-de-software': [
+    { name: 'platform', label: 'Plataforma', options: options(['web', 'Web'], ['mobile', 'Mobile'], ['desktop', 'Desktop'], ['api', 'API'], ['outro', 'Outra']) },
+    { name: 'stage', label: 'Estágio atual', options: options(['ideia', 'Ideia'], ['prototipo', 'Protótipo'], ['em-andamento', 'Em andamento'], ['legado', 'Sistema legado']) },
+    { name: 'stack', label: 'Tecnologias em uso' },
+  ],
+  'desenvolvimento-web': [
+    { name: 'siteType', label: 'Tipo de site', options: options(['institucional', 'Institucional'], ['landing-page', 'Landing page'], ['loja', 'Loja virtual'], ['sistema-web', 'Sistema web'], ['outro', 'Outro']) },
+    { name: 'hasDesign', label: 'Já tem design?', options: options(...YES_NO, ['parcial', 'Parcialmente']) },
+    { name: 'references', label: 'Referências' },
+  ],
+  'integracoes-e-apis': [
+    { name: 'integrationType', label: 'Tipo de integração', options: options(['api-rest', 'API REST'], ['webhook', 'Webhook'], ['arquivo', 'Arquivo'], ['banco-de-dados', 'Banco de dados'], ['outro', 'Outro']) },
+    { name: 'direction', label: 'Sentido dos dados', options: options(['uma-via', 'Uma via'], ['duas-vias', 'Duas vias'], ['nao-sei', 'Não sei']) },
+    { name: 'systemsInvolved', label: 'Sistemas envolvidos na integração' },
+  ],
+  outro: [],
+};
+
+export const CONTACT_PAGE = {
+  title: 'Contato',
+  eyebrow: 'CONTATO',
+  heading: 'Conte o que você precisa resolver.',
+  lede: 'Descreva o problema. Campos marcados como opcionais podem ficar em branco.',
+  optional: '(opcional)',
+  select: 'Selecione',
+  otherService: 'Outro',
+  detailsLegend: 'Sobre o serviço',
+  labels: {
+    name: 'Nome',
+    email: 'E-mail',
+    service: 'Serviço de interesse',
+    problem: 'Problema que você quer resolver',
+    company: 'Empresa',
+    segment: 'Segmento',
+    systems: 'Sistemas usados hoje',
+    deadline: 'Prazo desejado',
+    budget: 'Orçamento previsto',
+    extra: 'Informações adicionais',
+  },
+  // TODO(dono): revisar o texto de consentimento. Ao mudar, atualizar LEAD_CONSENT_VERSION.
+  consent: 'Autorizo o uso dos dados informados neste formulário para responder a este contato.',
+  submit: 'Enviar mensagem',
+  sending: 'Enviando…',
+  fieldErrors: {
+    name: 'Informe seu nome, com 2 a 120 caracteres.',
+    email: 'Informe um e-mail válido.',
+    service: 'Selecione um serviço.',
+    problem: 'Descreva o problema com 10 a 2000 caracteres.',
+    company: 'Use até 120 caracteres.',
+    segment: 'Use até 80 caracteres.',
+    systems: 'Use até 500 caracteres.',
+    deadline: 'Use até 80 caracteres.',
+    budget: 'Use até 80 caracteres.',
+    extra: 'Use até 2000 caracteres.',
+    consent: 'Marque a autorização para enviar.',
+    detail: 'Use até 300 caracteres.',
+  },
+  errors: {
+    validation: 'Alguns dados não foram aceitos. Revise o formulário e envie novamente.',
+    rate: 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e envie novamente.',
+    unavailable: 'O formulário está indisponível no momento. Tente novamente mais tarde.',
+    network: 'Não foi possível enviar. Verifique sua conexão e tente novamente.',
+    server: 'Não foi possível enviar agora. Tente novamente.',
+  },
+  done: { heading: 'Mensagem recebida.', protocol: 'Protocolo', note: 'Guarde o protocolo para referência.', back: 'Voltar ao início' },
+} as const;

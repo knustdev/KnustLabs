@@ -27,6 +27,8 @@ import { Tutorials } from './portal/pages/Tutorials';
 const LabsService = lazy(() => import('./pages/LabsService').then((m) => ({ default: m.LabsService })));
 const LabsProject = lazy(() => import('./pages/LabsProject').then((m) => ({ default: m.LabsProject })));
 
+const LabsContact = lazy(() => import('./pages/LabsContact').then((m) => ({ default: m.LabsContact })));
+
 const router = createBrowserRouter([
   {
     element: <LabsLayout />,
@@ -34,6 +36,7 @@ const router = createBrowserRouter([
       { path: '/', element: <LabsHome /> },
       { path: '/servicos/:slug', element: <LabsService /> },
       { path: '/projetos/:slug', element: <LabsProject /> },
+      { path: '/contato', element: <LabsContact /> },
     ],
   },
   {
