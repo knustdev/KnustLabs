@@ -14,8 +14,8 @@ Atualizado em 2026-12-22. Redesign bloqueado até os critérios finais serem ate
 | Testes de retenção (10 casos) | CONCLUÍDA | `supabase/tests/leads_retention.sql`, `REHEARSAL OK` |
 | Ensaio em PostgreSQL real (17.12) | CONCLUÍDA | `docs/LEADS-REHEARSAL.md` |
 | Auditoria de segurança e migration | CONCLUÍDA | security-reviewer: APPROVE em `58aab2c`, sem crítica/alta. Correções de `96240f8` vieram depois e foram cobertas por testes e ensaio, sem nova revisão |
-| Backup de produção | PENDENTE | exige credenciais do dono |
-| Merge do PR #10 | PENDENTE | aguarda backup validado |
+| Backup de produção | CONCLUÍDA | 2026-12-22 13:58 -03, 294250 bytes, SHA-256 `0307B721…98FFD2`, restaurado em PostgreSQL 17.12 local com contagens iguais |
+| Merge do PR #10 | PENDENTE | aguarda ok do dono |
 | Migration em produção | PENDENTE | |
 | Publicação da API | PENDENTE | |
 | Cron em produção | PENDENTE | |
@@ -57,4 +57,11 @@ Atualizado em 2026-12-22. Redesign bloqueado até os critérios finais serem ate
 - IP visto pela API através do rewrite ainda não foi provado.
 
 ## Critérios para retomar o redesign
-Não atendidos: backup, merge, migration, API, cron, PR #11 e privacidade.
+Não atendidos: merge, migration, API, cron, PR #11 e privacidade.
+
+## Backup e restauração
+- Arquivo fora do repositório, na máquina do dono, sem criptografia (dados pessoais).
+- Escopo: schemas `public`, `auth`, `storage`, `supabase_migrations`. Arquivos do Storage não entram.
+- 36 erros no restore local, todos `role does not exist` (papéis do Supabase). Contagens de `public` e `auth.users` iguais.
+- Restaurar: `pg_restore --no-owner -d <conexao> <arquivo>` num banco novo, conferir contagens e só então apontar a aplicação. A restauração sobre o projeto Supabase não foi ensaiada.
+- `supabase migration list` (2026-12-22): 4 migrations em produção, incluindo `sales_alerts`; só a de leads está pendente.
