@@ -36,6 +36,10 @@ export const serverEnvSchema = z
     CRON_SECRET: z.string().min(16).optional().or(z.literal('').transform(() => undefined)),
   })
   .superRefine((env, ctx) => {
+    // Collecting leads without the cron secret would disable the retention purge.
+    if (env.LEADS_INTAKE_ENABLED && !env.CRON_SECRET) {
+      ctx.addIssue({ code: 'custom', path: ['CRON_SECRET'], message: 'required when LEADS_INTAKE_ENABLED is true' });
+    }
     if (env.NODE_ENV !== 'production') return;
     for (const key of ['CHECKOUT_SUCCESS_URL', 'CHECKOUT_CANCEL_URL', 'PORTAL_RETURN_URL'] as const) {
       const value = env[key];

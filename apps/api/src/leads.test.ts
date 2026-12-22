@@ -342,7 +342,7 @@ describe('GET /internal/leads/retry', () => {
   });
 
   it('503 without CRON_SECRET (before the token) and without a store', async () => {
-    const a = await build({ CRON_SECRET: '' });
+    const a = await build({ CRON_SECRET: '', LEADS_INTAKE_ENABLED: 'false' });
     expect((await get(a.app, 'Bearer qualquer-coisa-1234567890')).statusCode).toBe(503);
     const b = await build({}, { noLeads: true });
     const res = await get(b.app, `Bearer ${SECRET}`);

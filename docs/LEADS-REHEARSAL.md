@@ -42,17 +42,31 @@ Em cada um: aplicação em transação única como `postgres`; segunda execuçã
 - `leads_retention: OK (cases 1-10)`: 9 vezes (4 cenários x 2 + banco restaurado).
 - `leads_concurrency`: 72 linhas `ok:` (9 execuções x 8), 0 `FAIL`.
 - `schema unchanged` 4 vezes; `schema identical` no rollback e na reaplicação, 8 vezes.
-- Backup: `pg_dump -Fc`; `pg_restore -l` lista `TABLE` e `TABLE DATA` de `leads` e `lead_interactions`; restauração em banco novo com linhas `source=1|1|1|1 restored=1|1|1|1` (leads, interações, setup_copies, sales_alerts) e schema idêntico.
+- Backup: `pg_dump -Fc`; `pg_restore -l` lista `TABLE` e `TABLE DATA` de `leads` e `lead_interactions`; restauração em banco novo com linhas `source=1|2|1|1 restored=1|2|1|1` (leads, interações, setup_copies, sales_alerts), schema idêntico e a linha `status_change` presente.
+- Restauração só de dados em banco já migrado (como `postgres`): com triggers ativos falha em `status_change is only recorded by changing leads.status`; com os triggers de `lead_interactions` desativados, `source=1|2 restored=1|2`.
 
-Casos do SQL: (1) 12 meses sem interação é apagado; (2) recente fica; (3) interação sem mudança de status renova; (4) mudança de status válida renova e grava `status_change`; (5) update técnico, `spam` e `archived` não renovam; (6) claim e marcação de envio como `service_role` não renovam; (7) `42501` para `anon`, `authenticated` e `service_role`; (8) sem interação válida não há renovação; (9) instante exato elegível e 1 µs depois não, em `UTC` e `America/Sao_Paulo`; (10) segundo purge retorna 0; cascade remove o histórico.
+Casos do SQL: (1) 12 meses sem interação é apagado; (2) recente fica; (3) interação sem mudança de status renova; (4) mudança de status válida renova e grava `status_change`; (5) update técnico, `spam` e `archived` não renovam; (6) claim e marcação de envio como `service_role` não renovam; (7) `42501` para `anon`, `authenticated` e `service_role`; (8) sem interação válida não há renovação; (9) instante exato elegível e 1 µs depois não, em `UTC` e `America/Sao_Paulo`; (10) segundo purge retorna 0; cascade remove o histórico. Como `service_role`: `insert_lead`, os dois claims, `mark_exhausted_lead_notifications` e `update ... returning id` funcionam; `anon` e `authenticated` recebem `42501`.
 
 Concorrência em duas sessões: registro antes do purge (purge espera e apaga 0), purge antes do registro (registro falha com `lead not found`), claim x claim (segundo recebe 0, uma tentativa) e claim x claim_due (`skip locked` não pega o lead travado).
 
 ## Restauração em produção
 
+Rollback: primeiro `LEADS_INTAKE_ENABLED=false` e redeploy da API (conferir `503`), depois dump, depois drop.
+
 1. Antes de aplicar ou reverter: `pg_dump -Fc -f backup.dump <conexão>` (guardar fora do repositório; contém dados pessoais).
 2. Conferir: `pg_restore -l backup.dump`.
 3. Restaurar primeiro em um banco vazio e conferir as contagens. Nunca restaurar por cima da produção sem ok do dono.
+
+**Restaure com o schema** (o dump completo cria os triggers depois dos dados). Restaurar só os dados em um banco já migrado falha na linha `status_change` (`status_change is only recorded by changing leads.status`). Se for preciso:
+
+```bash
+pg_restore --data-only -n public -t leads -d <db> backup.dump   # leads primeiro (FK)
+psql -d <db> -c 'alter table public.lead_interactions disable trigger user'
+pg_restore --data-only -n public -t lead_interactions -d <db> backup.dump
+psql -d <db> -c 'alter table public.lead_interactions enable trigger user'
+```
+
+Reative os triggers mesmo se a restauração falhar, e mantenha a captação desligada enquanto estiverem desativados.
 
 No Supabase, papéis e schemas gerenciados diferem do cluster local: o dump completo pode exigir `--schema=public`. Esse caminho não foi ensaiado.
 

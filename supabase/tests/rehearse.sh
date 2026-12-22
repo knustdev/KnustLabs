@@ -69,6 +69,7 @@ psql_ -U postgres -d full_defaults >/dev/null <<'SQL'
 select out_inserted from public.insert_lead('KL-20260101-BKPX', null, 'Pessoa Ficticia', 'ficticia@example.com', null, null,
   'outro', 'Problema ficticio para o ensaio.', null, null, null, null, null, null, 'teste');
 select public.record_lead_interaction('KL-20260101-BKPX', 'call', 'dono');
+update public.leads set status = 'contacted' where public_id = 'KL-20260101-BKPX';
 SQL
 counts="select (select count(*) from public.leads), (select count(*) from public.lead_interactions),
                (select count(*) from public.setup_copies), (select count(*) from public.sales_alerts)"
@@ -84,5 +85,28 @@ echo "rows source=$a restored=$b"
 schema full_defaults >"$WORK/source.sql"
 schema restored | cmp - "$WORK/source.sql"
 echo "restored: schema and row counts identical"
+changes="select count(*) from public.lead_interactions where kind = 'status_change'"
+[ "$(psql_ -U postgres -d restored -At -c "$changes" | tr -d '\r')" = 1 ]
+echo "restored: status_change row present"
+
+step "data-only restore into an already migrated database (as postgres)"
+"$PGBIN/createdb" -U supabase_admin restored_data
+psql_ -U supabase_admin -d restored_data -v default_privs=1 -f supabase/tests/bootstrap.sql 2>/dev/null
+psql_ -1 -U postgres -d restored_data -f "$MIG"
+data() { "$PGBIN/pg_restore" -U postgres --data-only --exit-on-error -n public -t "$1" -d restored_data "$(win "$WORK/full.dump")"; }
+data leads
+if data lead_interactions >"$WORK/data_only.log" 2>&1; then
+  echo "FAIL: data-only restore passed with triggers on" >&2
+  exit 1
+fi
+grep -m1 -o 'status_change is only recorded by changing leads.status' "$WORK/data_only.log"
+psql_ -U postgres -d restored_data -c 'alter table public.lead_interactions disable trigger user'
+data lead_interactions
+psql_ -U postgres -d restored_data -c 'alter table public.lead_interactions enable trigger user'
+rows="select (select count(*) from public.leads), (select count(*) from public.lead_interactions)"
+a="$(psql_ -U postgres -d full_defaults -At -c "$rows" | tr -d '\r')"
+b="$(psql_ -U postgres -d restored_data -At -c "$rows" | tr -d '\r')"
+echo "data-only rows source=$a restored=$b"
+[ "$a" = "$b" ]
 tests restored
 echo "REHEARSAL OK"

@@ -74,8 +74,8 @@ begin
 
   perform pg_temp.mk('FFFF', interval '13 months');              -- 6 notification
   v_before := pg_temp.last('FFFF');
-  perform public.claim_lead_notification('KL-20260101-FFFF', 60);
   set local role service_role;
+  perform public.claim_lead_notification('KL-20260101-FFFF', 60);
   update public.leads set notification_status = 'sent', provider_message_id = 're_1', notified_at = now(), lease_expires_at = null
    where public_id = 'KL-20260101-FFFF' and notification_status = 'sending' and notify_attempts = 1;
   get diagnostics n = row_count;
@@ -124,6 +124,42 @@ begin
       perform pg_temp.fails('select public.purge_expired_leads()', '42501');
       perform pg_temp.fails('select id from public.leads', '42501');
     end if;
+    reset role;
+  end loop;
+end $$;
+
+-- The API path as service_role (positive), and the same functions denied to anon and authenticated.
+do $$
+declare v_inserted boolean; n_claim int; n_due int; v_sent uuid; v_failed uuid; r text; s text;
+begin
+  set local role service_role;
+  select out_inserted into v_inserted from public.insert_lead('KL-20260101-SRVC', null, 'Pessoa Ficticia', 'ficticia@example.com',
+    null, null, 'outro', 'Problema ficticio de teste.', null, null, null, null, null, null, 'teste');
+  select count(*) into n_claim from public.claim_lead_notification('KL-20260101-SRVC', 60);
+  update public.leads set notification_status = 'failed', last_error = 'x', lease_expires_at = null, next_retry_at = now()
+   where public_id = 'KL-20260101-SRVC' and notification_status = 'sending' and notify_attempts = 1
+  returning id into v_failed;
+  select count(*) into n_due from public.claim_due_lead_notifications(10, 60) where public_id = 'KL-20260101-SRVC';
+  update public.leads set notification_status = 'sent', provider_message_id = 're_1', notified_at = now(), lease_expires_at = null
+   where public_id = 'KL-20260101-SRVC' and notification_status = 'sending' and notify_attempts = 2
+  returning id into v_sent;
+  perform public.mark_exhausted_lead_notifications();
+  reset role;
+  perform pg_temp.ok(v_inserted, 'service_role inserts through insert_lead');
+  perform pg_temp.ok(n_claim = 1 and n_due = 1, 'service_role claims');
+  perform pg_temp.ok(v_failed is not null and v_sent = v_failed, 'service_role update returning id');
+
+  foreach r in array array['anon', 'authenticated'] loop
+    execute format('set local role %I', r);
+    foreach s in array array[
+      $q$select * from public.insert_lead('KL-20260101-ANNN', null, 'Pessoa Ficticia', 'ficticia@example.com', null, null, 'outro', 'Problema ficticio de teste.', null, null, null, null, null, null, 'teste')$q$,
+      $q$select * from public.claim_lead_notification('KL-20260101-SRVC', 60)$q$,
+      $q$select * from public.claim_due_lead_notifications(10, 60)$q$,
+      $q$select public.mark_exhausted_lead_notifications()$q$,
+      $q$update public.leads set notification_status = 'sent' returning id$q$
+    ] loop
+      perform pg_temp.fails(s, '42501');
+    end loop;
     reset role;
   end loop;
 end $$;

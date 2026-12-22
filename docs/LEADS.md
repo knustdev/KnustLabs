@@ -53,7 +53,7 @@ E-mail em texto simples. Assunto `Novo lead Knust Labs | <service> | KL-...`, se
 
 ## 4. Configuração
 
-- `LEADS_INTAKE_ENABLED`: padrão desligado. Só `true` liga o `POST /leads`; vazio ou `false` respondem `503`; qualquer outro valor derruba a inicialização. O cron de retenção roda com a flag desligada.
+- `LEADS_INTAKE_ENABLED`: padrão desligado. Só `true` liga o `POST /leads`; vazio ou `false` respondem `503`; qualquer outro valor derruba a inicialização. O cron de retenção roda com a flag desligada. Com `true`, `CRON_SECRET` é obrigatório: sem ele a API não inicializa, porque sem o cron nada seria apagado.
 - `LEAD_ALERT_EMAIL` e `LEAD_ALERT_FROM`, além de `RESEND_API_KEY`. Sem os três o alerta fica desligado e o lead continua sendo gravado.
 - Sem fallback para `SALES_ALERT_*`. Reusa `CRON_SECRET`.
 - **Rate limit (5 por 10 min).** A chave é o IP do cliente: `x-vercel-forwarded-for` (definido pela Vercel, não forjável), depois `x-real-ip`, depois `req.ip`. Valores vazios ou que não são IP são ignorados. Fora da Vercel esses cabeçalhos podem ser forjados, e `req.ip` só é confiável com `TRUST_PROXY=true`. Como o rewrite do web passa pela API, confira qual IP a API enxerga.
