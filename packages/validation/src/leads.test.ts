@@ -73,7 +73,8 @@ describe('leadRequestSchema', () => {
   });
 
   it('requires consent to be exactly true', () => {
-    const { consent: _c, ...without } = valid();
+    const without: Record<string, unknown> = valid();
+    delete without.consent;
     expect(parse(without).success).toBe(false);
     expect(parse(valid({ consent: false })).success).toBe(false);
     expect(parse(valid({ consent: 'true' })).success).toBe(false);
