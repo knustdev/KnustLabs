@@ -89,4 +89,13 @@ describe('parseServerEnv', () => {
     expect(() => parseServerEnv({ CRON_SECRET: 'curto' })).toThrow(/CRON_SECRET/);
     expect(() => parseServerEnv({ RESEND_API_KEY: secret })).not.toThrow(secret);
   });
+  it('parses lead alert env, treating empty values as unset', () => {
+    const env = parseServerEnv({ LEAD_ALERT_EMAIL: 'leads@example.com', LEAD_ALERT_FROM: 'Leads <leads@example.com>' });
+    expect(env.LEAD_ALERT_EMAIL).toBe('leads@example.com');
+    expect(env.LEAD_ALERT_FROM).toBe('Leads <leads@example.com>');
+    const empty = parseServerEnv({ LEAD_ALERT_EMAIL: '', LEAD_ALERT_FROM: '' });
+    expect(empty.LEAD_ALERT_EMAIL).toBeUndefined();
+    expect(empty.LEAD_ALERT_FROM).toBeUndefined();
+    expect(() => parseServerEnv({ LEAD_ALERT_EMAIL: 'nao-e-email' })).toThrow(/LEAD_ALERT_EMAIL/);
+  });
 });

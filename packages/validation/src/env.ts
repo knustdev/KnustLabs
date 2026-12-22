@@ -27,6 +27,9 @@ export const serverEnvSchema = z
     RESEND_API_KEY: z.string().regex(/^re_/).optional().or(z.literal('').transform(() => undefined)),
     SALES_ALERT_EMAIL: z.email().optional().or(z.literal('').transform(() => undefined)),
     SALES_ALERT_FROM: z.string().min(1).optional().or(z.literal('').transform(() => undefined)),
+    /** Lead alerts (own recipient, no fallback to SALES_ALERT_*). Off unless RESEND_API_KEY, LEAD_ALERT_EMAIL and LEAD_ALERT_FROM are set. */
+    LEAD_ALERT_EMAIL: z.email().optional().or(z.literal('').transform(() => undefined)),
+    LEAD_ALERT_FROM: z.string().min(1).optional().or(z.literal('').transform(() => undefined)),
     SALES_ALERT_MODE: z.enum(['live', 'test', 'all']).optional().or(z.literal('').transform(() => undefined)).default('live'),
     CRON_SECRET: z.string().min(16).optional().or(z.literal('').transform(() => undefined)),
   })
