@@ -14,6 +14,8 @@ import { registerWebhookRoutes, type StripeWebhookClient, type WebhookSalesAlert
 import { createSupabaseSalesAlertStore } from './billing/sales-alerts-store.js';
 import { createSalesAlertDispatcher } from './sales-alerts.js';
 import { registerSalesAlertRoutes } from './sales-alerts-routes.js';
+import { createSupabaseLeadStore, type LeadStore } from './billing/leads-store.js';
+import { createLeadNotifier, registerLeadRetryRoute, registerLeadRoutes, type LeadNotifier } from './leads.js';
 
 export interface AppDeps {
   stripe?: StripeCheckoutClient & Partial<StripeWebhookClient> & Partial<StripePortalClient> & Partial<StripeClaimClient>;
@@ -22,6 +24,7 @@ export interface AppDeps {
   template?: TemplateSource;
   store?: BillingStore;
   salesAlerts?: WebhookSalesAlerts;
+  leads?: { store: LeadStore; notifier: LeadNotifier; now?: () => Date; honeypotDelayMs?: number; alertBudgetMs?: number };
 }
 
 export async function buildApp(env: ServerEnv, deps: AppDeps = {}): Promise<FastifyInstance> {
@@ -45,15 +48,20 @@ export async function buildApp(env: ServerEnv, deps: AppDeps = {}): Promise<Fast
     (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY
       ? createSupabaseStore(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY)
       : undefined);
-  const alertStore =
+  const serviceDb =
     env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY
-      ? createSupabaseSalesAlertStore(createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } }))
+      ? createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
       : undefined;
+  const alertStore = serviceDb ? createSupabaseSalesAlertStore(serviceDb) : undefined;
   const salesAlerts =
     deps.salesAlerts ??
     (alertStore ? { store: alertStore, dispatcher: createSalesAlertDispatcher({ store: alertStore, env }) } : undefined);
   registerWebhookRoutes(app, { env, stripe, store, salesAlerts });
   registerSalesAlertRoutes(app, { env, dispatcher: salesAlerts?.dispatcher });
+  const leadStore = deps.leads?.store ?? (serviceDb ? createSupabaseLeadStore(serviceDb) : undefined);
+  const leadNotifier = deps.leads?.notifier ?? (leadStore ? createLeadNotifier({ store: leadStore, env }) : undefined);
+  registerLeadRoutes(app, { env, store: leadStore, notifier: leadNotifier, now: deps.leads?.now, honeypotDelayMs: deps.leads?.honeypotDelayMs, alertBudgetMs: deps.leads?.alertBudgetMs });
+  registerLeadRetryRoute(app, { env, notifier: leadNotifier });
   const auth = deps.auth ?? (env.SUPABASE_URL && env.SUPABASE_ANON_KEY ? createSupabaseAuth(env.SUPABASE_URL, env.SUPABASE_ANON_KEY) : undefined);
   const template =
     deps.template ??
