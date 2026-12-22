@@ -28,6 +28,10 @@ describe('vercel.json rewrites', () => {
     expect(route('/account/claim')).toBe(`${API}/account/claim`);
   });
 
+  it('sends the lead form to the API', () => {
+    expect(route('/leads')).toBe(`${API}/leads`);
+  });
+
   it('puts the SPA fallback last, after every API rule', () => {
     const last = vercel.rewrites.at(-1);
     expect(last).toEqual({ source: '/(.*)', destination: '/index.html' });
