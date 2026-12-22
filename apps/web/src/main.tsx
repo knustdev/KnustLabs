@@ -5,29 +5,29 @@ import './styles.css';
 import { Layout } from './components/Layout';
 import { Checkout } from './pages/Checkout';
 import { CheckoutCancel, CheckoutSuccess } from './pages/CheckoutResult';
-import { Landing } from './pages/Landing';
 import { Legal } from './pages/Legal';
 import { Login } from './pages/Login';
 import { LabsHome } from './pages/LabsHome';
 import { LabsLayout } from './labs/LabsLayout';
 import { NotFound } from './pages/NotFound';
-import { PortalShell } from './portal/PortalShell';
-import { Assistant } from './portal/pages/Assistant';
-import { Billing } from './portal/pages/Billing';
-import { Downloads } from './portal/pages/Downloads';
-import { Installation } from './portal/pages/Installation';
-import { License } from './portal/pages/License';
-import { Overview } from './portal/pages/Overview';
-import { Product } from './portal/pages/Product';
-import { Settings } from './portal/pages/Settings';
-import { Support } from './portal/pages/Support';
-import { TutorialDetail } from './portal/pages/TutorialDetail';
-import { Tutorials } from './portal/pages/Tutorials';
 
 const LabsService = lazy(() => import('./pages/LabsService').then((m) => ({ default: m.LabsService })));
 const LabsProject = lazy(() => import('./pages/LabsProject').then((m) => ({ default: m.LabsProject })));
 
 const LabsContact = lazy(() => import('./pages/LabsContact').then((m) => ({ default: m.LabsContact })));
+
+// Route-level lazy (not React.lazy): the router only commits once the page is loaded, so Layout's
+// reveal and hash-scroll effects always see the page content.
+const portal = (name: keyof typeof import('./portal/routes')) => () =>
+  import('./portal/routes').then((m) => ({ Component: m[name] }));
+
+function RouteLoading() {
+  return (
+    <div className="labs-home">
+      <div className="lb-loading" role="status">Carregando…</div>
+    </div>
+  );
+}
 
 const router = createBrowserRouter([
   {
@@ -41,25 +41,27 @@ const router = createBrowserRouter([
   },
   {
     path: '/conta',
-    element: <PortalShell />,
+    HydrateFallback: RouteLoading,
+    lazy: portal('PortalShell'),
     children: [
-      { index: true, element: <Overview /> },
-      { path: 'produto', element: <Product /> },
-      { path: 'downloads', element: <Downloads /> },
-      { path: 'instalacao', element: <Installation /> },
-      { path: 'assistente', element: <Assistant /> },
-      { path: 'tutoriais', element: <Tutorials /> },
-      { path: 'tutoriais/:slug', element: <TutorialDetail /> },
-      { path: 'licenca', element: <License /> },
-      { path: 'assinatura', element: <Billing /> },
-      { path: 'suporte', element: <Support /> },
-      { path: 'configuracoes', element: <Settings /> },
+      { index: true, lazy: portal('Overview') },
+      { path: 'produto', lazy: portal('Product') },
+      { path: 'downloads', lazy: portal('Downloads') },
+      { path: 'instalacao', lazy: portal('Installation') },
+      { path: 'assistente', lazy: portal('Assistant') },
+      { path: 'tutoriais', lazy: portal('Tutorials') },
+      { path: 'tutoriais/:slug', lazy: portal('TutorialDetail') },
+      { path: 'licenca', lazy: portal('License') },
+      { path: 'assinatura', lazy: portal('Billing') },
+      { path: 'suporte', lazy: portal('Support') },
+      { path: 'configuracoes', lazy: portal('Settings') },
     ],
   },
   {
     element: <Layout />,
+    HydrateFallback: RouteLoading,
     children: [
-      { path: '/setup', element: <Landing /> },
+      { path: '/setup', lazy: () => import('./pages/Landing').then((m) => ({ Component: m.Landing })) },
       { path: '/checkout', element: <Checkout /> },
       { path: '/checkout/sucesso', element: <CheckoutSuccess /> },
       { path: '/checkout/cancelado', element: <CheckoutCancel /> },
