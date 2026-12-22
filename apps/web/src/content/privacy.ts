@@ -62,10 +62,11 @@ export const PRIVACY: { title: string; updated: string; sections: PrivacySection
     {
       title: '7. Armazenamento e retenção',
       body: [
-        'As informações recebidas pelo formulário comercial serão mantidas na nossa base pelo período de até 12 meses após a última interação comercial relacionada à solicitação. Após esse período, os dados serão eliminados ou anonimizados.',
+        'As informações recebidas pelo formulário comercial serão mantidas na nossa base pelo período de até 12 meses após a última interação comercial válida relacionada à solicitação. Após esse período, os dados serão eliminados.',
         'Cópias em e-mails de notificação, registros de fornecedores e backups podem seguir prazos próprios.',
         'Poderão ser conservadas informações específicas por período adicional quando houver obrigação legal, necessidade de exercício regular de direitos ou outra hipótese legítima prevista na legislação.',
-        'Dados de conta e de compra são mantidos enquanto necessários à prestação do serviço e ao cumprimento de obrigações legais. Registros técnicos de segurança poderão seguir prazos próprios, proporcionais às suas finalidades.',
+        'Os dados relacionados a contas de usuários e transações comerciais poderão ser conservados enquanto forem necessários para a prestação dos serviços, manutenção da conta, cumprimento de obrigações legais e regulatórias ou exercício regular de direitos. Os prazos de retenção desses dados são distintos do prazo de 12 meses aplicável às solicitações comerciais recebidas pelo formulário de contato.',
+        'Registros técnicos de segurança poderão seguir prazos próprios, proporcionais às suas finalidades.',
       ],
     },
     {
