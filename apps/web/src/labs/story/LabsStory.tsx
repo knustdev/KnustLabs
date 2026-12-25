@@ -1,25 +1,23 @@
 import { LABS_CHAPTERS } from '../../content/labs';
 import { LabsHero } from '../LabsHero';
-import { FlowPoster } from './FlowPoster';
+import { FlowStage } from './FlowStage';
 import { useStoryProgress, type StoryAnchorIds } from './storyProgress';
 import './story.css';
 
-/** Anchors: the three chapter headings, then the end of the story. Order matches chapterProgress. */
+/** Anchors: hero title, then the three chapter headings. Progress k = k-th of them at the reading line. */
 const STORY_ANCHORS: StoryAnchorIds = [
+  'labs-titulo',
   'lb-chapter-problema',
   'lb-chapter-automacao',
   'lb-chapter-resultado',
-  'lb-story-end',
 ];
 
 /** Home story: hero and chapters scroll over a stage. The stage is sticky only with motion allowed. */
 export function LabsStory() {
-  const { step } = useStoryProgress(STORY_ANCHORS);
+  const { step, progressRef } = useStoryProgress(STORY_ANCHORS);
   return (
     <div className="lb-story" data-step={step}>
-      <div className="lb-story-stage" aria-hidden="true">
-        <FlowPoster />
-      </div>
+      <FlowStage progressRef={progressRef} />
       <div className="lb-story-copy">
         <LabsHero />
         {LABS_CHAPTERS.map((c) => (
@@ -30,7 +28,6 @@ export function LabsStory() {
             </div>
           </section>
         ))}
-        <div id="lb-story-end" className="lb-story-end" aria-hidden="true" />
       </div>
     </div>
   );

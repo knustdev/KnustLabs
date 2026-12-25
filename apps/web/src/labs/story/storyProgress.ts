@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-/** Viewport tops of four anchors, in document order: problem, automation, result, story end. */
+/** Viewport tops of four anchors, in document order: hero, problem, automation, result. */
 export type StoryTops = readonly [number, number, number, number];
 
 /**
