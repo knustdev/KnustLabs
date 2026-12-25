@@ -1,0 +1,40 @@
+/* Labs story: sticky stage behind hero and chapters. Tokens only. Sticky only with motion allowed. */
+.lb-story { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
+.lb-story-stage { grid-area: 1 / 1; z-index: 0; pointer-events: none; }
+.lb-story-copy { grid-area: 1 / 1; position: relative; z-index: 1; min-width: 0; }
+.lb-story-end { height: 0; }
+
+/* Reduced motion: no sticky. The stage covers the hero only, as a static backdrop. */
+.lb-story-stage { position: absolute; inset: 0 0 auto 0; height: 100svh; }
+
+.lb-hero, .lb-chapter { min-height: auto; }
+.lb-chapter { display: flex; align-items: center; }
+.lb-chapter-inner {
+  width: 100%;
+  max-width: var(--grid-max);
+  margin-inline: auto;
+  padding: var(--space-16) var(--grid-margin);
+}
+.lb-chapter-inner > * { max-width: 40rem; }
+
+/* Poster: the desktop core sits near 67% of the width. Phones get their own framing at the bottom. */
+.lb-poster { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.lb-poster-dot { fill: var(--lb-muted); opacity: 0.45; }
+.lb-poster-trail { fill: none; stroke: var(--lb-coral); stroke-width: 1.5; stroke-dasharray: 6 10; vector-effect: non-scaling-stroke; opacity: 0.6; }
+.lb-poster-halo { fill: var(--lb-wine-500); opacity: 0.18; }
+.lb-poster-ring { fill: none; stroke: var(--lb-wine-500); stroke-width: 1.5; stroke-dasharray: 2 8; opacity: 0.6; }
+.lb-poster-core { fill: var(--lb-wine-500); opacity: 0.85; }
+.lb-poster-heart { fill: var(--lb-wine-700); }
+
+@media (max-width: 63.99rem) {
+  .lb-poster { inset: auto 0 0 0; height: 50%; opacity: 0.55; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lb-story-stage { position: sticky; top: 0; height: 100svh; align-self: start; }
+  .lb-hero, .lb-chapter { min-height: 100svh; }
+}
+
+@media (min-width: 64rem) {
+  .lb-chapter-inner { padding-block: var(--space-24); }
+}
