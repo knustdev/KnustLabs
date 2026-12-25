@@ -30,6 +30,9 @@ export const LABS_NAV: readonly LabsNavItem[] = [
 
 export const LABS_CTA: LabsNavItem = { label: 'Começar projeto', to: '/contato' };
 
+/** Message of the first-visit opening, passed over the first screen. */
+export const LABS_OPENING = 'Menos tarefa repetida. Mais operação rodando sozinha.';
+
 export const LABS_HERO = {
   eyebrow: 'KNUST LABS · TECHNOLOGY & AUTOMATION',
   titleLead: 'Tecnologia inteligente.',

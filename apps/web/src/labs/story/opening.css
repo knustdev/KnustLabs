@@ -1,0 +1,46 @@
+/* Opening: transparent layer over the first screen. Tokens only. Pass-through except the skip button. */
+/* First screen only: the story is taller than the viewport, so the layer is one viewport high. */
+.lb-opening { position: absolute; inset: 0 0 auto 0; height: 100svh; z-index: 3; overflow: hidden; pointer-events: none; }
+
+.lb-opening-msg {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  margin: 0;
+  width: max-content;
+  font: var(--type-display);
+  letter-spacing: var(--type-display-tracking);
+  color: var(--lb-ink);
+  white-space: nowrap;
+  transform: translate3d(100vw, -50%, 0);
+  opacity: 0;
+  animation: lb-opening-pass 2500ms linear both;
+}
+
+@keyframes lb-opening-pass {
+  0% { transform: translate3d(100vw, -50%, 0); opacity: 0; }
+  12%, 80% { opacity: 1; }
+  100% { transform: translate3d(-100%, -50%, 0); opacity: 0; }
+}
+
+.lb-opening-skip {
+  position: absolute;
+  left: var(--grid-margin);
+  bottom: var(--space-24);
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-4);
+  font: var(--type-meta);
+  color: var(--lb-muted);
+  background: var(--lb-surface);
+  border: 1px solid var(--lb-line);
+  border-radius: var(--radius-2);
+  pointer-events: auto;
+  cursor: pointer;
+}
+.lb-opening-skip:hover { color: var(--lb-ink); border-color: var(--lb-coral); }
+.lb-opening-skip:focus-visible { outline: 2px solid var(--lb-coral); outline-offset: 3px; }
+
+/* The hero waits under the opening: hidden, and its entrance runs once the layer is removed. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js [data-opening='true'] [data-enter] { animation: none; opacity: 0; }
+}
