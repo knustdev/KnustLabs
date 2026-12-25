@@ -55,7 +55,7 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     }
   });
 
-  async function openHome(viewport: { width: number; height: number }, reducedMotion: 'reduce' | 'no-preference') {
+  async function openHome(viewport: { width: number; height: number }, reducedMotion: 'reduce' | 'no-preference', waitUntil: 'load' | 'networkidle' = 'networkidle') {
     const context: BrowserContext = await browser!.newContext({ viewport, reducedMotion });
     await context.route('**/*', async (route) => {
       if (route.request().resourceType() !== 'document') return route.continue();
@@ -67,7 +67,7 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
       document.addEventListener('securitypolicyviolation', (e) => window.${CSP_LOG}.push(e.violatedDirective));
     `);
     const page: Page = await context.newPage();
-    await page.goto(`${origin}/`, { waitUntil: 'networkidle' });
+    await page.goto(`${origin}/`, { waitUntil });
     return { context, page };
   }
 
@@ -131,6 +131,87 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
       });
       await page.waitForSelector('.lb-story-stage[data-running="true"]', { state: 'detached', timeout: 5000 });
       expect(await page.locator('.lb-poster').isVisible()).toBe(true);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('the header section mark follows route and scroll', async () => {
+    const { context, page } = await openHome({ width: 1440, height: 900 }, 'reduce');
+    const current = page.locator('.lb-nav [aria-current="location"]');
+    const scrollTo = (id: string) => page.evaluate((el) => document.getElementById(el)!.scrollIntoView({ behavior: 'instant' }), id);
+    const scrollTop = () => page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    try {
+      await page.locator('.lb-nav a[href="/contato"]').click();
+      await page.waitForURL('**/contato');
+      await page.locator('.lb-header .lb-brand').click();
+      await page.locator('#servicos').waitFor();
+      await scrollTo('servicos');
+      await expect.poll(() => current.textContent()).toBe('Serviços');
+      await scrollTop();
+      await expect.poll(() => current.count()).toBe(0);
+      for (const id of ['perguntas', 'comecar']) {
+        await scrollTo('servicos');
+        await expect.poll(() => current.count()).toBe(1);
+        await scrollTo(id);
+        await expect.poll(() => current.count()).toBe(0);
+      }
+
+      await page.goto(`${origin}/#servicos`, { waitUntil: 'networkidle' });
+      await expect.poll(() => current.textContent()).toBe('Serviços');
+      await page.locator('.lb-nav a[href="/contato"]').click();
+      await page.waitForURL('**/contato');
+      await expect.poll(() => current.count()).toBe(0);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('a click on the hidden call to action only ends the opening', async () => {
+    const { context, page } = await openHome({ width: 1440, height: 900 }, 'no-preference', 'load');
+    try {
+      await page.locator('.lb-story[data-opening="true"]').waitFor();
+      const box = (await page.locator('.lb-story .lb-actions a[href="/contato"]').boundingBox())!;
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await page.waitForSelector('.lb-opening', { state: 'detached', timeout: 1000 });
+      expect(new URL(page.url()).pathname).toBe('/');
+    } finally {
+      await context.close();
+    }
+  });
+
+  test.each([
+    [390, 844],
+    [768, 900],
+    [844, 390],
+  ])('the pause control never covers story text at %i x %i', async (width, height) => {
+    const { context, page } = await openHome({ width, height }, 'no-preference');
+    try {
+      await page.keyboard.press('Shift');
+      await page.waitForSelector('.lb-story-stage[data-running="true"]', { timeout: 15000 });
+      const end = await page.evaluate(() => document.querySelector<HTMLElement>('.lb-story')!.offsetHeight);
+      const covered: string[] = [];
+      for (let y = 0; y < end; y += 40) {
+        covered.push(
+          ...(await page.evaluate((top) => {
+            window.scrollTo({ top, behavior: 'instant' });
+            const b = document.querySelector('.lb-story-controls button')!.getBoundingClientRect();
+            const walker = document.createTreeWalker(document.querySelector('.lb-story-copy')!, NodeFilter.SHOW_TEXT);
+            const hits: string[] = [];
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+              const range = document.createRange();
+              range.selectNodeContents(node);
+              for (const r of range.getClientRects()) {
+                if (r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top) {
+                  hits.push(`${top}: ${node.textContent}`);
+                }
+              }
+            }
+            return hits;
+          }, y)),
+        );
+      }
+      expect(covered).toEqual([]);
     } finally {
       await context.close();
     }

@@ -42,5 +42,5 @@
 
 /* The hero waits under the opening: hidden, and its entrance runs once the layer is removed. */
 @media (prefers-reduced-motion: no-preference) {
-  html.js [data-opening='true'] [data-enter] { animation: none; opacity: 0; }
+  html.js [data-opening='true'] [data-enter] { animation: none; opacity: 0; pointer-events: none; }
 }

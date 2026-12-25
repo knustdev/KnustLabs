@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { type SectionEntry, pickActiveSection } from '../lib/scroll';
 
-/** Observa as seções da home Labs e devolve a mais visível. Mantém a ativa anterior quando nenhuma aparece. */
-export function useLabsSection(ids: readonly string[]): string | null {
+/** Observa as seções da home Labs e devolve a mais visível, ou null quando nenhuma está na faixa. Refaz a cada rota. */
+export function useLabsSection(ids: readonly string[], pathname: string): string | null {
   const [active, setActive] = useState<string | null>(null);
 
   useEffect(() => {
+    setActive(null);
     if (!('IntersectionObserver' in window)) return;
     const els = ids
       .map((id) => document.getElementById(id))
@@ -23,13 +24,13 @@ export function useLabsSection(ids: readonly string[]): string | null {
           });
         }
         const visible = [...seen.values()].filter((s) => s.ratio > 0);
-        setActive((prev) => pickActiveSection(visible, prev));
+        setActive(pickActiveSection(visible, null));
       },
       { rootMargin: '-45% 0px -50% 0px' },
     );
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();
-  }, [ids]);
+  }, [ids, pathname]);
 
   return active;
 }

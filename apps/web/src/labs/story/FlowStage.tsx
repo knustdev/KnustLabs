@@ -120,7 +120,7 @@ export function FlowStage({ progressRef }: { progressRef: { readonly current: nu
       </div>
       {running && (
         <div className="lb-story-controls">
-          <button type="button" className="lb-flow-toggle" onClick={toggle}>
+          <button type="button" className="lb-story-toggle" onClick={toggle}>
             {paused ? 'Retomar animação' : 'Pausar animação'}
           </button>
         </div>

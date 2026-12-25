@@ -43,9 +43,9 @@ export function LabsHeader() {
   const indRef = useRef<HTMLSpanElement>(null);
   const [hover, setHover] = useState<number | null>(null);
   const [focus, setFocus] = useState<number | null>(null);
-  const activeIndex = navIndexOfSection(useLabsSection(SECTION_IDS));
+  const { key, pathname } = useLocation();
+  const activeIndex = navIndexOfSection(useLabsSection(SECTION_IDS, pathname));
   const target = navIndicatorTarget(hover, focus, activeIndex);
-  const { key } = useLocation();
 
   useEffect(() => {
     const place = () => {

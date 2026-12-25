@@ -137,7 +137,7 @@
 }
 @keyframes lb-tl-draw { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @media (prefers-reduced-motion: no-preference) {
-  .lb-flow-toggle:active, .lb-flow-step:active { transform: scale(0.97); }
+  .lb-flow-toggle:active, .lb-story-toggle:active, .lb-flow-step:active { transform: scale(0.97); }
 }
 @media (min-width: 64rem) {
   .lb-timeline { max-width: 48rem; }
