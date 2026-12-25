@@ -10,6 +10,7 @@ import { PlanCards } from '../components/PlanCards';
 import { StatusBadge } from '../components/StatusBadge';
 import { StatusHud } from '../components/StatusHud';
 import { Eyebrow, Heading, TextLink } from '../components/Typography';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { GlobeStage } from '../landing/globe/GlobeStage';
 import { ABOUT, ARC, BENEFITS_SECTION, CREDIBILITY, EDITORIAL, FAQ, FEATURES, HERO, HERO_BAR, HERO_CARDS, PROBLEMS, PRODUCT, PRODUCT_STATS, RESOURCE_CARDS, RESOURCES_SECTION, RESULTS, SETUP_DETAILS, STATS_NOTES, STEPS, TRUST } from '../content/landing';
 import { ArcDiagram, DotField, SolutionArt } from '../landing/sections/Art';
@@ -49,6 +50,7 @@ function ResourceIcon({ index }: { index: number }) {
 }
 
 export function Landing() {
+  useDocumentTitle('Knust AI Setup | Ambiente de desenvolvimento com IA organizado', false);
   useLayoutEffect(() => {
     document.documentElement.dataset.scene = 'dark';
     return () => {
@@ -66,15 +68,15 @@ export function Landing() {
             </Heading>
             <p className="lp2-hero-intro" data-enter="3">{HERO.subtitle}</p>
             <div className="lp2-hero-cta" data-enter="4">
-              <Link to="/#planos" className={buttonClasses({ size: 'lg', className: 'lp2-btn lp2-btn--primary' })}>Ver planos <span aria-hidden="true">→</span></Link>
-              <Link to="/#recursos" className={buttonClasses({ size: 'lg', variant: 'secondary', className: 'lp2-btn lp2-btn--glass' })}>Conhecer o Setup</Link>
+              <Link to="/setup#planos" className={buttonClasses({ size: 'lg', className: 'lp2-btn lp2-btn--primary' })}>Ver planos <span aria-hidden="true">→</span></Link>
+              <Link to="/setup#recursos" className={buttonClasses({ size: 'lg', variant: 'secondary', className: 'lp2-btn lp2-btn--glass' })}>Conhecer o Setup</Link>
             </div>
           </div>
           <div className="lp2-hero-stage" data-enter="4">
             <GlobeStage />
             <div className="lp2-hero-cards">
               {HERO_CARDS.map(({ title, text, target }, index) => (
-                <Link key={title} to={{ pathname: '/', hash: target }} className={`lp2-hcard lp2-hcard--${index + 1}`}>
+                <Link key={title} to={{ pathname: '/setup', hash: target }} className={`lp2-hcard lp2-hcard--${index + 1}`}>
                   <span className="lp2-hcard-icon"><ResourceIcon index={index} /></span>
                   <strong>{title}</strong>
                   <span className="lp2-hcard-text">{text}</span>
@@ -149,7 +151,7 @@ export function Landing() {
               <div className="lp2-prose" data-reveal>
                 {PRODUCT.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
               </div>
-              <p data-reveal><TextLink to="/#demonstracao">{ABOUT.cta}</TextLink></p>
+              <p data-reveal><TextLink to="/setup#demonstracao">{ABOUT.cta}</TextLink></p>
               <DotField />
             </div>
             <div className="lp2-split-main">
@@ -257,7 +259,7 @@ export function Landing() {
               </li>
             ))}
           </ul>
-          <p className="lps-center" data-reveal><TextLink to="/#demonstracao">Ver a demonstração</TextLink></p>
+          <p className="lps-center" data-reveal><TextLink to="/setup#demonstracao">Ver a demonstração</TextLink></p>
         </Container>
       </section>
 
@@ -363,8 +365,8 @@ export function Landing() {
               <p className="lps-lede">{EDITORIAL.text}</p>
             </div>
             <div className="lps-editorial-links">
-              <TextLink to="/#recursos">Ver recursos</TextLink>
-              <TextLink to="/#demonstracao">Ver a demonstração</TextLink>
+              <TextLink to="/setup#recursos">Ver recursos</TextLink>
+              <TextLink to="/setup#demonstracao">Ver a demonstração</TextLink>
             </div>
           </div>
         </Container>
@@ -377,8 +379,8 @@ export function Landing() {
             <Heading level={2} size="display" id="cta-t">Uma estrutura melhor transforma sua forma de desenvolver.</Heading>
             <p className="lp2-lede">Conheça o Knust AI Setup e leve mais organização ao seu ambiente de desenvolvimento com inteligência artificial.</p>
             <div className="lp2-actions">
-              <Link to="/#planos" className={buttonClasses({ size: 'lg', variant: 'secondary' })}>Ver planos</Link>
-              <TextLink to="/#demonstracao">Ver a demonstração</TextLink>
+              <Link to="/setup#planos" className={buttonClasses({ size: 'lg', variant: 'secondary' })}>Ver planos</Link>
+              <TextLink to="/setup#demonstracao">Ver a demonstração</TextLink>
             </div>
           </div>
         </Container>

@@ -50,7 +50,7 @@ describe('Billing', () => {
   it('no access: empty state linking to plans, no portal button', () => {
     const h = render('ready', inactive);
     expect(h).toContain('Nenhuma assinatura ativa');
-    expect(h).toContain('href="/#planos"');
+    expect(h).toContain('href="/setup#planos"');
     expect(h).not.toContain('Gerenciar cobrança');
   });
 

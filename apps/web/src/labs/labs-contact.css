@@ -1,0 +1,17 @@
+/* /contato: lead form. Tokens only. */
+.lb-contact { max-width: 48rem; }
+.lb-contact-form { display: grid; gap: var(--space-6); margin-top: var(--space-12); }
+.lb-contact-fields { display: grid; gap: var(--space-6); min-width: 0; margin: 0; padding: 0; border: 0; }
+.lb-contact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: var(--space-6); }
+.lb-contact textarea.ui-input { resize: vertical; }
+.lb-contact-details { display: grid; gap: var(--space-4); min-width: 0; margin: 0; padding: var(--space-4) var(--space-6) var(--space-6); border: 1px solid var(--lb-line); border-radius: var(--radius-3); background: var(--lb-surface); }
+.lb-contact-details legend { font: var(--type-meta); letter-spacing: var(--tracking-wide); color: var(--lb-coral); padding-inline: var(--space-2); }
+.lb-contact-consent { display: flex; align-items: flex-start; gap: var(--space-3); font: var(--type-desc); color: var(--lb-ink); }
+.lb-contact-consent input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--lb-wine-500); }
+.lb-contact-consent input:focus-visible, .lb-contact-failure:focus-visible { outline: 2px solid var(--lb-coral); outline-offset: 3px; }
+.lb-contact-failure { margin: 0; padding: var(--space-4); border: 1px solid var(--lb-coral); border-radius: var(--radius-2); font: var(--type-desc); color: var(--lb-ink); }
+.lb-contact-submit { justify-self: start; cursor: pointer; }
+.lb-contact-submit[aria-disabled='true'] { cursor: progress; opacity: 0.7; }
+.lb-contact-id { color: var(--lb-ink); overflow-wrap: anywhere; }
+/* Honeypot: off-screen for people; also aria-hidden and out of the tab order. */
+.lb-hp { position: absolute; left: -100vw; width: 1px; height: 1px; overflow: hidden; }

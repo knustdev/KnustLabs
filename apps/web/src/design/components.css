@@ -220,3 +220,6 @@
 .type-meta { font: var(--type-meta); letter-spacing: var(--type-meta-tracking); }
 .type-nav { font: var(--type-nav); letter-spacing: var(--type-nav-tracking); }
 .type-button { font: var(--type-button); letter-spacing: var(--type-button-tracking); }
+
+/* Global on purpose: every route uses it, and the landing CSS is a lazy chunk. */
+.k-btn.ui-btn { border-radius: var(--radius-pill); }

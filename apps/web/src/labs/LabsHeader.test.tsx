@@ -1,0 +1,51 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
+import { describe, expect, it } from 'vitest';
+import { LABS_CTA, LABS_NAV } from '../content/labs';
+import { LabsHeader, nextMenuState } from './LabsHeader';
+
+const html = renderToStaticMarkup(
+  <MemoryRouter>
+    <LabsHeader />
+  </MemoryRouter>,
+);
+
+describe('LabsHeader markup', () => {
+  it('renders brand, four nav items and the CTA', () => {
+    expect(html).toContain('KNUST LABS');
+    for (const n of LABS_NAV) expect(html).toContain(`href="${n.to}"`);
+    expect(LABS_NAV.map((n) => n.label)).toEqual(['Serviços', 'Projetos', 'Processo', 'Contato']);
+    expect(html).toContain(LABS_CTA.label);
+    expect(html).toContain('href="/#servicos"');
+  });
+
+  it('starts with the menu closed and wired to labs-menu', () => {
+    expect(html).toMatch(/aria-expanded="false"[^>]*aria-controls="labs-menu"|aria-controls="labs-menu"[^>]*aria-expanded="false"/);
+    expect(html).not.toContain('id="labs-menu"');
+  });
+
+  it('uses lb-* classes, never site-header, and no inline style', () => {
+    expect(html).toContain('class="lb-header"');
+    expect(html).not.toContain('site-header');
+    expect(html).not.toContain('style=');
+  });
+});
+
+describe('nextMenuState', () => {
+  it('toggle opens a closed menu and closes an open one', () => {
+    expect(nextMenuState('closed', 'toggle')).toBe('open');
+    expect(nextMenuState('open', 'toggle')).toBe('closing');
+  });
+
+  it('Escape, route change, blur and link click close only an open menu', () => {
+    for (const e of ['escape', 'route', 'blur', 'link'] as const) {
+      expect(nextMenuState('open', e)).toBe('closing');
+      expect(nextMenuState('closed', e)).toBe('closed');
+    }
+  });
+
+  it('finishes closing only from closing', () => {
+    expect(nextMenuState('closing', 'ended')).toBe('closed');
+    expect(nextMenuState('open', 'ended')).toBe('open');
+  });
+});

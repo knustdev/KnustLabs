@@ -3,32 +3,13 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { useActiveSection } from '../hooks/useActiveSection';
 import { useFaceStateSync } from '../hooks/useFaceStateSync';
 import { useReveal } from '../hooks/useReveal';
+import { useScrollToHash } from '../hooks/useScrollToHash';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { HoloErrorBoundary } from './HoloErrorBoundary';
 import { HoloStage } from './HoloStage';
 import { ScrollProgress } from './ScrollProgress';
 import { SystemIntro } from './SystemIntro';
-
-/** Scrolls to the hash target, or to the top on route change. Motion follows CSS reduced-motion rules. */
-function useScrollToHash() {
-  const { pathname, hash, key } = useLocation();
-  useEffect(() => {
-    if (hash) {
-      let id = hash.slice(1);
-      try {
-        id = decodeURIComponent(id);
-      } catch {
-        // Malformed escape in the hash: use it raw instead of crashing the route.
-      }
-      const el = document.getElementById(id);
-      el?.scrollIntoView();
-      el?.focus({ preventScroll: true });
-    } else {
-      window.scrollTo(0, 0);
-    }
-  }, [pathname, hash, key]);
-}
 
 interface NearDeps {
   observe?: typeof IntersectionObserver;
@@ -104,15 +85,15 @@ export function Layout() {
   useFaceStateSync();
   const { pathname } = useLocation();
   useReveal(pathname);
-  const isHome = pathname === '/';
-  const holoNear = useHoloNear(isHome, pathname);
+  const isSetup = pathname === '/setup';
+  const holoNear = useHoloNear(isSetup, pathname);
   return (
     <>
       <a href="#conteudo" className="skip-link">
         Ir para o conteúdo
       </a>
-      {isHome && <SystemIntro />}
-      {isHome && holoNear && (
+      {isSetup && <SystemIntro />}
+      {isSetup && holoNear && (
         <HoloErrorBoundary>
           <HoloStage />
         </HoloErrorBoundary>

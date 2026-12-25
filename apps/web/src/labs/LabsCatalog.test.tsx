@@ -1,0 +1,104 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { describe, expect, it } from 'vitest';
+import { PROJECT_STATUS_LABELS, PROJECTS, PROJECT_STATUSES, SERVICES, serviceForProject } from '../content/labs';
+import { LabsHome } from '../pages/LabsHome';
+import { LabsProject } from '../pages/LabsProject';
+import { LabsService } from '../pages/LabsService';
+
+const render = (path: string) =>
+  renderToStaticMarkup(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/" element={<LabsHome />} />
+        <Route path="/servicos/:slug" element={<LabsService />} />
+        <Route path="/projetos/:slug" element={<LabsProject />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+const h1Of = (html: string) => /<h1[^>]*>(.*?)<\/h1>/.exec(html)![1]!.replace(/<[^>]+>/g, '');
+const decode = (s: string) => s.replace(/&amp;/g, '&');
+
+describe('home catalog sections', () => {
+  const home = render('/');
+
+  it('renders the 5 service cards linking to their pages', () => {
+    expect(home).toContain('Serviços para cada etapa da sua operação.');
+    expect(SERVICES).toHaveLength(5);
+    for (const s of SERVICES) {
+      expect(home).toContain(`href="/servicos/${s.slug}"`);
+      expect(home).toContain(s.title);
+    }
+    expect(home.match(/>Ver detalhes</g)).toHaveLength(5);
+  });
+
+  it('renders the project cards with status badge, problem and link', () => {
+    expect(home).toContain('Soluções desenvolvidas para desafios reais.');
+    expect(home.match(/class="lb-status"/g)).toHaveLength(PROJECTS.length);
+    expect(home.match(/>Conhecer projeto</g)).toHaveLength(PROJECTS.length);
+    for (const p of PROJECTS) {
+      expect(home).toContain(`href="/projetos/${p.slug}"`);
+      expect(home).toContain(PROJECT_STATUS_LABELS[p.status]);
+      expect(home).toContain(p.problem);
+    }
+    expect(home).toContain('indica a natureza real');
+  });
+
+  it('keeps project art decorative and uses no inline style', () => {
+    expect(home.match(/<svg class="lb-art" [^>]*aria-hidden="true"/g)).toHaveLength(PROJECTS.length);
+    expect(home).not.toContain('style=');
+  });
+
+  it('covers every status label', () => {
+    expect(PROJECT_STATUSES.map((s) => PROJECT_STATUS_LABELS[s])).toEqual([
+      'Projeto entregue', 'Produto próprio', 'Projeto interno', 'Demonstração', 'Em desenvolvimento',
+    ]);
+  });
+});
+
+describe('/servicos/:slug', () => {
+  it.each(SERVICES.map((s) => [s.slug, s] as const))('renders %s', (slug, s) => {
+    const html = render(`/servicos/${slug}`);
+    expect(html.match(/<h1[ >]/g)).toHaveLength(1);
+    expect(h1Of(html)).toBe(s.title);
+    expect(decode(html)).toContain(`href="/contato?servico=${slug}"`);
+    for (const t of [...s.problems, ...s.examples, ...s.deliverables]) expect(html).toContain(t);
+    expect(html).toContain('Como trabalhamos');
+    for (const o of SERVICES.filter((x) => x.slug !== slug)) expect(html).toContain(`href="/servicos/${o.slug}"`);
+    expect(html).not.toContain(`href="/servicos/${slug}"`);
+    expect(html).not.toContain('style=');
+  });
+
+  it('shows the friendly 404 for an unknown slug', () => {
+    const html = render('/servicos/nao-existe');
+    expect(h1Of(html)).toBe('Página não encontrada');
+    expect(html).not.toContain('Solicitar proposta');
+  });
+});
+
+describe('/projetos/:slug', () => {
+  it.each(PROJECTS.map((p) => [p.slug, p] as const))('renders %s', (slug, p) => {
+    const html = render(`/projetos/${slug}`);
+    expect(html.match(/<h1[ >]/g)).toHaveLength(1);
+    expect(h1Of(html)).toBe(p.name);
+    expect(html).toContain(PROJECT_STATUS_LABELS[p.status]);
+    expect(html).toContain('Conversar sobre um projeto parecido');
+    expect(decode(html)).toContain(`href="/contato?servico=${serviceForProject(p)!.slug}"`);
+    for (const h of ['Problema', 'Solução', 'O que foi construído', 'Estado atual']) expect(html).toContain(`>${h}<`);
+    expect(html).toContain(p.problem);
+    expect(html).not.toContain('style=');
+    // Technologies appear only when the content declares them.
+    expect(html.includes('>Tecnologias<')).toBe(Boolean(p.technologies?.length));
+    expect(html.includes('Conhecer o produto')).toBe(Boolean(p.link));
+  });
+
+  it('links Knust AI Setup to the product page', () => {
+    expect(render('/projetos/knust-ai-setup')).toContain('href="/setup"');
+  });
+
+  it('shows the friendly 404 for an unknown slug', () => {
+    const html = render('/projetos/nao-existe');
+    expect(h1Of(html)).toBe('Página não encontrada');
+    expect(html).not.toContain('Conversar sobre um projeto parecido');
+  });
+});

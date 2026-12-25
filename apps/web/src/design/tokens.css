@@ -197,3 +197,56 @@ html:has(.checkout-page) {
   background: var(--bg);
   color: var(--ink);
 }
+
+/* Knust Labs home (/): dark scope with its own palette (--lb-*). Scoped to the route container, so the Setup landing
+   (/setup) and every other scope keep their current values. Legacy names are remapped as the ink block above does. */
+html:has(.labs-home) {
+  --lb-bg: #080708;
+  --lb-surface: #100C0E;
+  --lb-raised: #191417;
+  --lb-wine-700: #641D35;
+  --lb-wine-500: #8E2947;
+  --lb-coral: #F08085;
+  --lb-ink: #F5F1F2;
+  --lb-muted: #A59A9E;
+  --lb-line: var(--border);
+
+  --bg: var(--lb-bg);
+  --surface: var(--lb-surface);
+  --surface-2: var(--lb-raised);
+  --ink: var(--lb-ink);
+  --muted: var(--lb-muted);
+  --line: var(--lb-line);
+  --signal: var(--lb-wine-500);
+  --signal-soft: var(--lb-wine-500);
+  --signal-deep: var(--lb-wine-700);
+  --success: var(--ok);
+  --warning: var(--warn);
+  --accent-fill: var(--lb-wine-500);
+  --accent-hover: var(--lb-wine-700);
+  --on-accent: var(--lb-ink);
+  --focus: var(--lb-coral);
+  --accent-ink: var(--lb-ink);
+  --shadow-1: 0 1px 0 rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --shadow-2: 0 18px 40px -12px rgb(0 0 0 / 0.7);
+  --shadow-3: 0 30px 60px -12px rgb(0 0 0 / 0.8);
+  --overlay: rgb(0 0 0 / 0.6);
+
+  --k-bg: var(--bg);
+  --k-surface: var(--surface);
+  --k-surface-2: var(--surface-2);
+  --k-text: var(--ink);
+  --k-text-muted: var(--muted);
+  --k-border: var(--line);
+  --k-hairline: var(--line);
+  --k-accent: var(--accent-fill);
+  --k-accent-hover: var(--accent-hover);
+  --k-accent-text: var(--lb-ink);
+  --k-accent-contrast: var(--on-accent);
+  --k-focus: var(--focus);
+  --k-overlay: var(--overlay);
+
+  color-scheme: dark;
+  background: var(--lb-bg);
+  color: var(--lb-ink);
+}

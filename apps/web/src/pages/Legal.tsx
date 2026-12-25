@@ -1,6 +1,7 @@
 import { Container } from '../components/Container';
 import { NavLink } from 'react-router-dom';
 import { Heading, TextLink } from '../components/Typography';
+import { PRIVACY } from '../content/privacy';
 
 const DOCS = {
   termos: { title: 'Termos de uso', doc: 'Os termos de uso' },
@@ -23,9 +24,31 @@ export function Legal({ kind }: { kind: keyof typeof DOCS }) {
           </nav>
           <article className="site-prose">
             <Heading level={1}>{title}</Heading>
-            <p>
-              {doc} do Knust AI Setup está pendente de definição pela Knust Labs e será publicada antes da abertura das vendas. Enquanto isso, nenhuma condição aqui descrita vale como compromisso.
-            </p>
+            {kind === 'privacidade' ? (
+              <>
+                <p>{PRIVACY.updated}</p>
+                {PRIVACY.sections.map((section) => (
+                  <section key={section.title}>
+                    <Heading level={2}>{section.title}</Heading>
+                    {section.body.map((block) =>
+                      Array.isArray(block) ? (
+                        <ul key={block[0]}>
+                          {block.map((item) => (
+                            <li key={item}>{item}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p key={block}>{block}</p>
+                      ),
+                    )}
+                  </section>
+                ))}
+              </>
+            ) : (
+              <p>
+                {doc} do Knust AI Setup está pendente de definição pela Knust Labs e será publicada antes da abertura das vendas. Enquanto isso, nenhuma condição aqui descrita vale como compromisso.
+              </p>
+            )}
             <p className="site-back">
               <TextLink to="/">Voltar ao início</TextLink>
             </p>

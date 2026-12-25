@@ -27,7 +27,12 @@ const palette: Record<string, string> = {
   '--ink-950': '#080808', '--ink-900': '#0D0A0B', '--surface': '#151012', '--surface-raised': '#21171B', '--border': '#302329',
   '--wine-700': '#570D20', '--wine-600': '#74162F', '--wine-500': '#922440', '--offwhite': '#F5F1EB', '--text-muted': '#A8A0A2',
 };
-const stateTones = ['--ok', '--warn', '--danger', '--info', '--border-strong'];
+/** Knust Labs home palette (scope `.labs-home`). Values are exact. */
+const labsPalette: Record<string, string> = {
+  '--lb-bg': '#080708', '--lb-surface': '#100C0E', '--lb-raised': '#191417', '--lb-wine-700': '#641D35',
+  '--lb-wine-500': '#8E2947', '--lb-coral': '#F08085', '--lb-ink': '#F5F1F2', '--lb-muted': '#A59A9E',
+};
+const stateTones =['--ok', '--warn', '--danger', '--info', '--border-strong'];
 const typeRoles = ['display', 'page', 'section', 'card', 'body', 'desc', 'label', 'meta', 'nav', 'button'];
 
 function rgbToHsl(r: number, g: number, b: number) {
@@ -71,6 +76,7 @@ function scopeFiles(exts: string[]): string[] {
       .map((f) => join(dir, f));
   return [
     ...walk(join(src, 'portal')),
+    ...walk(join(src, 'labs')),
     join(src, 'pages/login.css'), join(src, 'pages/checkout.css'), join(src, 'design/tokens.css'), join(src, 'design/theme-ink.css'),
     ...['Login', 'Checkout', 'CheckoutResult'].map((n) => join(src, `pages/${n}.tsx`)),
   ].filter((f) => exts.some((e) => f.endsWith(e)));
@@ -164,9 +170,25 @@ describe('WCAG AA contrast (Fatia 2)', () => {
   });
 });
 
+describe('Knust Labs palette', () => {
+  it.each(Object.entries(labsPalette))('%s is %s', (name, value) => {
+    expect(declAll(name).map((v) => v.toLowerCase())).toContain(value.toLowerCase());
+  });
+
+  it('keeps text readable at 4.5:1 on every Labs background', () => {
+    const bgs = ['--lb-bg', '--lb-surface', '--lb-raised'].map(val);
+    for (const t of ['--lb-ink', '--lb-muted']) for (const bg of bgs) expect(contrast(val(t), bg), `${t} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps ink readable on the wine fills and coral readable on the page', () => {
+    for (const w of ['--lb-wine-500', '--lb-wine-700']) expect(contrast(val('--lb-ink'), val(w)), w).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(val('--lb-coral'), val('--lb-bg'))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 describe('dark scope guard (portal, login, checkout)', () => {
   // Official palette values are exempt by name: #21171B is near-black but reads 336deg at 18% saturation.
-  const official = new Set(Object.values(palette).map((v) => v.toLowerCase()));
+  const official = new Set([...Object.values(palette), ...Object.values(labsPalette)].map((v) => v.toLowerCase()));
   const banned = ['e8bcd6', 'f4d7e7', 'c78fb0', 'f1cfe2', 'c99ab9', '0a0709', '120c10', '1a1117', '1d131a', 'f4eef1'];
 
   it('has files to scan', () => {

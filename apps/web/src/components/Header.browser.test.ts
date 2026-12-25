@@ -154,7 +154,7 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Header in Chromium', () 
   async function openAt(width: number, height: number) {
     const browser = page;
     if (!browser) throw new Error('Edge page was not initialized');
-    const url = `${origin}/?navigation=${++navigation}`;
+    const url = `${origin}/setup?navigation=${++navigation}`;
     await browser.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     await browser.send('Page.navigate', { url });
     await expect.poll(() => browser.evaluate(`location.href === ${JSON.stringify(url)} && Boolean(${header})`), {
@@ -201,6 +201,7 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Header in Chromium', () 
     await expect.poll(() => browser.evaluate(visible(menuCta))).toBe(true);
     await click(menuCta);
     await expect.poll(() => browser.evaluate('location.hash')).toBe('#planos');
+    expect(await browser.evaluate('location.pathname')).toBe('/setup');
     await expect.poll(() => browser.evaluate(`document.querySelector('#menu-mobile') === null`)).toBe(true);
   }, 15000);
 

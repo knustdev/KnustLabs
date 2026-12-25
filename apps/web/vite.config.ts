@@ -16,7 +16,7 @@ const API_DEV = 'http://localhost:3001';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   // Dev: the checkout API runs on :3001 (npm run dev:api); same-origin fetch avoids CORS and needs no .env edit.
-  server: { proxy: { '/checkout/sessions': API_DEV, '/account/claim': API_DEV, '/me/': API_DEV, '/billing/': API_DEV } },
+  server: { proxy: { '/checkout/sessions': API_DEV, '/account/claim': API_DEV, '/me/': API_DEV, '/billing/': API_DEV, '/leads': API_DEV } },
   preview: { headers: previewHeaders },
   build: {
     // ponytail: the 3D chunk (three) is lazy-loaded, so it does not block first paint; raise the limit to silence the warning. Revisit if the main chunk grows.
