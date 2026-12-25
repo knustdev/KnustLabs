@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { LABS_CTA, LABS_NAV } from '../content/labs';
+import { useLabsSection } from './useLabsSection';
 
 export type MenuState = 'closed' | 'open' | 'closing';
 export type MenuEvent = 'toggle' | 'escape' | 'route' | 'blur' | 'link' | 'ended';
@@ -20,12 +21,44 @@ export function nextMenuState(state: MenuState, event: MenuEvent): MenuState {
   }
 }
 
+const SECTION_IDS = LABS_NAV.filter((n) => n.to.startsWith('/#')).map((n) => n.to.slice(2));
+
+/** Index of the nav item that points to the section, -1 when none (the Contato route has no section). */
+export function navIndexOfSection(id: string | null): number {
+  return id ? LABS_NAV.findIndex((n) => n.to === `/#${id}`) : -1;
+}
+
+/** Nav item under the indicator: hover wins over focus, focus over the active section. */
+export function navIndicatorTarget(hover: number | null, focus: number | null, active: number | null): number | null {
+  const pick = (i: number | null) => (i !== null && i >= 0 ? i : null);
+  return pick(hover) ?? pick(focus) ?? pick(active);
+}
+
 export function LabsHeader() {
   const [menu, setMenu] = useState<MenuState>('closed');
   const open = menu === 'open';
   const [scrolled, setScrolled] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const { key } = useLocation();
+  const navRef = useRef<HTMLElement>(null);
+  const indRef = useRef<HTMLSpanElement>(null);
+  const [hover, setHover] = useState<number | null>(null);
+  const [focus, setFocus] = useState<number | null>(null);
+  const { key, pathname } = useLocation();
+  const activeIndex = navIndexOfSection(useLabsSection(SECTION_IDS, pathname));
+  const target = navIndicatorTarget(hover, focus, activeIndex);
+
+  useEffect(() => {
+    const place = () => {
+      const ind = indRef.current;
+      const link = target === null ? undefined : navRef.current?.querySelectorAll<HTMLElement>('.lb-link')[target];
+      if (!ind || !link) return;
+      ind.style.setProperty('--ix', `${link.offsetLeft}px`);
+      ind.style.setProperty('--iw', `${link.offsetWidth}px`);
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [target]);
 
   useEffect(() => {
     setMenu((s) => nextMenuState(s, 'route'));
@@ -71,9 +104,19 @@ export function LabsHeader() {
         <Link to="/" className="lb-brand" aria-label="Knust Labs, página inicial">
           KNUST LABS
         </Link>
-        <nav aria-label="Principal" className="lb-nav">
-          {LABS_NAV.map((n) => (
-            <Link key={n.to} to={n.to} className="lb-link">
+        <nav aria-label="Principal" className="lb-nav" ref={navRef}>
+          <span ref={indRef} className="lb-nav-ind" aria-hidden="true" data-visible={target !== null} />
+          {LABS_NAV.map((n, i) => (
+            <Link
+              key={n.to}
+              to={n.to}
+              className="lb-link"
+              aria-current={i === activeIndex ? 'location' : undefined}
+              onMouseEnter={() => setHover(i)}
+              onMouseLeave={() => setHover(null)}
+              onFocus={() => setFocus(i)}
+              onBlur={() => setFocus(null)}
+            >
               {n.label}
             </Link>
           ))}

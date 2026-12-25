@@ -264,6 +264,15 @@ describe('dark scope guard (portal, login, checkout)', () => {
     }
   });
 
+  it('keeps Labs styles free of url(#id) references and raw font sizes', () => {
+    const labs = scopedCss.filter((s) => s.f.includes('labs'));
+    expect(labs.length).toBeGreaterThan(5);
+    for (const { f, text } of labs) {
+      expect(text, f).not.toMatch(/url\(\s*['"]?#/);
+      for (const m of text.matchAll(/font-size:\s*([^;}]+)/g)) expect(m[1], f).not.toMatch(/clamp\(|#|rgba?\(/);
+    }
+  });
+
   it('has no Tailwind text-size utility in TSX', () => {
     for (const { f, text } of scopedTsx) expect(text, f).not.toMatch(/\btext-(xs|sm|base|lg|xl|2xl|3xl)\b/);
   });

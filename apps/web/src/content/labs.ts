@@ -30,6 +30,9 @@ export const LABS_NAV: readonly LabsNavItem[] = [
 
 export const LABS_CTA: LabsNavItem = { label: 'Começar projeto', to: '/contato' };
 
+/** Message of the first-visit opening, passed over the first screen. */
+export const LABS_OPENING = 'Menos tarefa repetida. Mais operação rodando sozinha.';
+
 export const LABS_HERO = {
   eyebrow: 'KNUST LABS · TECHNOLOGY & AUTOMATION',
   titleLead: 'Tecnologia inteligente.',
@@ -43,11 +46,23 @@ export const LABS_HERO = {
 
 export type LabsIconName = 'automacao' | 'agentes' | 'software' | 'integracoes';
 
-export const HERO_CARDS: readonly { icon: LabsIconName; title: string; text: string }[] = [
-  { icon: 'automacao', title: 'Automação', text: 'Rotinas que rodam sozinhas' },
-  { icon: 'agentes', title: 'Agentes de IA', text: 'Tarefas com revisão humana' },
-  { icon: 'software', title: 'Software', text: 'Sistemas sob medida' },
-  { icon: 'integracoes', title: 'Integrações', text: 'Plataformas conectadas' },
+/** Chapters of the scroll story. Each `slug` gives the heading id `lb-chapter-<slug>`. */
+export const LABS_CHAPTERS: readonly { slug: string; title: string; text: string }[] = [
+  {
+    slug: 'problema',
+    title: 'Processos manuais travam o crescimento.',
+    text: 'Planilhas, e-mails e conferências repetidas consomem a equipe e atrasam decisões.',
+  },
+  {
+    slug: 'automacao',
+    title: 'Automação executa o que se repete.',
+    text: 'Leitura, validação e roteamento acontecem em sequência, com regras claras e registro de cada etapa.',
+  },
+  {
+    slug: 'resultado',
+    title: 'Sua equipe volta para o que exige julgamento.',
+    text: 'Exceções chegam para aprovação humana e o histórico fica disponível para consulta.',
+  },
 ];
 
 export const PROBLEMS_SECTION = { id: 'desafios', eyebrow: 'DESAFIOS', title: 'Sua operação pode funcionar melhor.' } as const;

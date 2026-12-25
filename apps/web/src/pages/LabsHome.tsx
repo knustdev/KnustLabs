@@ -1,5 +1,5 @@
 import { useReveal } from '../hooks/useReveal';
-import { LabsHero } from '../labs/LabsHero';
+import { LabsStory } from '../labs/story/LabsStory';
 import { LabsFlow } from '../labs/LabsFlow';
 import { LabsProblems } from '../labs/LabsProblems';
 import { LabsProcess } from '../labs/LabsProcess';
@@ -15,7 +15,7 @@ export function LabsHome() {
   useReveal('labs-home');
   return (
     <>
-      <LabsHero />
+      <LabsStory />
       <LabsProblems />
       <LabsFlow />
       <LabsServices />

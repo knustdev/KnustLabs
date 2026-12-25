@@ -1,0 +1,77 @@
+/* Labs story: sticky stage behind hero and chapters. Tokens only. Sticky only with motion allowed. */
+.lb-story { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
+.lb-story-stage { grid-area: 1 / 1; z-index: 0; pointer-events: none; }
+.lb-story-copy { grid-area: 1 / 1; position: relative; z-index: 1; min-width: 0; }
+
+/* Reduced motion: no sticky. The stage covers the hero only, as a static backdrop. */
+.lb-story-stage { position: absolute; inset: 0 0 auto 0; height: 100svh; }
+
+.lb-hero, .lb-chapter { min-height: auto; }
+.lb-chapter { display: flex; align-items: center; }
+.lb-chapter-inner {
+  width: 100%;
+  max-width: var(--grid-max);
+  margin-inline: auto;
+  padding: var(--space-16) var(--grid-margin);
+}
+.lb-chapter-inner > * { max-width: 40rem; }
+
+/* WebGL flow replaces the poster while the scene runs. */
+.lb-flow-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.lb-story-stage[data-running] .lb-poster { visibility: hidden; }
+
+/* Pause control: its own sticky layer above the copy, outside the aria-hidden stage. Only rendered with motion. */
+.lb-story-controls {
+  grid-area: 1 / 1;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 100svh;
+  align-self: start;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  /* The story starts below the header: the deep bottom padding keeps the button on screen at scroll 0. */
+  padding: var(--space-4) var(--grid-margin) var(--space-24);
+  pointer-events: none;
+}
+.lb-story-toggle {
+  pointer-events: auto;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-4);
+  font: var(--type-meta);
+  color: var(--lb-muted);
+  background: var(--lb-surface);
+  border: 1px solid var(--lb-line);
+  border-radius: var(--radius-2);
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease);
+}
+.lb-story-toggle:hover { color: var(--lb-ink); border-color: var(--lb-coral); }
+.lb-story-toggle:focus-visible { outline: 2px solid var(--lb-coral); outline-offset: 3px; }
+
+/* Poster: the desktop core sits near 67% of the width. Phones get their own framing at the bottom. */
+.lb-poster { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.lb-poster-dot { fill: var(--lb-muted); opacity: 0.45; }
+.lb-poster-trail { fill: none; stroke: var(--lb-coral); stroke-width: 1.5; stroke-dasharray: 6 10; vector-effect: non-scaling-stroke; opacity: 0.6; }
+.lb-poster-halo { fill: var(--lb-wine-500); opacity: 0.18; }
+.lb-poster-ring { fill: none; stroke: var(--lb-wine-500); stroke-width: 1.5; stroke-dasharray: 2 8; opacity: 0.6; }
+.lb-poster-core { fill: var(--lb-wine-500); opacity: 0.85; }
+.lb-poster-heart { fill: var(--lb-wine-700); }
+
+@media (max-width: 63.99rem) {
+  /* The core sits low on portrait screens, so the control moves to the top. It scrolls away with the hero instead of
+     sticking over the copy, and the hero leaves room for it. */
+  .lb-story-controls { position: relative; height: auto; align-items: flex-start; padding-block: var(--space-4); }
+  .lb-story .lb-hero-inner { padding-top: var(--space-16); }
+  .lb-poster { inset: auto 0 0 0; height: 50%; opacity: 0.55; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lb-story-stage { position: sticky; top: 0; height: 100svh; align-self: start; }
+  .lb-hero, .lb-chapter { min-height: 100svh; }
+}
+
+@media (min-width: 64rem) {
+  .lb-chapter-inner { padding-block: var(--space-24); }
+}
