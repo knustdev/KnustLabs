@@ -102,3 +102,12 @@ describe('/projetos/:slug', () => {
     expect(html).not.toContain('Conversar sobre um projeto parecido');
   });
 });
+
+describe('home cards carry the cursor glow hook target', () => {
+  it("marks every service card with data-glow and no inline style", () => {
+    const html = render('/');
+    const glowCount = (html.match(/data-glow="true"/g) ?? []).length;
+    expect(glowCount).toBe(SERVICES.length);
+    expect(html).not.toContain('style=');
+  });
+});

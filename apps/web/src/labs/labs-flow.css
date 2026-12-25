@@ -129,6 +129,16 @@
   html.js .lb-tl-item::before { transform: scaleY(0); transform-origin: top; transition: transform var(--duration-slow) var(--ease-out) var(--duration-base); }
   html.js .lb-tl-item.is-in::before { transform: scaleY(1); }
 }
+/* Scroll-linked line where supported; without it the .is-in transition above still runs. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html.js .lb-tl-item::before { transition: none; transform: scaleY(0); animation: lb-tl-draw linear both; animation-timeline: view(); animation-range: entry 20% cover 45%; }
+  }
+}
+@keyframes lb-tl-draw { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: no-preference) {
+  .lb-flow-toggle:active, .lb-flow-step:active { transform: scale(0.97); }
+}
 @media (min-width: 64rem) {
   .lb-timeline { max-width: 48rem; }
 }

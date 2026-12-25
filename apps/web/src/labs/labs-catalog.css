@@ -119,3 +119,21 @@ a.lb-chip:hover { border-color: var(--lb-coral); }
   .lb-project-hero { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); align-items: center; gap: var(--space-12); }
   .lb-page-hero { padding-block: var(--space-24) var(--space-12); }
 }
+/* Hover sutil em cartões de serviço e projeto. Só ponteiro fino com hover. */
+@media (hover: hover) and (pointer: fine) {
+  .lb-card:hover { border-color: var(--lb-wine-500); box-shadow: var(--shadow-2); }
+  .lb-card[data-glow]:hover::before { opacity: 1; }
+}
+/* Brilho que segue o ponteiro: --gx/--gy vêm de useCursorGlow. Fica atrás do conteúdo do cartão. */
+.lb-card[data-glow] { position: relative; isolation: isolate; }
+.lb-card[data-glow]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--duration-base) var(--ease);
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), color-mix(in srgb, var(--lb-coral) 16%, transparent), transparent 60%);
+}
