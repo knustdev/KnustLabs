@@ -110,57 +110,86 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     }
   }, 30000);
 
-  const stage = '.lb-story-stage[data-running="true"]';
+  const stage = '.lb-nb-stage[data-running="true"]';
+  const data = (page: Page) => page.locator('.lb-nb-stage').evaluate((el) => ({ ...(el as HTMLElement).dataset }));
+  const lid = async (page: Page) => Number((await data(page)).lid);
+  const frames = async (page: Page) => Number((await data(page)).frames);
+  /** Frames drawn over a short window, after letting any frame already scheduled land. */
+  const drawnWhileWaiting = async (page: Page) => {
+    await page.waitForTimeout(500);
+    const before = await frames(page);
+    await page.waitForTimeout(1200);
+    return (await frames(page)) - before;
+  };
 
   test.each([
     [390, 844],
     [844, 390],
     [768, 900],
     [1440, 900],
-  ])('the lid follows the scroll and the whole notebook stays in frame at %i x %i', async (width, height) => {
+  ])('the lid opens by itself on load and scrolling does not move it at %i x %i', async (width, height) => {
     const { context, page } = await openHome({ width, height }, 'reduce');
-    const data = () => page.locator(stage).evaluate((el) => ({ ...(el as HTMLElement).dataset }));
-    const lid = async () => Number((await data()).lid);
-    const scrollTo = (id: string) =>
-      page.evaluate((target) => document.getElementById(target)!.scrollIntoView({ block: 'center', behavior: 'instant' }), id);
-    const inFrame = async () => {
-      const [x0, y0, x1, y1] = (await data()).frame!.split(',').map(Number) as [number, number, number, number];
-      expect(Math.min(x0, y0)).toBeGreaterThanOrEqual(-1);
-      expect(Math.max(x1, y1)).toBeLessThanOrEqual(1);
-    };
     try {
       await page.waitForSelector(stage, { timeout: 15000 });
-      // The entrance rests at a quarter of the way open.
-      await expect.poll(lid, { timeout: 15000 }).toBeGreaterThanOrEqual(27);
-      let closed = 0;
-      await expect
-        .poll(async () => closed === (closed = await lid()), { timeout: 15000, interval: 700 })
-        .toBe(true);
-      expect(closed).toBeLessThan(70);
-      await inFrame();
-      const before = (await data()).screen;
-      await expect.poll(async () => (await data()).screen, { timeout: 15000 }).not.toBe(before);
-      await scrollTo('lb-chapter-problema');
-      await expect.poll(lid, { timeout: 15000 }).toBeGreaterThan(100);
-      await inFrame();
-      await scrollTo('lb-chapter-automacao');
-      await expect.poll(async () => Number((await data()).lid), { timeout: 15000 }).toBeGreaterThan(105);
-      await page.waitForTimeout(1500);
-      await inFrame();
-      await scrollTo('lb-chapter-resultado');
-      await expect.poll(lid, { timeout: 15000 }).toBeGreaterThan(105);
-      await inFrame();
-      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-      await expect.poll(lid, { timeout: 15000 }).toBeLessThanOrEqual(closed + 2);
+      // On portrait the box sits under the buttons: it only runs once on screen.
+      await page.locator('.lb-nb-stage').scrollIntoViewIfNeeded();
+      await expect.poll(() => lid(page), { timeout: 20000 }).toBe(110);
+      const screen = (await data(page)).screen;
+      await expect.poll(async () => (await data(page)).screen, { timeout: 15000 }).not.toBe(screen);
+      for (const y of [200, 0, 400]) {
+        await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
+        await page.waitForTimeout(200);
+        expect(await lid(page)).toBe(110);
+      }
     } finally {
       await context.close();
     }
-  }, 90000);
+  }, 60000);
+
+  test('frames stop off screen and on a hidden tab', async () => {
+    const { context, page } = await openHome({ width: 1440, height: 900 }, 'no-preference');
+    try {
+      await page.waitForSelector(stage, { timeout: 15000 });
+      await expect.poll(() => lid(page), { timeout: 20000 }).toBe(110);
+      await page.evaluate(() => document.getElementById('perguntas')!.scrollIntoView({ behavior: 'instant' }));
+      expect(await drawnWhileWaiting(page)).toBe(0);
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      const back = await frames(page);
+      await expect.poll(() => frames(page), { timeout: 10000 }).toBeGreaterThan(back);
+      const setHidden = (hidden: boolean) =>
+        page.evaluate((value) => {
+          Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
+          document.dispatchEvent(new Event('visibilitychange'));
+        }, hidden);
+      await setHidden(true);
+      expect(await drawnWhileWaiting(page)).toBe(0);
+      await setHidden(false);
+      const shown = await frames(page);
+      await expect.poll(() => frames(page), { timeout: 10000 }).toBeGreaterThan(shown);
+    } finally {
+      await context.close();
+    }
+  }, 60000);
+
+  test('other routes have no notebook, and coming back draws it again', async () => {
+    const { context, page } = await openHome({ width: 1440, height: 900 }, 'no-preference');
+    try {
+      await page.waitForSelector(stage, { timeout: 15000 });
+      await page.locator('.lb-nav a[href="/contato"]').click();
+      await page.waitForURL('**/contato');
+      await expect.poll(() => page.locator('.lb-nb, .lb-nb-stage canvas').count()).toBe(0);
+      await page.locator('.lb-header .lb-brand').click();
+      await page.waitForSelector(`${stage} canvas`, { timeout: 15000 });
+      expect(await page.locator('.lb-nb-stage canvas').count()).toBe(1);
+    } finally {
+      await context.close();
+    }
+  }, 60000);
 
   test.each(['reduce', 'no-preference'] as const)('motion runs with the system setting on %s', async (setting) => {
     const { context, page } = await openHome({ width: 1440, height: 900 }, setting, 'load');
     try {
-      await page.waitForSelector('.lb-story-stage[data-running="true"] canvas', { timeout: 15000 });
+      await page.waitForSelector(`${stage} canvas`, { timeout: 15000 });
       const reveal = page.locator('#servicos [data-reveal]').first();
       expect(await reveal.evaluate((el) => getComputedStyle(el).opacity)).toBe('0');
       expect(await reveal.evaluate((el) => getComputedStyle(el).transitionDuration)).not.toMatch(/^0s/);
@@ -172,33 +201,37 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     }
   }, 30000);
 
-  test('pausing keeps every text visible and survives a reload', async () => {
+  test('pausing keeps every text visible, freezes an open notebook and survives a reload', async () => {
     const { context, page } = await openHome({ width: 1440, height: 900 }, 'reduce');
     const hidden = () =>
       page.evaluate(() =>
         [...document.querySelectorAll('[data-reveal], [data-enter]')].filter((el) => getComputedStyle(el).opacity !== '1').length,
       );
     try {
+      await page.waitForSelector(stage, { timeout: 15000 });
       await page.locator('.lb-footer').getByRole('button', { name: 'Pausar animação' }).click();
       expect(await hidden()).toBe(0);
-      expect(await page.locator('.lb-story-still').isVisible()).toBe(true);
+      expect(await lid(page)).toBe(110);
       const paused = () => page.evaluate(() => [document.documentElement.dataset.motion, getComputedStyle(document.querySelector('.lb-nav-ind')!, '::before').transitionDuration]);
       expect(await paused()).toEqual(['paused', '0.001s']);
       await page.reload({ waitUntil: 'networkidle' });
       expect(await hidden()).toBe(0);
-      // A visit that starts paused still shows the flow as a still frame, not an empty stage. The reload restores the
-      // footer position at its own pace and the stage only loads on screen, so keep asking for the top.
+      // A visit that starts paused still shows the open notebook with its screen filled. The reload restores the
+      // footer position at its own pace and the scene only draws on screen, so keep asking for the top.
       await expect
         .poll(
           () =>
             page.evaluate(() => {
               window.scrollTo({ top: 0, behavior: 'instant' });
-              return !!document.querySelector('.lb-story-stage[data-running="true"] canvas');
+              return !!document.querySelector('.lb-nb-stage[data-running="true"] canvas');
             }),
           { timeout: 15000, interval: 500 },
         )
         .toBe(true);
-      const canvas = page.locator('.lb-story-stage canvas');
+      expect(await lid(page)).toBe(110);
+      expect((await data(page)).screen).not.toBe('');
+      expect(await drawnWhileWaiting(page)).toBe(0);
+      const canvas = page.locator('.lb-nb-stage canvas');
       // Page clip, so the same area can be captured with the canvas hidden.
       const clip = (await canvas.boundingBox())!;
       const drawn = await page.screenshot({ clip });
@@ -212,10 +245,13 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     }
   }, 60000);
 
-  test('zero CSP violations with motion, hover and keyboard', async () => {
+  test('zero CSP violations with motion, pointer, hover and keyboard', async () => {
     const { context, page } = await openHome({ width: 1440, height: 900 }, 'no-preference');
     try {
-      await page.waitForSelector('.lb-story-stage[data-running="true"]', { timeout: 15000 });
+      await page.waitForSelector(stage, { timeout: 15000 });
+      const box = (await page.locator('.lb-nb-stage').boundingBox())!;
+      await page.mouse.move(box.x + box.width, box.y + box.height / 2);
+      await expect.poll(async () => Number((await data(page)).yaw), { timeout: 15000 }).toBeGreaterThan(0.02);
       await page.locator('.lb-card').first().hover();
       await page.keyboard.press('Tab');
       expect(await cspViolations(page)).toEqual([]);
@@ -224,17 +260,39 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     }
   }, 30000);
 
-  test('losing the WebGL context falls back to the poster', async () => {
+  const still = '.lb-nb-stage img.lb-nb-still';
+  const stillLoaded = (page: Page) =>
+    page.locator(still).evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0);
+
+  test('losing the WebGL context falls back to the still image', async () => {
     const { context, page } = await openHome({ width: 1440, height: 900 }, 'no-preference');
     try {
-      await page.waitForSelector('.lb-story-stage[data-running="true"]', { timeout: 15000 });
+      await page.waitForSelector(stage, { timeout: 15000 });
+      expect(await page.locator(still).count()).toBe(0);
       await page.evaluate(() => {
-        const canvas = document.querySelector<HTMLCanvasElement>('.lb-story-stage canvas')!;
+        const canvas = document.querySelector<HTMLCanvasElement>('.lb-nb-stage canvas')!;
         const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
         gl?.getExtension('WEBGL_lose_context')?.loseContext();
       });
-      await page.waitForSelector('.lb-story-stage[data-running="true"]', { state: 'detached', timeout: 5000 });
-      expect(await page.locator('.lb-poster').isVisible()).toBe(true);
+      await page.waitForSelector(still, { timeout: 5000 });
+      await expect.poll(() => stillLoaded(page)).toBe(true);
+      expect(await page.locator('.lb-nb-stage canvas').count()).toBe(0);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
+  test.each(['model error', 'no WebGL'] as const)('shows the still image on %s', async (failure) => {
+    const { context, page } = await openHome({ width: 390, height: 844 }, 'no-preference');
+    try {
+      if (failure === 'model error') await page.route('**/models/notebook.glb', (route) => route.fulfill({ status: 500 }));
+      else await page.addInitScript('HTMLCanvasElement.prototype.getContext = () => null;');
+      await page.reload({ waitUntil: 'networkidle' });
+      await page.locator('.lb-nb-stage').scrollIntoViewIfNeeded();
+      await page.waitForSelector(still, { timeout: 15000 });
+      await expect.poll(() => stillLoaded(page)).toBe(true);
+      expect(await page.locator('.lb-nb-stage canvas').count()).toBe(0);
+      expect(await cspViolations(page)).toEqual([]);
     } finally {
       await context.close();
     }
@@ -268,42 +326,6 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
       await page.locator('.lb-nav a[href="/contato"]').click();
       await page.waitForURL('**/contato');
       await expect.poll(() => current.count(), slow).toBe(0);
-    } finally {
-      await context.close();
-    }
-  }, 60000);
-
-  test.each([
-    [390, 844],
-    [768, 900],
-    [844, 390],
-  ])('the pause control never covers story text at %i x %i', async (width, height) => {
-    const { context, page } = await openHome({ width, height }, 'no-preference');
-    try {
-      await page.waitForSelector('.lb-story-stage[data-running="true"]', { timeout: 15000 });
-      const end = await page.evaluate(() => document.querySelector<HTMLElement>('.lb-story')!.offsetHeight);
-      const covered: string[] = [];
-      for (let y = 0; y < end; y += 40) {
-        covered.push(
-          ...(await page.evaluate((top) => {
-            window.scrollTo({ top, behavior: 'instant' });
-            const b = document.querySelector('.lb-story-controls button')!.getBoundingClientRect();
-            const walker = document.createTreeWalker(document.querySelector('.lb-story-copy')!, NodeFilter.SHOW_TEXT);
-            const hits: string[] = [];
-            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-              const range = document.createRange();
-              range.selectNodeContents(node);
-              for (const r of range.getClientRects()) {
-                if (r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top) {
-                  hits.push(`${top}: ${node.textContent}`);
-                }
-              }
-            }
-            return hits;
-          }, y)),
-        );
-      }
-      expect(covered).toEqual([]);
     } finally {
       await context.close();
     }

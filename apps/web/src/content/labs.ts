@@ -30,9 +30,6 @@ export const LABS_NAV: readonly LabsNavItem[] = [
 
 export const LABS_CTA: LabsNavItem = { label: 'Começar projeto', to: '/contato' };
 
-/** Message that passes over the notebook as it arrives on the home. */
-export const LABS_OPENING = 'Menos tarefa repetida. Mais operação rodando sozinha.';
-
 export const LABS_HERO = {
   eyebrow: 'KNUST LABS · TECHNOLOGY & AUTOMATION',
   titleLead: 'Tecnologia inteligente.',
@@ -45,25 +42,6 @@ export const LABS_HERO = {
 } as const;
 
 export type LabsIconName = 'automacao' | 'agentes' | 'software' | 'integracoes';
-
-/** Chapters of the scroll story. Each `slug` gives the heading id `lb-chapter-<slug>`. */
-export const LABS_CHAPTERS: readonly { slug: string; title: string; text: string }[] = [
-  {
-    slug: 'problema',
-    title: 'Processos manuais travam o crescimento.',
-    text: 'Planilhas, e-mails e conferências repetidas consomem a equipe e atrasam decisões.',
-  },
-  {
-    slug: 'automacao',
-    title: 'Automação executa o que se repete.',
-    text: 'Leitura, validação e roteamento acontecem em sequência, com regras claras e registro de cada etapa.',
-  },
-  {
-    slug: 'resultado',
-    title: 'Sua equipe volta para o que exige julgamento.',
-    text: 'Exceções chegam para aprovação humana e o histórico fica disponível para consulta.',
-  },
-];
 
 /** Text of the notebook screen. Illustrative: no figures and no client names. */
 export const AGENT_SCREEN = {

@@ -1,4 +1,4 @@
-/* Labs home: hero copy, shared buttons and section headings. Tokens only. Stage and chapters live in story/story.css. */
+/* Labs home: hero copy, shared buttons and section headings. Tokens only. The notebook lives in notebook/notebook.css. */
 .lb-hero { position: relative; isolation: isolate; display: flex; align-items: center; }
 .lb-hero-inner {
   width: 100%;

@@ -1,0 +1,380 @@
+import {
+  ACESFilmicToneMapping,
+  Box3,
+  CanvasTexture,
+  DirectionalLight,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  type Material,
+  PerspectiveCamera,
+  PlaneGeometry,
+  PMREMGenerator,
+  Scene,
+  SRGBColorSpace,
+  Vector3,
+  WebGLRenderer,
+} from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { drawAgentScreen, SCREEN_FONT, screenSize, type ScreenPalette } from './agentScreen';
+import { agentsState } from './agentsState';
+import { fitDistance, LID_OPEN, lidAngle, OPEN_SECONDS, screenGlow } from './notebookMotion';
+
+export interface NotebookScene {
+  setPaused(paused: boolean): void;
+  dispose(): void;
+}
+
+export interface NotebookSceneOptions {
+  /** Context lost or shader failure: the owner disposes and shows the still image. */
+  onFail: () => void;
+  signal: AbortSignal;
+}
+
+/** Lets input and painting through between the heavy synchronous steps of the setup. */
+const breathe = () => new Promise<void>((resolve) => setTimeout(resolve));
+
+const MODEL_URL = '/models/notebook.glb';
+const FOV = 24;
+/** Camera height above the notebook, in radians. */
+const ELEVATION = 0.3;
+/** Turn of the notebook at rest, towards the copy; smaller when it sits under the copy. */
+const REST_YAW = { wide: -0.38, narrow: -0.22 };
+/** Seconds between frames once nothing but the screen is changing. */
+const IDLE_SECONDS = 0.1;
+/** Screen time of the still frame shown while motion is paused. */
+const STILL_SECONDS = 5;
+
+/** Soft pool of light with a dark core right under the base: reads as contact with a surface on a near-black page. */
+function contactShadow(): CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+  const blot = (radius: number, stops: readonly [number, string][]) => {
+    const g = ctx.createRadialGradient(128, 128, 0, 128, 128, radius);
+    for (const [at, color] of stops) g.addColorStop(at, color);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 256);
+  };
+  blot(128, [[0, 'rgba(255, 222, 228, 0.13)'], [0.6, 'rgba(255, 222, 228, 0.06)'], [1, 'rgba(255, 222, 228, 0)']]);
+  blot(100, [[0, 'rgba(0, 0, 0, 0.95)'], [0.55, 'rgba(0, 0, 0, 0.75)'], [1, 'rgba(0, 0, 0, 0)']]);
+  return new CanvasTexture(canvas);
+}
+
+/**
+ * Appends one canvas to `host` and draws the notebook: it opens by time, then the agents work on its screen. Frames
+ * stop while the host is off screen, the tab is hidden or motion is paused. The state is mirrored on `host.dataset`
+ * (lid angle, frames drawn, screen content) so it can be checked from outside. Resolves to undefined when aborted.
+ */
+export async function createNotebookScene(host: HTMLElement, { onFail, signal }: NotebookSceneOptions): Promise<NotebookScene | undefined> {
+  const canvas = document.createElement('canvas');
+  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
+  const cleanups: (() => void)[] = [];
+  let disposed = false;
+  const dispose = (): void => {
+    if (disposed) return;
+    disposed = true;
+    cleanups.reverse().forEach((off) => off());
+    renderer.dispose();
+    renderer.forceContextLoss();
+    canvas.remove();
+  };
+  try {
+    const scene = await assemble(host, canvas, renderer, cleanups, { onFail, signal });
+    if (signal.aborted) {
+      dispose();
+      return undefined;
+    }
+    return { setPaused: scene.setPaused, dispose };
+  } catch (err) {
+    dispose();
+    throw err;
+  }
+}
+
+async function assemble(
+  host: HTMLElement,
+  canvas: HTMLCanvasElement,
+  renderer: WebGLRenderer,
+  cleanups: (() => void)[],
+  { onFail, signal }: NotebookSceneOptions,
+): Promise<{ setPaused(paused: boolean): void }> {
+  let failed = false;
+  const fail = (): void => {
+    if (failed) return;
+    failed = true;
+    // Deferred: never dispose from inside a render call.
+    queueMicrotask(onFail);
+  };
+  renderer.debug.onShaderError = fail;
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.outputColorSpace = SRGBColorSpace;
+  renderer.setClearColor(0x000000, 0);
+  canvas.addEventListener('webglcontextlost', fail);
+  // Removed before forceContextLoss runs, so disposing is not reported as a failure.
+  cleanups.push(() => canvas.removeEventListener('webglcontextlost', fail));
+
+  const [gltf] = await Promise.all([
+    new GLTFLoader().loadAsync(MODEL_URL),
+    document.fonts.load(`600 24px ${SCREEN_FONT}`),
+  ]);
+
+  const stage = new Scene();
+  // Disposed with the scene: every geometry, material and texture reachable from the stage.
+  cleanups.push(() =>
+    stage.traverse((o) => {
+      if (!(o instanceof Mesh)) return;
+      o.geometry.dispose();
+      const material = o.material as Material & { map?: { dispose(): void } | null };
+      material.map?.dispose();
+      material.dispose();
+    }),
+  );
+  const notebook = new Group();
+  notebook.add(gltf.scene);
+  stage.add(notebook);
+
+  const lid = gltf.scene.getObjectByName('lid')!;
+  let screen: Mesh | undefined;
+  gltf.scene.traverse((o) => {
+    if (o instanceof Mesh && (o.material as Material).name === 'screen') screen = o;
+  });
+  if (!lid || !screen) throw new Error('notebook.glb without lid or screen');
+
+  const sheet = document.createElement('canvas');
+  // The screen is at most a few hundred CSS pixels wide: always the layout with two agents and larger text.
+  const { width: sheetWidth, height: sheetHeight } = screenSize(true);
+  sheet.width = sheetWidth;
+  sheet.height = sheetHeight;
+  const ctx = sheet.getContext('2d')!;
+  const texture = new CanvasTexture(sheet);
+  texture.colorSpace = SRGBColorSpace;
+  texture.anisotropy = 8;
+  (screen.material as Material).dispose();
+  const screenMaterial = new MeshBasicMaterial({ map: texture, toneMapped: false });
+  screen.material = screenMaterial;
+
+  await breathe();
+  const pmrem = new PMREMGenerator(renderer);
+  const room = new RoomEnvironment();
+  // Half the default cube size: indistinguishable on brushed metal, a quarter of the pixels to filter.
+  const environment = pmrem.fromScene(room, 0.04, 0.1, 100, { size: 128 });
+  room.dispose();
+  pmrem.dispose();
+  cleanups.push(() => environment.dispose());
+  stage.environment = environment.texture;
+  const key = new DirectionalLight(0xffffff, 1.6);
+  key.position.set(-1, 2, 1.5);
+  const rim = new DirectionalLight(0xffc9cf, 1.2);
+  rim.position.set(1.5, 0.6, -1);
+  stage.add(key, rim);
+
+  // Frame the open notebook; the shadow plane is not part of the fit.
+  lid.rotation.x = (-LID_OPEN * Math.PI) / 180;
+  const box = new Box3().setFromObject(gltf.scene);
+  const target = box.getCenter(new Vector3());
+  gltf.scene.position.set(-target.x, 0, -target.z);
+  target.set(0, target.y, 0);
+  const corners = [box.min.x, box.max.x].flatMap((x) =>
+    [box.min.y, box.max.y].flatMap((y) =>
+      [box.min.z, box.max.z].map((z) => new Vector3(x, y, z).add(gltf.scene.position)),
+    ),
+  );
+  const size = box.getSize(new Vector3());
+  const shadow = new Mesh(
+    new PlaneGeometry(size.x * 1.3, size.z * 1.5),
+    new MeshBasicMaterial({ map: contactShadow(), transparent: true, depthWrite: false, toneMapped: false }),
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = box.min.y - 0.001;
+  notebook.add(shadow);
+
+  const camera = new PerspectiveCamera(FOV, 4 / 3, 0.05, 20);
+  const styles = getComputedStyle(host);
+  const token = (name: string) => styles.getPropertyValue(`--lb-${name}`).trim();
+  const palette: ScreenPalette = {
+    bg: token('bg'),
+    surface: token('surface'),
+    raised: token('raised'),
+    wine: token('wine-500'),
+    coral: token('coral'),
+    ink: token('ink'),
+    muted: token('muted'),
+  };
+
+  let elapsed = 0;
+  let painted = -Infinity;
+  let restYaw = REST_YAW.wide;
+  /** Where the pointer or the finger is turning the notebook, and where it is now. */
+  const aim = { yaw: 0, pitch: 0 };
+  const tilt = { yaw: 0, pitch: 0 };
+  let paused = false;
+  let onScreen = !('IntersectionObserver' in window);
+  let ready = false;
+  let raf = 0;
+  let timer = 0;
+  let last = 0;
+  let frames = 0;
+  let dragFrom: { x: number; yaw: number } | undefined;
+
+  const paint = (): void => {
+    const time = Math.max(0, elapsed - OPEN_SECONDS);
+    painted = elapsed;
+    const state = agentsState(time, 2);
+    drawAgentScreen(ctx, state, { compact: true, palette });
+    texture.needsUpdate = true;
+    host.dataset.screen = state.agents.map((a) => `${a.task}:${a.step}`).join('|');
+  };
+
+  const draw = (): void => {
+    if (elapsed - painted >= IDLE_SECONDS * 0.9) paint();
+    const angle = lidAngle(elapsed);
+    lid.rotation.x = (-angle * Math.PI) / 180;
+    screenMaterial.color.setScalar(screenGlow(elapsed));
+    notebook.rotation.y = restYaw + tilt.yaw;
+    const elevation = ELEVATION + tilt.pitch;
+    const forward = new Vector3(0, Math.sin(elevation), Math.cos(elevation));
+    const up = new Vector3(0, Math.cos(elevation), -Math.sin(elevation));
+    // Fitted at the resting turn, so tilting never makes the camera pump.
+    const axis = new Vector3(0, 1, 0);
+    const points = corners.map((c) => {
+      const p = c.clone().applyAxisAngle(axis, restYaw).sub(target);
+      return [p.x, p.dot(up), p.dot(forward)] as const;
+    });
+    const distance = fitDistance(points, Math.tan((FOV * Math.PI) / 360), camera.aspect) * 1.04;
+    camera.position.copy(target).addScaledVector(forward, distance);
+    camera.lookAt(target);
+    // A tight depth range: the screen sits a hair above its glass.
+    camera.near = distance / 2;
+    camera.far = distance * 2;
+    camera.updateProjectionMatrix();
+    renderer.render(stage, camera);
+    host.dataset.lid = angle.toFixed(1);
+    host.dataset.yaw = tilt.yaw.toFixed(3);
+    host.dataset.frames = String(++frames);
+  };
+
+  const running = () => ready && !paused && onScreen && !document.hidden && !failed;
+  const busy = () =>
+    elapsed < OPEN_SECONDS || !!dragFrom || Math.abs(aim.yaw - tilt.yaw) > 0.002 || Math.abs(aim.pitch - tilt.pitch) > 0.002;
+
+  const halt = (): void => {
+    cancelAnimationFrame(raf);
+    clearTimeout(timer);
+    raf = timer = 0;
+  };
+  const step = (now: number): void => {
+    raf = 0;
+    if (!running()) return;
+    // Clamped, so a stalled tab does not skip the opening.
+    const dt = last ? Math.min((now - last) / 1000, 0.25) : 0;
+    last = now;
+    elapsed += dt;
+    const k = 1 - Math.exp(-dt * 6);
+    tilt.yaw += (aim.yaw - tilt.yaw) * k;
+    tilt.pitch += (aim.pitch - tilt.pitch) * k;
+    draw();
+    // Every display frame while something moves; about ten a second when only the screen changes.
+    if (busy()) raf = requestAnimationFrame(step);
+    else timer = window.setTimeout(() => (raf = requestAnimationFrame(step)), IDLE_SECONDS * 1000);
+  };
+  const update = (): void => {
+    halt();
+    if (!running()) return;
+    last = 0;
+    raf = requestAnimationFrame(step);
+  };
+  const wake = (): void => {
+    if (!timer || !running()) return;
+    clearTimeout(timer);
+    timer = 0;
+    raf = requestAnimationFrame(step);
+  };
+
+  const turn = (yaw: number, pitch: number): void => {
+    if (paused) return;
+    aim.yaw = yaw;
+    aim.pitch = pitch;
+    wake();
+  };
+  const clamp = (v: number, max: number) => Math.min(max, Math.max(-max, v));
+  const onPointerMove = (e: PointerEvent): void => {
+    if (dragFrom) return turn(clamp(dragFrom.yaw + ((e.clientX - dragFrom.x) / host.clientWidth) * 1.6, 0.6), 0);
+    if (e.pointerType !== 'mouse' || !onScreen) return;
+    const r = host.getBoundingClientRect();
+    turn(
+      clamp((e.clientX - (r.left + r.width / 2)) / window.innerWidth, 1) * 0.3,
+      clamp((r.top + r.height / 2 - e.clientY) / window.innerHeight, 1) * 0.1,
+    );
+  };
+  const onPointerDown = (e: PointerEvent): void => {
+    if (e.pointerType !== 'mouse') dragFrom = { x: e.clientX, yaw: tilt.yaw };
+  };
+  const release = (): void => {
+    dragFrom = undefined;
+    turn(0, 0);
+  };
+  const listen = <K extends keyof HTMLElementEventMap>(el: EventTarget, type: K, listener: (e: HTMLElementEventMap[K]) => void) => {
+    el.addEventListener(type, listener as EventListener, { passive: true });
+    cleanups.push(() => el.removeEventListener(type, listener as EventListener));
+  };
+  listen(window, 'pointermove', onPointerMove);
+  listen(document.documentElement, 'pointerleave', release);
+  listen(host, 'pointerdown', onPointerDown);
+  listen(window, 'pointerup', (e) => e.pointerType !== 'mouse' && release());
+  listen(window, 'pointercancel', release);
+  document.addEventListener('visibilitychange', update);
+  cleanups.push(() => document.removeEventListener('visibilitychange', update), halt);
+
+  const resize = (): void => {
+    const { clientWidth: width, clientHeight: height } = host;
+    if (!width || !height) return;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    restYaw = window.matchMedia('(orientation: portrait)').matches ? REST_YAW.narrow : REST_YAW.wide;
+    if (ready) draw();
+  };
+
+  await breathe();
+  if (signal.aborted) return { setPaused: () => {} };
+  resize();
+  paint();
+  await renderer.compileAsync(stage, camera);
+  await breathe();
+  if (signal.aborted) return { setPaused: () => {} };
+
+  host.appendChild(canvas);
+  ready = true;
+  draw();
+  if ('ResizeObserver' in window) {
+    const ro = new ResizeObserver(resize);
+    ro.observe(host);
+    cleanups.push(() => ro.disconnect());
+  }
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      onScreen = entries[entries.length - 1]!.isIntersecting;
+      update();
+    });
+    io.observe(host);
+    cleanups.push(() => io.disconnect());
+  }
+
+  return {
+    setPaused(next: boolean): void {
+      paused = next;
+      if (paused) {
+        // Paused shows the finished picture: lid open, agents mid task.
+        elapsed = Math.max(elapsed, OPEN_SECONDS + STILL_SECONDS);
+        aim.yaw = aim.pitch = tilt.yaw = tilt.pitch = 0;
+        dragFrom = undefined;
+        painted = -Infinity;
+        if (ready) draw();
+      }
+      update();
+    },
+  };
+}

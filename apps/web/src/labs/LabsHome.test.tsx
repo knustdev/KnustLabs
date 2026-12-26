@@ -2,8 +2,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { DIFFERENTIALS, FLOW_STEPS, LABS_CHAPTERS, LABS_FAQ, LABS_SECTION_IDS, LEGACY_SETUP_HASHES, PROBLEMS, PROCESS } from '../content/labs';
+import { DIFFERENTIALS, FLOW_STEPS, LABS_FAQ, LABS_SECTION_IDS, LEGACY_SETUP_HASHES, PROBLEMS, PROCESS } from '../content/labs';
 import { LabsHome } from '../pages/LabsHome';
+import { LabsFooter } from './LabsFooter';
 
 const html = renderToStaticMarkup(
   <MemoryRouter>
@@ -95,20 +96,32 @@ describe('LabsHome markup', () => {
     expect(index).toMatch(/<noscript>.*href="\/contato".*href="\/setup"/);
   });
 
-  it('uses no inline style (CSP) and hides the story stage from assistive tech', () => {
+  it('uses no inline style (CSP) and reserves a decorative notebook box, with no canvas or image before loading', () => {
     expect(html).not.toContain('style=');
-    expect(html).toContain('class="lb-story-stage" aria-hidden="true"');
+    expect(html).toContain('class="lb-nb-stage" aria-hidden="true"');
     expect(html).toContain('<svg');
     expect(html).not.toContain('lb-float');
     expect(html).not.toContain('lp-globe');
     expect(html).not.toContain('<canvas');
+    expect(html).not.toContain('notebook-still');
   });
 
-  it('renders the story chapters as h2 with ids outside the section ids', () => {
-    for (const c of LABS_CHAPTERS) {
-      expect(html).toContain(`<h2 id="lb-chapter-${c.slug}" class="lb-h2">${c.title}</h2>`);
-      expect(LABS_SECTION_IDS as readonly string[]).not.toContain(`lb-chapter-${c.slug}`);
-    }
-    expect(html.match(/<h1[ >]/g)).toHaveLength(1);
+  it('keeps the notebook inside the hero, with no scroll story', () => {
+    const hero = html.slice(html.indexOf('class="lb-hero"'), html.indexOf('<section id="desafios"'));
+    expect(hero).toContain('lb-nb-stage');
+    expect(html).not.toContain('lb-story');
+    expect(html).not.toContain('lb-chapter');
+  });
+
+  it('credits the 3D model author and licence in the footer', () => {
+    const footer = renderToStaticMarkup(
+      <MemoryRouter>
+        <LabsFooter />
+      </MemoryRouter>,
+    );
+    expect(footer).toContain('timblewee');
+    expect(footer).toContain('href="https://sketchfab.com/3d-models/macbook-pro-13-inch-2020-efab224280fd4c3993c808107f7c0b38"');
+    expect(footer).toContain('href="https://creativecommons.org/licenses/by/4.0/"');
+    expect(footer).toContain('modificado');
   });
 });
