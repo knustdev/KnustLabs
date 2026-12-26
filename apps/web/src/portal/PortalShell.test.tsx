@@ -85,7 +85,7 @@ test('shell mounts the toast region inside .kp-shell', () => {
       <PortalShell />
     </MemoryRouter>,
   );
-  expect(h.indexOf('class="kp-toast-region"')).toBeGreaterThan(h.indexOf('class="kp-shell"'));
+  expect(h.indexOf('class="ui-toast-region"')).toBeGreaterThan(h.indexOf('class="kp-shell"'));
 });
 
 test('portal.css uses only --kp-* tokens for the replaced variables and no glass card', () => {

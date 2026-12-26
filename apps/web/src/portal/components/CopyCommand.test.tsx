@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CopyCommand } from './CopyCommand';
-import { ToastProvider } from './Toast';
+import { ToastProvider } from '../../components/Toast';
 
 describe('CopyCommand', () => {
   it('renders the command, a Copiar button and a polite live region', () => {

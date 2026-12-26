@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom';
 import { Button } from '../../components/Button';
 import { fetchDownloads, fetchLicense, fetchPayments, formatDate, planName, type DownloadCopy, type Entitlement, type LicenseInfo, type PaymentItem } from '../../lib/account';
 import { AssistantDock } from '../assistant/AssistantDock';
-import { Callout } from '../components/Callout';
+import { EmptyState } from '../../components/EmptyState';
+import { ErrorState } from '../../components/ErrorState';
 import { PageHeader } from '../components/PageHeader';
 import { PortalState } from '../components/PortalState';
-import { canRetry, remoteMessage, RETRY_LABEL } from '../components/RemoteFallback';
+import { canRetry, remoteMessage } from '../components/RemoteFallback';
 import { PORTAL_NAV } from '../nav';
 import { useBillingPortal } from '../useBillingPortal';
 import { usePortalData, type PortalData, type PortalStatus } from '../usePortalData';
@@ -83,32 +84,25 @@ function Chip({ tone, children }: { tone: 'on' | 'off'; children: ReactNode }) {
 type Retryable<R> = R & { retry?: () => void };
 type Failed = Retryable<Exclude<Remote<unknown>, { status: 'loading' | 'ready' }>>;
 
-/** Mensagem curta de um card ou gráfico cuja fonte falhou, com "Tentar novamente" só quando faz sentido. */
-function RemoteLine({ remote }: { remote: Failed }) {
-  return (
-    <p className="kp-ov-card-text" role={remote.status === 'error' ? 'alert' : undefined}>
-      {remoteMessage(remote)}
-      {remote.retry && canRetry(remote) && (
-        <>
-          {' '}
-          <button type="button" className="kp-ov-text-link" onClick={remote.retry}>
-            {RETRY_LABEL}
-          </button>
-        </>
-      )}
-    </p>
-  );
+/** Estado de um card ou gráfico cuja fonte não carregou: falha com "Tentar novamente", ou "Em breve" neutro sem backend. */
+function RemoteLine({ label, failure, remote }: { label: string; failure: string; remote: Failed }) {
+  if (remote.status === 'error')
+    return <ErrorState title={failure} message={remoteMessage(remote)} onRetry={remote.retry && canRetry(remote) ? remote.retry : undefined} />;
+  return <EmptyState title={label} description={remoteMessage(remote)} />;
 }
 
 /** Card de resumo: título, ícone, estado (carregando/indisponível/dado), indicador e ação relacionada. */
 function SummaryCard({
   title,
+  failure,
   iconPath,
   remote,
   children,
   action,
 }: {
   title: string;
+  /** Frase completa mostrada quando a consulta falha (ex.: "Não foi possível carregar a licença"). */
+  failure: string;
   iconPath: string[];
   remote: Retryable<Remote<unknown>>;
   children?: ReactNode;
@@ -121,7 +115,7 @@ function SummaryCard({
         <h2 className="kp-ov-card-title">{title}</h2>
       </header>
       {remote.status === 'loading' && <p className="kp-ov-card-text">Carregando…</p>}
-      {remote.status !== 'loading' && remote.status !== 'ready' && <RemoteLine remote={remote} />}
+      {remote.status !== 'loading' && remote.status !== 'ready' && <RemoteLine label={title} failure={failure} remote={remote} />}
       {remote.status === 'ready' && children}
       <div className="kp-ov-card-action">{action}</div>
     </section>
@@ -190,7 +184,7 @@ function UsageChart({ downloads, now }: { downloads: Retryable<Remote<DownloadCo
         </div>
       </header>
       {downloads.status === 'loading' && <p className="kp-ov-card-text">Carregando…</p>}
-      {downloads.status !== 'loading' && downloads.status !== 'ready' && <RemoteLine remote={downloads} />}
+      {downloads.status !== 'loading' && downloads.status !== 'ready' && <RemoteLine label="Cópias por dia" failure="Não foi possível carregar as cópias por dia" remote={downloads} />}
       {downloads.status === 'ready' && total === 0 && <p className="kp-ov-card-text">Nenhuma cópia gerada nos últimos {days} dias.</p>}
       {downloads.status === 'ready' && total > 0 && (
         <figure className="kp-ov-plot">
@@ -238,6 +232,7 @@ export interface OverviewViewProps {
   downloads: Retryable<Remote<DownloadCopy[]>>;
   payments: Retryable<Remote<PaymentItem[]>>;
   entitlementError?: PortalData['entitlementError'];
+  entitlementRetry?: () => void;
   portalBusy?: boolean;
   portalError?: boolean;
   onManage: () => void;
@@ -253,6 +248,7 @@ export function OverviewView({
   downloads,
   payments,
   entitlementError = null,
+  entitlementRetry,
   portalBusy = false,
   portalError = false,
   onManage,
@@ -262,11 +258,11 @@ export function OverviewView({
   const [filter, setFilter] = useState<ActivityFilter>('all');
   const lic = license.status === 'ready' ? license.data : null;
   const subEnd = ent?.kind === 'subscription' && ent.currentPeriodEnd ? formatDate(ent.currentPeriodEnd) : null;
-  const entRemote: Remote<unknown> = ent
+  const entRemote: Retryable<Remote<unknown>> = ent
     ? { status: 'ready', data: ent }
     : status === 'loading'
       ? { status: 'loading' }
-      : (entitlementError ?? { status: 'error', kind: 'server', retryable: false });
+      : { ...(entitlementError ?? { status: 'error', kind: 'server', retryable: false }), retry: entitlementRetry };
   const copiesCount = downloads.status === 'ready' ? downloads.data.length : 0;
   const lastPayment = payments.status === 'ready' ? (payments.data[0] ?? null) : null;
   const allActivity = buildActivity(payments, downloads);
@@ -346,7 +342,7 @@ export function OverviewView({
         ) : activityLoading ? (
           <PortalState variant="loading" title="Carregando atividade" />
         ) : activityFailed ? (
-          <RemoteLine remote={activityFailed} />
+          <RemoteLine label="Atividade recente" failure="Não foi possível carregar a atividade recente" remote={activityFailed} />
         ) : allActivity.length > 0 ? (
           <p className="kp-ov-card-text">Nenhum item neste filtro.</p>
         ) : (
@@ -357,6 +353,7 @@ export function OverviewView({
       <div className="kp-ov-grid">
         <SummaryCard
           title="Produto"
+          failure="Não foi possível carregar o produto"
           iconPath={navItem('/conta/produto')?.icon ?? []}
           remote={entRemote}
           action={<Link to="/conta/produto" className="kp-ov-text-link">Ver produto</Link>}
@@ -367,6 +364,7 @@ export function OverviewView({
 
         <SummaryCard
           title="Licença"
+          failure="Não foi possível carregar a licença"
           iconPath={navItem('/conta/licenca')?.icon ?? []}
           remote={license}
           action={<Link to="/conta/licenca" className="kp-ov-text-link">Ver licença</Link>}
@@ -381,6 +379,7 @@ export function OverviewView({
 
         <SummaryCard
           title="Cópias 24 h"
+          failure="Não foi possível carregar as cópias das últimas 24 h"
           iconPath={navItem('/conta/downloads')?.icon ?? []}
           remote={license}
           action={<Link to="/conta/licenca" className="kp-ov-text-link">Ver limite</Link>}
@@ -400,6 +399,7 @@ export function OverviewView({
 
         <SummaryCard
           title="Modalidade"
+          failure="Não foi possível carregar a modalidade"
           iconPath={navItem('/conta/assinatura')?.icon ?? []}
           remote={entRemote}
           action={
@@ -434,6 +434,7 @@ export function OverviewView({
 
         <SummaryCard
           title="Downloads"
+          failure="Não foi possível carregar os downloads"
           iconPath={navItem('/conta/downloads')?.icon ?? []}
           remote={downloads}
           action={<Link to="/conta/downloads" className="kp-ov-text-link">Ver downloads</Link>}
@@ -444,6 +445,7 @@ export function OverviewView({
 
         <SummaryCard
           title="Último pagamento"
+          failure="Não foi possível carregar o último pagamento"
           iconPath={navItem('/conta/assinatura')?.icon ?? []}
           remote={payments}
           action={<Link to="/conta/assinatura" className="kp-ov-text-link">Ver cobrança</Link>}
@@ -478,17 +480,12 @@ export function OverviewView({
         ))}
       </section>
 
-
-      <section className="kp-ov-section" aria-labelledby="ov-news">
-        <h2 id="ov-news" className="kp-ov-h">Comunicados</h2>
-        <Callout tone="notice" title="Nenhum comunicado publicado" />
-      </section>
     </>
   );
 }
 
 export function Overview() {
-  const { token, status, entitlement, entitlementError, logout } = usePortalData();
+  const { token, status, entitlement, entitlementError, retry, logout } = usePortalData();
   const license = useRemote(fetchLicense, token);
   const downloads = useRemote(fetchDownloads, token);
   const payments = useRemote(fetchPayments, token);
@@ -500,6 +497,7 @@ export function Overview() {
         status={status}
         entitlement={entitlement}
         entitlementError={entitlementError}
+        entitlementRetry={retry}
         license={license}
         downloads={downloads}
         payments={payments}

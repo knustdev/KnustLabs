@@ -42,7 +42,7 @@ describe('License', () => {
     const h = render('ready', active);
     expect(h).toContain('Minha licença');
     expect(h).toContain('Dispositivos');
-    expect(h).toContain('Gestão de dispositivos indisponível: o instalador não registra ativações.');
+    expect(h).toContain('O instalador ainda não registra ativações de dispositivos.');
     expect(h).not.toMatch(/<button[^>]*>Gerenciar/);
   });
 

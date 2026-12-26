@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { DataList, Table, type DataListItem, type TableColumn } from '../../components/DataList';
+import { DataList, type DataListItem } from '../../components/DataList';
+import { Table, type TableColumn } from '../../components/Table';
+import { EmptyState } from '../../components/EmptyState';
 import { fetchDownloads, fetchLicense, formatDate, planName, type DownloadCopy, type Entitlement, type LicenseInfo } from '../../lib/account';
 import { PageHeader } from '../components/PageHeader';
 import { PortalState } from '../components/PortalState';
-import { useToast } from '../components/Toast';
+import { useToast } from '../../components/Toast';
 import { usePortalData, type PortalStatus } from '../usePortalData';
 import { RemoteFallback } from '../components/RemoteFallback';
 import { useRemote, type Remote } from '../useRemote';
@@ -101,9 +103,9 @@ function LicenseDetails({ license }: { license: Remote<LicenseInfo> & { retry?: 
 }
 
 const HISTORY_COLUMNS: TableColumn<DownloadCopy>[] = [
-  { key: 'id', header: 'Identificador', cell: (c) => <code className="kp-license-wrap">{c.id}</code> },
-  { key: 'plan', header: 'Plano', cell: (c) => planName(c.planId) },
-  { key: 'date', header: 'Data', cell: (c) => formatDate(c.createdAt) ?? '—' },
+  { key: 'id', header: 'Identificador', render: (c) => <code className="kp-license-wrap">{c.id}</code> },
+  { key: 'plan', header: 'Plano', render: (c) => planName(c.planId) },
+  { key: 'date', header: 'Data', render: (c) => formatDate(c.createdAt) ?? '—' },
 ];
 
 function CopyHistory({ copies }: { copies: Remote<DownloadCopy[]> & { retry?: () => void } }) {
@@ -117,7 +119,7 @@ function CopyHistory({ copies }: { copies: Remote<DownloadCopy[]> & { retry?: ()
     );
   return (
     <Section id="license-history" title="Histórico" note="Cada cópia emitida para esta conta.">
-      <Table caption="Cópias emitidas para esta conta" columns={HISTORY_COLUMNS} rows={copies.data} rowKey={(c) => c.id} />
+      <Table caption="Cópias emitidas para esta conta" columns={HISTORY_COLUMNS} rows={copies.data} getRowKey={(c) => c.id} />
     </Section>
   );
 }
@@ -153,7 +155,7 @@ export function LicenseView({
         </Section>
         <LicenseDetails license={license} />
         <Section id="license-devices" title="Dispositivos" tone="secondary">
-          <p className="kp-license-note">Gestão de dispositivos indisponível: o instalador não registra ativações.</p>
+          <EmptyState title="Em breve" description="O instalador ainda não registra ativações de dispositivos." />
         </Section>
         <CopyHistory copies={copies} />
         <Section id="license-actions" title="Ações disponíveis" tone="secondary">
