@@ -224,12 +224,12 @@ export const TRUST: readonly TrustItem[] = [
   },
   {
     title: 'Regras contra vazamento de segredos',
-    description: 'Agentes são proibidos de imprimir ou gravar segredos, tokens e dados pessoais.',
+    description: 'As regras do pacote proíbem agentes de imprimir ou gravar segredos, tokens e dados pessoais.',
     status: 'disponivel',
   },
   {
     title: 'Distribuição controlada e licenças',
-    description: 'Download privado e licenças por conta. Em desenvolvimento.',
+    description: 'Download privado e licenças vinculadas à assinatura. Em desenvolvimento.',
     status: 'planejado',
   },
   {
@@ -298,7 +298,7 @@ export const FOOTER_LINKS = [
 
 /** Checkout "Sobre o Setup": only facts already stated in the package copy above; anything undefined is "planejado". */
 export const SETUP_DETAILS = {
-  requirements: ['Node.js e Git instalados.', 'Claude Code, Codex ou ambos instalados.'],
+  requirements: ['Node.js 20+, Git e GitHub CLI instalados.', 'Claude Code, Codex ou ambos instalados.'],
   install: [
     'O instalador configura o Claude Code, o Codex ou os dois, a partir do mesmo pacote.',
     'Antes de alterar arquivos, salva uma cópia de segurança e pede o aceite da licença.',

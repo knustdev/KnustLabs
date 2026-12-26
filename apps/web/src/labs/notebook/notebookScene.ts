@@ -65,7 +65,8 @@ function contactShadow(): CanvasTexture {
 /**
  * Appends one canvas to `host` and draws the notebook: it opens by time, then the agents work on its screen. Frames
  * stop while the host is off screen, the tab is hidden or motion is paused. The state is mirrored on `host.dataset`
- * (lid angle, frames drawn, screen content) so it can be checked from outside. Resolves to undefined when aborted.
+ * (lid angle, frames drawn, screen content) so it can be checked from outside. Resolves to undefined when aborted, and
+ * rejects if the context is lost during the setup; both free the renderer without waiting for a pending compile.
  */
 export async function createNotebookScene(host: HTMLElement, { onFail, signal }: NotebookSceneOptions): Promise<NotebookScene | undefined> {
   const canvas = document.createElement('canvas');
@@ -80,16 +81,24 @@ export async function createNotebookScene(host: HTMLElement, { onFail, signal }:
     renderer.forceContextLoss();
     canvas.remove();
   };
+  const settled = new AbortController();
+  // compileAsync never settles on a lost or stuck context, so the setup races against both ways out.
+  const interrupted = new Promise<never>((_, reject) => {
+    const options = { signal: settled.signal };
+    signal.addEventListener('abort', () => reject(signal.reason), options);
+    canvas.addEventListener('webglcontextlost', () => reject(new Error('WebGL context lost')), options);
+  });
   try {
-    const scene = await assemble(host, canvas, renderer, cleanups, { onFail, signal });
-    if (signal.aborted) {
-      dispose();
-      return undefined;
-    }
+    signal.throwIfAborted();
+    const scene = await Promise.race([assemble(host, canvas, renderer, cleanups, { onFail, signal }), interrupted]);
+    signal.throwIfAborted();
     return { setPaused: scene.setPaused, dispose };
   } catch (err) {
     dispose();
+    if (signal.aborted) return undefined;
     throw err;
+  } finally {
+    settled.abort();
   }
 }
 
@@ -119,6 +128,8 @@ async function assemble(
     new GLTFLoader().loadAsync(MODEL_URL),
     document.fonts.load(`600 24px ${SCREEN_FONT}`),
   ]);
+  // Past an abort the renderer is gone: every await is followed by this, so nothing is built for it.
+  signal.throwIfAborted();
 
   const stage = new Scene();
   // Disposed with the scene: every geometry, material and texture reachable from the stage.
@@ -156,6 +167,7 @@ async function assemble(
   screen.material = screenMaterial;
 
   await breathe();
+  signal.throwIfAborted();
   const pmrem = new PMREMGenerator(renderer);
   const room = new RoomEnvironment();
   // Half the default cube size: indistinguishable on brushed metal, a quarter of the pixels to filter.
@@ -217,6 +229,7 @@ async function assemble(
   let last = 0;
   let frames = 0;
   let dragFrom: { x: number; yaw: number } | undefined;
+  let stopped = false;
 
   const paint = (): void => {
     const time = Math.max(0, elapsed - OPEN_SECONDS);
@@ -255,7 +268,7 @@ async function assemble(
     host.dataset.frames = String(++frames);
   };
 
-  const running = () => ready && !paused && onScreen && !document.hidden && !failed;
+  const running = () => ready && !stopped && !paused && onScreen && !document.hidden && !failed;
   const busy = () =>
     elapsed < OPEN_SECONDS || !!dragFrom || Math.abs(aim.yaw - tilt.yaw) > 0.002 || Math.abs(aim.pitch - tilt.pitch) > 0.002;
 
@@ -263,6 +276,16 @@ async function assemble(
     cancelAnimationFrame(raf);
     clearTimeout(timer);
     raf = timer = 0;
+  };
+  /** The only place a frame is asked for: whatever was pending is cancelled first, so there is one loop at most. */
+  const schedule = (idle = false): void => {
+    halt();
+    if (!idle) raf = requestAnimationFrame(step);
+    else
+      timer = window.setTimeout(() => {
+        timer = 0;
+        schedule();
+      }, IDLE_SECONDS * 1000);
   };
   const step = (now: number): void => {
     raf = 0;
@@ -276,20 +299,16 @@ async function assemble(
     tilt.pitch += (aim.pitch - tilt.pitch) * k;
     draw();
     // Every display frame while something moves; about ten a second when only the screen changes.
-    if (busy()) raf = requestAnimationFrame(step);
-    else timer = window.setTimeout(() => (raf = requestAnimationFrame(step)), IDLE_SECONDS * 1000);
+    schedule(!busy());
   };
   const update = (): void => {
     halt();
     if (!running()) return;
     last = 0;
-    raf = requestAnimationFrame(step);
+    schedule();
   };
   const wake = (): void => {
-    if (!timer || !running()) return;
-    clearTimeout(timer);
-    timer = 0;
-    raf = requestAnimationFrame(step);
+    if (timer && running()) schedule();
   };
 
   const turn = (yaw: number, pitch: number): void => {
@@ -325,7 +344,13 @@ async function assemble(
   listen(window, 'pointerup', (e) => e.pointerType !== 'mouse' && release());
   listen(window, 'pointercancel', release);
   document.addEventListener('visibilitychange', update);
-  cleanups.push(() => document.removeEventListener('visibilitychange', update), halt);
+  cleanups.push(
+    () => document.removeEventListener('visibilitychange', update),
+    () => {
+      stopped = true;
+      halt();
+    },
+  );
 
   const resize = (): void => {
     const { clientWidth: width, clientHeight: height } = host;
@@ -339,12 +364,12 @@ async function assemble(
   };
 
   await breathe();
-  if (signal.aborted) return { setPaused: () => {} };
+  signal.throwIfAborted();
   resize();
   paint();
   await renderer.compileAsync(stage, camera);
   await breathe();
-  if (signal.aborted) return { setPaused: () => {} };
+  signal.throwIfAborted();
 
   host.appendChild(canvas);
   ready = true;

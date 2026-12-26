@@ -136,7 +136,7 @@ export const SERVICES: readonly Service[] = [
   {
     slug: 'desenvolvimento-web',
     title: 'Desenvolvimento web',
-    summary: 'Sites e portais rápidos, legíveis e acessíveis.',
+    summary: 'Sites e portais, com foco em velocidade, leitura e acessibilidade.',
     problems: ['Site que não explica a empresa', 'Visitas que não viram contato', 'Portal isolado da operação'],
     examples: ['Sites institucionais', 'Páginas de venda', 'Portais empresariais', 'Aplicações web', 'Páginas interativas'],
     deliverables: ['Site ou portal publicado', 'Conteúdo organizado', 'Orientação de manutenção'],
@@ -311,7 +311,7 @@ export const PROCESS: readonly ProcessStep[] = [
   { order: 1, title: 'Diagnóstico', description: 'Mapeamos a operação, os sistemas e o problema.' },
   { order: 2, title: 'Planejamento', description: 'Definimos escopo, arquitetura e ordem das entregas.' },
   { order: 3, title: 'Desenvolvimento', description: 'Construímos em etapas, com você acompanhando.' },
-  { order: 4, title: 'Testes e validação', description: 'Testamos tudo contra o escopo.' },
+  { order: 4, title: 'Testes e validação', description: 'Testamos a entrega contra o escopo.' },
   { order: 5, title: 'Entrega', description: 'Publicamos e entregamos a documentação.' },
 ];
 
@@ -328,7 +328,7 @@ export const DIFFERENTIALS: readonly Differential[] = [
   { slug: 'seguranca-na-arquitetura', title: 'Segurança no desenho', description: 'Acessos, dados e segredos são definidos na arquitetura.' },
   { slug: 'documentacao', title: 'Documentação', description: 'Você recebe instruções de uso e manutenção.' },
   { slug: 'comunicacao', title: 'Comunicação', description: 'Você acompanha o andamento do trabalho.' },
-  { slug: 'arquitetura-evolutiva', title: 'Pronto para crescer', description: 'Novas funções entram sem reescrever tudo.' },
+  { slug: 'arquitetura-evolutiva', title: 'Pronto para crescer', description: 'Estrutura pensada para receber novas funções.' },
 ];
 
 export const DIFFERENTIALS_SECTION = { id: 'diferenciais', eyebrow: 'DIFERENCIAIS', title: 'O que vale em todo projeto.' } as const;

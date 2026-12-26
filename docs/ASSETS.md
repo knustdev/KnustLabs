@@ -106,7 +106,7 @@ Os olhos do modelo (`eye.L/.R`, esferas de 0,0117 m de raio) não são exportado
 - Página: https://sketchfab.com/3d-models/macbook-pro-13-inch-2020-efab224280fd4c3993c808107f7c0b38
 - Download: cópia em https://github.com/yashrajbharti/Macbook-model-3d-animation, commit `6a0fb3b7aaccc0aeffd36ce3b624637f6f366189` (`scene.gltf` e `scene.bin`; texturas não baixadas).
 - SHA-256: `scene.gltf` `6c103b1e941a7c5a2f13c846edb249eb10d6c14c11f6de85542f9d35b3b8c04a`; `scene.bin` `73281c44db18f6b191448e9d5475d0cb5002d7e7076487e062c727c3274e0266`.
-- Modificado: sem texturas, animação e luzes; sem logotipo e letreiros de marca; materiais refeitos; grade dos alto-falantes e malha simplificadas; tampa em nó próprio (`lid`, dobradiça na origem); tela com UV de 0 a 1.
+- Modificado: sem texturas, animação e luzes; sem logotipo e letreiros de marca; materiais refeitos; grade dos alto-falantes, teclas e plástico simplificados (o deck não: a simplificação deformava a borda frontal); filete plano sobre o sulco do trackpad; tampa em nó próprio (`lid`, dobradiça na origem); tela com UV de 0 a 1.
 
 ### Texto de crédito (obrigatório)
 
@@ -156,7 +156,44 @@ const MATERIALS = {
   bezel: [[0.003, 0.003, 0.003], 0, 0.18],
   legend: [[0.42, 0.42, 0.44], 0, 0.6],
   screen: [[0, 0, 0], 0, 0.3],
+  groove: [[0.09, 0.095, 0.105], 1, 0.45],
 };
+
+/**
+ * The trackpad outline in the source deck is a 0.2 mm groove: under a pixel on screen, it showed up as a dashed line.
+ * A flat rounded-rectangle ring, 0.7 mm wide, covers it just above the deck and antialiases as one continuous line.
+ */
+function trackpadRing() {
+  const [halfWidth, back, front, corner, half, y, steps] = [0.0671, 0.0207, 0.1001, 0.0022, 0.00035, 0.01069, 8];
+  const loop = (grow) => {
+    const r = corner + grow;
+    // Corner centres with the angle each arc starts at, walking the outline once.
+    return [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]].flatMap(([sx, sz, quarter]) => {
+      const cx = sx * (halfWidth - corner);
+      const cz = sz > 0 ? front - corner : back + corner;
+      return Array.from({ length: steps + 1 }, (_, i) => {
+        const a = ((quarter + i / steps) * Math.PI) / 2;
+        return [cx + r * Math.cos(a), y, cz + r * Math.sin(a)];
+      });
+    });
+  };
+  const outer = loop(half);
+  const inner = loop(-half);
+  const n = outer.length;
+  const indices = [];
+  // Counter-clockwise seen from above, so the face that shows is the front one.
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    indices.push(i, n + j, j, i, n + i, n + j);
+  }
+  const buffer = src.getRoot().listBuffers()[0];
+  const accessor = (array, type) => src.createAccessor().setType(type).setArray(array).setBuffer(buffer);
+  return src
+    .createPrimitive()
+    .setAttribute('POSITION', accessor(new Float32Array([...outer, ...inner].flat()), 'VEC3'))
+    .setAttribute('NORMAL', accessor(new Float32Array(Array.from({ length: 2 * n }, () => [0, 1, 0]).flat()), 'VEC3'))
+    .setIndices(accessor(new Uint32Array(indices), 'SCALAR'));
+}
 
 /** The speaker grille is ~2000 separate flat dots of up to 20 triangles each: one quad per dot looks the same. */
 function flattenDots(prim) {
@@ -250,13 +287,15 @@ for (const [group, table] of Object.entries(KEEP)) {
         if (index === 10) flattenDots(prim);
         weldPrimitive(prim);
         const tris = prim.getIndices().getCount() / 3;
-        // The deck (speaker holes, key wells) and the keys are by far the heaviest meshes.
-        if (tris > 3000) simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio: 0.2, error: 0.004 });
+        // The speaker holes and the keys are by far the heaviest meshes.
+        // The deck is left whole: simplifying it bent the front lip and broke the trackpad outline.
+        if (tris > 3000 && index !== 9) simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio: 0.2, error: 0.004 });
         console.log('mesh', index, tris, '->', prim.getIndices().getCount() / 3, prim.getAttribute('POSITION').getCount());
       }
       byMaterial.set(name, [...(byMaterial.get(name) ?? []), prim]);
     }
   }
+  if (group === 'base') byMaterial.set('groove', [trackpadRing()]);
   const out = doc.createMesh(`${group}-mesh`);
   for (const [name, prims] of byMaterial) {
     let joined = prims.length > 1 ? joinPrimitives(prims) : prims[0];
@@ -288,7 +327,7 @@ for (const mesh of doc.getRoot().listMeshes()) {
 console.log('hinge', hinge);
 ```
 
-Resultado: 300.196 bytes, sem imagens, `KHR_mesh_quantization`.
+Resultado: 398.888 bytes, sem imagens, `KHR_mesh_quantization`.
 
 ## Fontes (redesign)
 

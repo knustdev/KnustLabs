@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
+import { chromium, type Browser, type BrowserContext, type ElementHandle, type Page } from 'playwright';
 import { build, preview, type PreviewServer } from 'vite';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 
@@ -177,9 +177,10 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
       await page.waitForSelector(stage, { timeout: 15000 });
       await page.locator('.lb-nav a[href="/contato"]').click();
       await page.waitForURL('**/contato');
-      await expect.poll(() => page.locator('.lb-nb, .lb-nb-stage canvas').count()).toBe(0);
+      // Software WebGL can hold the main thread past the default poll window while the route swaps.
+      await expect.poll(() => page.locator('.lb-nb, .lb-nb-stage canvas').count(), { timeout: 15000 }).toBe(0);
       await page.locator('.lb-header .lb-brand').click();
-      await page.waitForSelector(`${stage} canvas`, { timeout: 15000 });
+      await page.waitForSelector(`${stage} canvas`, { timeout: 30000 });
       expect(await page.locator('.lb-nb-stage canvas').count()).toBe(1);
     } finally {
       await context.close();
@@ -297,6 +298,118 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
       await context.close();
     }
   }, 30000);
+
+  // Regression: a pointermove landing between the idle timeout and its frame used to start a second loop.
+  test('pointer moves with pauses keep one frame loop, and none survives leaving the home', async () => {
+    const { context, page } = await openHome({ width: 1440, height: 900 }, 'no-preference');
+    try {
+      await page.waitForSelector(stage, { timeout: 15000 });
+      await expect.poll(() => lid(page), { timeout: 20000 }).toBe(110);
+      // Lands a pointer move right after the idle timer fires and before its frame, the window where a second loop
+      // used to be born. Five hits: up to 32 loops on the old scheduler.
+      await page.evaluate(() => {
+        const original = window.setTimeout.bind(window);
+        let hits = 5;
+        window.setTimeout = ((handler: () => void, ms?: number) =>
+          original(() => {
+            handler();
+            if (ms === 100 && hits > 0) {
+              hits--;
+              window.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', clientX: 900, clientY: 300 }));
+            }
+          }, ms)) as typeof window.setTimeout;
+      });
+      await page.waitForTimeout(1500);
+      const rate = async (el: ElementHandle) => {
+        const read = () => el.evaluate((node) => Number((node as HTMLElement).dataset.frames));
+        const before = await read();
+        await page.waitForTimeout(3000);
+        return ((await read()) - before) / 3;
+      };
+      const host = (await page.$('.lb-nb-stage'))!;
+      const idle = await rate(host);
+      expect(idle).toBeGreaterThan(0);
+      expect(idle, 'idle frames per second').toBeLessThanOrEqual(12);
+      await page.locator('.lb-nav a[href="/contato"]').click();
+      await page.waitForURL('**/contato');
+      await expect.poll(() => page.locator('.lb-nb').count(), { timeout: 10000 }).toBe(0);
+      const gone = await rate(host);
+      expect(gone, 'frames per second after leaving').toBe(0);
+    } finally {
+      await context.close();
+    }
+  }, 60000);
+
+  // Shaders that never report ready keep compileAsync pending, as a stuck driver would.
+  const stuckCompile = `
+    window.__polls = 0;
+    const getExtension = WebGL2RenderingContext.prototype.getExtension;
+    WebGL2RenderingContext.prototype.getExtension = function (name) {
+      return name === 'KHR_parallel_shader_compile' ? { COMPLETION_STATUS_KHR: 0x91b1 } : getExtension.call(this, name);
+    };
+    const getProgramParameter = WebGL2RenderingContext.prototype.getProgramParameter;
+    WebGL2RenderingContext.prototype.getProgramParameter = function (program, name) {
+      if (name !== 0x91b1) return getProgramParameter.call(this, program, name);
+      window.__polls++;
+      window.__gl = this;
+      return false;
+    };
+  `;
+  const polls = (page: Page) => page.evaluate(() => (window as unknown as { __polls: number }).__polls);
+  /** The notebook renderer is the one context that asks for the compile status. */
+  const contextLost = (page: Page) => page.evaluate(() => (window as unknown as { __gl: WebGL2RenderingContext }).__gl.isContextLost());
+  async function openStuck() {
+    const opened = await openHome({ width: 1440, height: 900 }, 'no-preference');
+    await opened.page.addInitScript(stuckCompile);
+    await opened.page.reload({ waitUntil: 'load' });
+    await expect.poll(() => polls(opened.page), { timeout: 15000 }).toBeGreaterThan(0);
+    return opened;
+  }
+
+  test('a compile that never ends falls back to the still image and frees the renderer', async () => {
+    const { context, page } = await openStuck();
+    try {
+      await page.waitForSelector(still, { timeout: 15000 });
+      expect(await page.locator('.lb-nb-stage canvas').count()).toBe(0);
+      expect(await contextLost(page)).toBe(true);
+      const before = await polls(page);
+      await page.waitForTimeout(500);
+      expect(await polls(page)).toBe(before);
+    } finally {
+      await context.close();
+    }
+  }, 45000);
+
+  test('leaving the home during the compile frees the renderer and its timer', async () => {
+    const { context, page } = await openStuck();
+    try {
+      await page.locator('.lb-nav a[href="/contato"]').click();
+      await page.waitForURL('**/contato');
+      await expect.poll(() => contextLost(page), { timeout: 5000 }).toBe(true);
+      await page.waitForTimeout(500);
+      const before = await polls(page);
+      await page.waitForTimeout(500);
+      expect(await polls(page)).toBe(before);
+    } finally {
+      await context.close();
+    }
+  }, 45000);
+
+  test('losing the context during the compile shows the still image before the timeout', async () => {
+    const { context, page } = await openStuck();
+    try {
+      await page.evaluate(() =>
+        (window as unknown as { __gl: WebGL2RenderingContext }).__gl.getExtension('WEBGL_lose_context')!.loseContext(),
+      );
+      await page.waitForSelector(still, { timeout: 4000 });
+      await page.waitForTimeout(500);
+      const before = await polls(page);
+      await page.waitForTimeout(500);
+      expect(await polls(page)).toBe(before);
+    } finally {
+      await context.close();
+    }
+  }, 45000);
 
   test('the header section mark follows route and scroll', async () => {
     const { context, page } = await openHome({ width: 1440, height: 900 }, 'reduce');

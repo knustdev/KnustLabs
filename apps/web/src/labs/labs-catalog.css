@@ -241,4 +241,3 @@ a.lb-chip:hover::before { background: var(--lb-coral); }
   .lb-step:not(:last-child)::after { inset-inline-start: calc(var(--space-4) + 2.5rem); top: calc(var(--space-4) + 1.25rem); width: calc(100% - 2.5rem - var(--space-4) + var(--space-3)); height: 2px; }
   .lb-bridge > :last-child::after { content: ''; position: absolute; top: 50%; right: 100%; width: var(--space-12); height: 2px; background: linear-gradient(90deg, var(--lb-wine-500), var(--lb-coral)); }
 }
-/* Headings inside panes and panels skip the scroll-linked offset: they sit too close to their border. */

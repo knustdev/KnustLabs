@@ -5,6 +5,9 @@ import { isMotionPaused, subscribeMotion } from '../../lib/motion';
 import type { NotebookScene } from './notebookScene';
 import './notebook.css';
 
+/** A scene that is not drawing by then never will for this visitor: show the still image instead of an empty box. */
+const LOAD_TIMEOUT_MS = 8000;
+
 function whenIdle(cb: () => void): () => void {
   if ('requestIdleCallback' in window) {
     const id = window.requestIdleCallback(cb, { timeout: 600 });
@@ -40,6 +43,7 @@ export function NotebookStage() {
     }
     const abort = new AbortController();
     let scene: NotebookScene | undefined;
+    let timeout: number | undefined;
     const fail = (): void => {
       if (abort.signal.aborted) return;
       abort.abort();
@@ -49,12 +53,14 @@ export function NotebookStage() {
     };
     const offMotion = subscribeMotion(() => scene?.setPaused(isMotionPaused()));
     const cancelIdle = whenIdle(() => {
+      timeout = window.setTimeout(fail, LOAD_TIMEOUT_MS);
       transitionsDone()
         .then(() => import('./notebookScene'))
         .then(({ createNotebookScene }) =>
           abort.signal.aborted ? undefined : createNotebookScene(host, { onFail: fail, signal: abort.signal }),
         )
         .then((created) => {
+          window.clearTimeout(timeout);
           if (!created) return;
           if (abort.signal.aborted) return created.dispose();
           scene = created;
@@ -66,6 +72,7 @@ export function NotebookStage() {
     return () => {
       abort.abort();
       cancelIdle();
+      window.clearTimeout(timeout);
       offMotion();
       scene?.dispose();
     };

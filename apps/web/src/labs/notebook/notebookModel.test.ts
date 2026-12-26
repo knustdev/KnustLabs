@@ -41,4 +41,9 @@ describe('notebook.glb', () => {
     expect(screens).toHaveLength(1);
     expect(screens[0]!.attributes).toHaveProperty('TEXCOORD_0');
   });
+
+  it('draws the trackpad outline as its own ring, not as the sub-pixel groove of the deck', () => {
+    const used = gltf.meshes.flatMap((m) => m.primitives).map((p) => gltf.materials[p.material]!.name);
+    expect(used).toContain('groove');
+  });
 });

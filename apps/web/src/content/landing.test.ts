@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { ABOUT, ARC, BENEFITS_SECTION, CREDIBILITY, EDITORIAL, FAQ, FEATURES, HERO, HERO_BAR, HERO_CARDS, NAV, PACKAGE_VIEWS, PRODUCT_STATS, RESOURCE_CARDS, RESOURCES_SECTION, RESULTS, STATS_NOTES, STEPS, TRUST } from './landing';
+import { ABOUT, ARC, BENEFITS_SECTION, CREDIBILITY, EDITORIAL, FAQ, FEATURES, HERO, HERO_BAR, HERO_CARDS, NAV, PACKAGE_VIEWS, PRODUCT_STATS, RESOURCE_CARDS, RESOURCES_SECTION, RESULTS, SETUP_DETAILS, STATS_NOTES, STEPS, TRUST } from './landing';
 
 describe('landing content', () => {
   it('has unique nav ids and no empty labels', () => {
@@ -64,6 +64,15 @@ describe('landing content', () => {
     for (const c of HERO_CARDS) {
       expect(navIds).toContain(c.target);
       expect(c.text.trim()).not.toBe('');
+    }
+  });
+
+  it('lists the same prerequisites in the requirements and the FAQ', () => {
+    const requirements = SETUP_DETAILS.requirements.join(' ');
+    const faq = FAQ.map((f) => f.answer).join(' ');
+    for (const tool of ['Node.js 20+', 'Git', 'GitHub CLI']) {
+      expect(requirements).toContain(tool);
+      expect(faq).toContain(tool);
     }
   });
 
