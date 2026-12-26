@@ -88,7 +88,7 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     }
   }, 30000);
 
-  const inner = ['/servicos/automatizacao-de-processos', '/projetos/notascan', '/contato'];
+  const inner = ['/servicos/automatizacao-de-processos', '/projetos/notascan', '/projetos/xtconta', '/projetos/knust-ai-setup', '/contato'];
   test.each(
     inner.flatMap((path) => [[path, 390, 844], [path, 844, 390], [path, 768, 900], [path, 1440, 900]] as const),
   )('%s fits %i x %i with one backdrop canvas, 44px targets and no CSP violation', async (path, width, height) => {
@@ -443,4 +443,91 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
       await context.close();
     }
   }, 60000);
+
+  const current = (page: Page) => page.locator('.lb-tour-step[aria-current="step"] .lb-tour-step-title').textContent();
+  const shot = (page: Page) =>
+    page.locator('.lb-tour-shot img').evaluate((el) => {
+      const img = el as HTMLImageElement;
+      return { src: img.currentSrc, loaded: img.complete && img.naturalWidth > 0 };
+    });
+
+  async function openTour(options: { viewport: { width: number; height: number }; hasTouch?: boolean }) {
+    const opened = await openHome(options.viewport, 'no-preference', 'load');
+    if (!options.hasTouch) {
+      await opened.page.goto(`${origin}/projetos/xtconta`, { waitUntil: 'networkidle' });
+      return opened;
+    }
+    await opened.context.close();
+    const context = await browser!.newContext({ viewport: options.viewport, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await page.goto(`${origin}/projetos/xtconta`, { waitUntil: 'networkidle' });
+    return { context, page };
+  }
+
+  test('the tour advances on screen, holds on hover, and keyboard choices stop it until resumed', async () => {
+    const { context, page } = await openTour({ viewport: { width: 1440, height: 900 } });
+    try {
+      const tour = page.locator('.lb-tour');
+      await tour.scrollIntoViewIfNeeded();
+      await expect.poll(() => tour.getAttribute('data-running')).toBe('true');
+      await expect.poll(() => current(page), { timeout: 12000 }).toBe('Painel por status');
+      await page.locator('.lb-tour-window').hover();
+      await expect.poll(() => tour.getAttribute('data-running')).toBe('false');
+      await page.mouse.move(0, 0);
+      await expect.poll(() => tour.getAttribute('data-running')).toBe('true');
+      await page.getByRole('button', { name: 'Próximo' }).focus();
+      await page.keyboard.press('Enter');
+      expect(await current(page)).toBe('Revisão campo a campo');
+      expect(await shot(page)).toMatchObject({ src: expect.stringMatching(/revisao-[^/]*\.webp$/) });
+      expect(await tour.getAttribute('data-running')).toBe('false');
+      await page.getByRole('button', { name: 'Retomar', exact: true }).press('Enter');
+      await expect.poll(() => tour.getAttribute('data-running')).toBe('true');
+      await page.getByRole('button', { name: 'Pausar', exact: true }).press('Enter');
+      expect(await tour.getAttribute('data-running')).toBe('false');
+      await page.getByRole('button', { name: 'Anterior' }).press('Enter');
+      expect(await current(page)).toBe('Painel por status');
+      await expect.poll(async () => (await shot(page)).loaded).toBe(true);
+      expect(await page.locator('.lb-tour img').count()).toBe(1);
+      expect(await cspViolations(page)).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  }, 60000);
+
+  test('the global pause stops the tour and swaps screens without a transition', async () => {
+    const { context, page } = await openTour({ viewport: { width: 1440, height: 900 } });
+    try {
+      await page.locator('.lb-footer').getByRole('button', { name: 'Pausar animação' }).click();
+      await page.locator('.lb-tour').scrollIntoViewIfNeeded();
+      expect(await page.locator('.lb-tour-toggle').count()).toBe(0);
+      expect(await page.locator('.lb-tour').getAttribute('data-running')).toBe('false');
+      await page.getByRole('button', { name: 'Próximo' }).click();
+      expect(await current(page)).toBe('Painel por status');
+      expect(await page.locator('.lb-tour-shot').evaluate((el) => [getComputedStyle(el).opacity, getComputedStyle(el).transitionDuration])).toEqual(['1', expect.stringMatching(/^(0s|0\.001s)/)]);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
+  test.each([
+    [390, 844],
+    [844, 390],
+    [768, 900],
+    [1440, 900],
+  ])('the tour fits %i x %i and answers to touch with the right capture', async (width, height) => {
+    const { context, page } = await openTour({ viewport: { width, height }, hasTouch: true });
+    try {
+      await page.getByRole('button', { name: 'Próximo' }).tap();
+      await expect.poll(async () => (await shot(page)).loaded).toBe(true);
+      expect((await shot(page)).src).toMatch(width <= 640 ? /painel-mobile-/ : /painel-(?!mobile)/);
+      await page.locator('.lb-tour-step').nth(4).tap();
+      expect(await current(page)).toBe('Encaminhar o aprovado');
+      expect(await page.locator('.lb-tour-spot:visible').count()).toBe(1);
+      const small = await page.locator('.lb-tour button').evaluateAll((els) => els.filter((el) => el.getBoundingClientRect().height < 44).length);
+      expect(small).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
 });

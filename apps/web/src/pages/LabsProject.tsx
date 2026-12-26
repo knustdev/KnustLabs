@@ -4,9 +4,11 @@ import { ShaderBackdrop } from '../components/ShaderBackdrop';
 import {
   PROJECT_PAGE, PROJECT_STATE_TEXT, contactHref, findProject, serviceForProject, type Project,
 } from '../content/labs';
+import { findShowcase } from '../content/showcase';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { LabsProjectArt } from '../labs/LabsProjectArt';
 import { LabsStatus } from '../labs/LabsStatus';
+import { ProjectTour } from '../labs/ProjectTour';
 import { LabsNotFound } from './LabsNotFound';
 import '../labs/labs-close.css';
 
@@ -14,11 +16,12 @@ function ProjectBody({ project }: { project: Project }) {
   const t = PROJECT_PAGE;
   useDocumentTitle(project.name);
   const service = serviceForProject(project);
+  const tour = findShowcase(project.slug);
   return (
     <>
       <section className="lb-page-hero">
         <ShaderBackdrop />
-        <div className="lb-section-inner lb-project-hero">
+        <div className={tour ? 'lb-section-inner lb-project-hero lb-project-tour' : 'lb-section-inner lb-project-hero'}>
           <div>
             <p className="lb-eyebrow" data-enter>{t.eyebrow}</p>
             <div className="lb-project-meta" data-enter>
@@ -32,7 +35,7 @@ function ProjectBody({ project }: { project: Project }) {
               <AppLink to="/#projetos" className="lb-btn lb-btn-ghost">{t.back}</AppLink>
             </div>
           </div>
-          <LabsProjectArt slug={project.slug} />
+          {tour ? <ProjectTour tour={tour} /> : <LabsProjectArt slug={project.slug} />}
         </div>
       </section>
       <section className="lb-section" aria-labelledby="pj-problema">
