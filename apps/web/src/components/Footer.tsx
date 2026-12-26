@@ -1,5 +1,5 @@
 import { FOOTER_LINKS, NAV } from '../content/landing';
-import { Link } from 'react-router-dom';
+import { AppLink } from './AppLink';
 import { buttonClasses } from './Button';
 import { Container } from './Container';
 import { MotionToggle } from './MotionToggle';
@@ -13,7 +13,7 @@ export function Footer() {
       <Container>
         <div className="site-foot-top">
           <p className="site-foot-claim">Estrutura para quem constrói software com IA.</p>
-          <Link to="/setup#planos" className={buttonClasses({ size: 'lg' })}>Ver planos</Link>
+          <AppLink to="/setup#planos" className={buttonClasses({ size: 'lg' })}>Ver planos</AppLink>
         </div>
         <div className="site-foot-grid">
           <div className="site-foot-brand">

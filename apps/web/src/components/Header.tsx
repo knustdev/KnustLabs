@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
+import { AppLink } from './AppLink';
 import { NAV } from '../content/landing';
 import { getActiveSection, subscribeActiveSection } from '../lib/activeSection';
 import { buttonClasses } from './Button';
@@ -63,25 +64,25 @@ export function Header() {
         <Wordmark />
         <nav aria-label="Principal" className="site-nav hidden lg:flex">
           {NAV.map((n) => (
-            <Link
+            <AppLink
               key={n.id}
               to={{ pathname: '/setup', hash: n.id }}
               aria-current={active === n.id ? 'location' : undefined}
               className="site-link"
             >
               {n.label}
-            </Link>
+            </AppLink>
           ))}
         </nav>
         <div className="site-header-tools">
           <span className="hidden lg:block">
-            <Link to="/entrar" className="site-link">
+            <AppLink to="/entrar" className="site-link">
               Entrar
-            </Link>
+            </AppLink>
           </span>
-          <Link to={{ pathname: '/setup', hash: 'planos' }} className={buttonClasses({ className: 'site-cta max-sm:hidden whitespace-nowrap' })}>
+          <AppLink to={{ pathname: '/setup', hash: 'planos' }} className={buttonClasses({ className: 'site-cta max-sm:hidden whitespace-nowrap' })}>
             Ver planos
-          </Link>
+          </AppLink>
           <button
             ref={toggleRef}
             type="button"
@@ -115,29 +116,29 @@ export function Header() {
           <ul>
             {NAV.map((n) => (
               <li key={n.id}>
-                <Link
+                <AppLink
                   to={{ pathname: '/setup', hash: n.id }}
                   onClick={() => setMenu('closing')}
                   aria-current={active === n.id ? 'location' : undefined}
                   className="site-menu-link"
                 >
                   {n.label}
-                </Link>
+                </AppLink>
               </li>
             ))}
             <li>
-              <Link to="/entrar" onClick={() => setMenu('closing')} className="site-menu-link">
+              <AppLink to="/entrar" onClick={() => setMenu('closing')} className="site-menu-link">
                 Entrar / Minha conta
-              </Link>
+              </AppLink>
             </li>
             <li className="site-menu-cta">
-              <Link
+              <AppLink
                 to={{ pathname: '/setup', hash: 'planos' }}
                 onClick={() => setMenu('closing')}
                 className={buttonClasses({ size: 'lg', fullWidth: true })}
               >
                 Ver planos
-              </Link>
+              </AppLink>
             </li>
           </ul>
           </Container>

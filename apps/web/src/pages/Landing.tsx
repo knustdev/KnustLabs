@@ -1,5 +1,5 @@
 import { useLayoutEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { AppLink } from '../components/AppLink';
 import { buttonClasses } from '../components/Button';
 import { Card } from '../components/Card';
 import { Container } from '../components/Container';
@@ -68,20 +68,20 @@ export function Landing() {
             </Heading>
             <p className="lp2-hero-intro" data-enter="3">{HERO.subtitle}</p>
             <div className="lp2-hero-cta" data-enter="4">
-              <Link to="/setup#planos" className={buttonClasses({ size: 'lg', className: 'lp2-btn lp2-btn--primary' })}>Ver planos <span aria-hidden="true">→</span></Link>
-              <Link to="/setup#recursos" className={buttonClasses({ size: 'lg', variant: 'secondary', className: 'lp2-btn lp2-btn--glass' })}>Conhecer o Setup</Link>
+              <AppLink to="/setup#planos" className={buttonClasses({ size: 'lg', className: 'lp2-btn lp2-btn--primary' })}>Ver planos <span aria-hidden="true">→</span></AppLink>
+              <AppLink to="/setup#recursos" className={buttonClasses({ size: 'lg', variant: 'secondary', className: 'lp2-btn lp2-btn--glass' })}>Conhecer o Setup</AppLink>
             </div>
           </div>
           <div className="lp2-hero-stage" data-enter="4">
             <GlobeStage />
             <div className="lp2-hero-cards">
               {HERO_CARDS.map(({ title, text, target }, index) => (
-                <Link key={title} to={{ pathname: '/setup', hash: target }} className={`lp2-hcard lp2-hcard--${index + 1}`}>
+                <AppLink key={title} to={{ pathname: '/setup', hash: target }} className={`lp2-hcard lp2-hcard--${index + 1}`}>
                   <span className="lp2-hcard-icon"><ResourceIcon index={index} /></span>
                   <strong>{title}</strong>
                   <span className="lp2-hcard-text">{text}</span>
                   <span className="lp2-hcard-arrow" aria-hidden="true">→</span>
-                </Link>
+                </AppLink>
               ))}
             </div>
             <ul className="lp2-hero-bar" aria-label="Resumo do pacote">
@@ -379,7 +379,7 @@ export function Landing() {
             <Heading level={2} size="display" id="cta-t">Uma estrutura melhor transforma sua forma de desenvolver.</Heading>
             <p className="lp2-lede">Conheça o Knust AI Setup e leve mais organização ao seu ambiente de desenvolvimento com inteligência artificial.</p>
             <div className="lp2-actions">
-              <Link to="/setup#planos" className={buttonClasses({ size: 'lg', variant: 'secondary' })}>Ver planos</Link>
+              <AppLink to="/setup#planos" className={buttonClasses({ size: 'lg', variant: 'secondary' })}>Ver planos</AppLink>
               <TextLink to="/setup#demonstracao">Ver a demonstração</TextLink>
             </div>
           </div>

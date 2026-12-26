@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { AppLink } from '../components/AppLink';
 import { CTA_SECTION, DIFFERENTIALS, DIFFERENTIALS_SECTION, FAQ_SECTION, LABS_FAQ } from '../content/labs';
 import { Disclosure } from '../components/Disclosure';
 import { LabsIcon } from './LabsIcons';
@@ -46,7 +46,7 @@ export function LabsCta() {
         <h2 id="comecar-titulo" className="lb-h2">{s.title}</h2>
         <p className="lb-lede">{s.text}</p>
         <div className="lb-actions">
-          <Link to={s.cta.to} className="lb-btn lb-btn-light">{s.cta.label}</Link>
+          <AppLink to={s.cta.to} className="lb-btn lb-btn-light">{s.cta.label}</AppLink>
         </div>
       </div>
     </section>

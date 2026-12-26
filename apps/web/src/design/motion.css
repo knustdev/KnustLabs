@@ -5,7 +5,7 @@ a, button, [role='button'], summary { touch-action: manipulation; }
 /* Reveal on scroll: hidden only with JS. Stagger via nth-child (max 6). */
 html.js [data-reveal] {
   opacity: 0;
-  transform: translateY(12px);
+  transform: translateY(28px);
   transition: opacity var(--duration-reveal) var(--ease-out), transform var(--duration-reveal) var(--ease-out);
 }
 html.js [data-reveal].is-in { opacity: 1; transform: none; }
@@ -14,6 +14,14 @@ html.js [data-reveal-group] > [data-reveal]:nth-child(3) { transition-delay: 80m
 html.js [data-reveal-group] > [data-reveal]:nth-child(4) { transition-delay: 120ms; }
 html.js [data-reveal-group] > [data-reveal]:nth-child(5) { transition-delay: 160ms; }
 html.js [data-reveal-group] > [data-reveal]:nth-child(n + 6) { transition-delay: 200ms; }
+
+/* Hash on the same page (hooks/useScrollToHash). */
+html[data-smooth] { scroll-behavior: smooth; }
+/* Scroll-linked headings (hooks/useScrollProgress writes --p); same on touch and desktop. */
+main section[data-scroll] h2 { transform: translate3d(calc((1 - var(--p, 1)) * -24px), 0, 0); opacity: calc(0.35 + var(--p, 1) * 0.65); }
+html[data-motion='paused'] main section[data-scroll] h2 { transform: none; opacity: 1; }
+/* The page title travels between routes. */
+#conteudo h1 { view-transition-name: page-title; }
 
 /* Hero entrance: title, lede, actions in sequence. */
 html.js [data-enter] { animation: enter var(--duration-reveal) var(--ease-out) both; }
@@ -27,7 +35,7 @@ html.js [data-enter='4'] { animation-delay: 180ms; }
 
 /* Route change (View Transitions, opt-in via viewTransition on links). */
 ::view-transition-old(root) { animation: vt-out 120ms var(--ease) both; }
-::view-transition-new(root) { animation: vt-in 200ms var(--ease-out) both; }
+::view-transition-new(root) { animation: vt-in 240ms var(--ease-out) both; }
 @keyframes enter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes vt-out { to { opacity: 0; } }
 @keyframes vt-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

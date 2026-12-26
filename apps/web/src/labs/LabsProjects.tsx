@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { AppLink } from '../components/AppLink';
 import { PROJECTS, PROJECTS_SECTION } from '../content/labs';
 import { LabsProjectArt } from './LabsProjectArt';
 import { LabsStatus } from './LabsStatus';
@@ -25,9 +25,9 @@ export function LabsProjects() {
                 <strong className="lb-card-label">{s.problemLabel}: </strong>
                 {p.problem}
               </p>
-              <Link to={`/projetos/${p.slug}`} className="lb-card-link" aria-label={`${s.cta}: ${p.name}`}>
+              <AppLink to={`/projetos/${p.slug}`} className="lb-card-link" aria-label={`${s.cta}: ${p.name}`}>
                 {s.cta}
-              </Link>
+              </AppLink>
             </li>
           ))}
         </ul>

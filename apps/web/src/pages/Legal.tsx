@@ -19,7 +19,7 @@ export function Legal({ kind }: { kind: keyof typeof DOCS }) {
           <nav aria-label="Documentos legais" className="legal-toc">
             <p className="legal-toc-title">Documentos</p>
             {(Object.keys(DOCS) as (keyof typeof DOCS)[]).map((k) => (
-              <NavLink key={k} to={`/${k}`} className="legal-toc-link">{DOCS[k].title}</NavLink>
+              <NavLink viewTransition key={k} to={`/${k}`} className="legal-toc-link">{DOCS[k].title}</NavLink>
             ))}
           </nav>
           <article className="site-prose">

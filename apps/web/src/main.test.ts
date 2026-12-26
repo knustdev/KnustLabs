@@ -12,10 +12,9 @@ describe('route code splitting', () => {
   });
 
   // A fallback below Layout would mount it before the page, and useReveal would miss [data-reveal].
-  it('puts the hydrate fallback on the layout routes themselves', () => {
-    expect(main).toMatch(/element: <Layout \/>,\s*HydrateFallback: /);
-    expect(main).toMatch(/path: '\/conta',\s*HydrateFallback: /);
-    expect(main.match(/HydrateFallback: /g)).toHaveLength(2);
+it('puts one hydrate fallback on the root route', () => {
+    expect(main).toMatch(/element: <RootLayout \/>,\s*HydrateFallback: /);
+    expect(main.match(/HydrateFallback: /g)).toHaveLength(1);
     // .labs-home brings the dark tokens: the page theme is only loaded with the lazy chunk.
     expect(main).toContain('<div className="labs-home">');
   });

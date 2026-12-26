@@ -19,7 +19,6 @@
 .kp-settings-nav a:hover { color: var(--kp-text); }
 .kp-settings-nav a[aria-current='location'] { background: var(--kp-info); color: var(--kp-accent-deep); font-weight: var(--weight-strong); }
 
-html { scroll-behavior: smooth; }
 @media (min-width: 40rem) {
   .kp-settings-dl { grid-template-columns: max-content 1fr; column-gap: var(--space-6); }
 }

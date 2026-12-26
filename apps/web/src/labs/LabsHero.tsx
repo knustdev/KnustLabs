@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { AppLink } from '../components/AppLink';
 import { LABS_HERO } from '../content/labs';
 
 export function LabsHero() {
@@ -14,7 +14,7 @@ export function LabsHero() {
           <p className="lb-lede" data-enter="3">{h.description}</p>
           <div className="lb-actions" data-enter="4">
             <a href={h.primary.to} className="lb-btn lb-btn-primary">{h.primary.label}</a>
-            <Link to={h.secondary.to} className="lb-btn lb-btn-ghost">{h.secondary.label}</Link>
+            <AppLink to={h.secondary.to} className="lb-btn lb-btn-ghost">{h.secondary.label}</AppLink>
           </div>
         </div>
       </div>

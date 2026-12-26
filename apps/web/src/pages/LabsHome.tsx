@@ -1,4 +1,3 @@
-import { useReveal } from '../hooks/useReveal';
 import { LabsStory } from '../labs/story/LabsStory';
 import { LabsFlow } from '../labs/LabsFlow';
 import { LabsProblems } from '../labs/LabsProblems';
@@ -12,7 +11,6 @@ import '../labs/labs-close.css';
 
 /** Labs home. */
 export function LabsHome() {
-  useReveal('labs-home');
   return (
     <>
       <LabsStory />

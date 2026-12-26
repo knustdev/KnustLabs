@@ -1,14 +1,13 @@
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { AppLink } from '../components/AppLink';
 import { PROCESS, SERVICES, SERVICE_PAGE, contactHref, findService, type Service } from '../content/labs';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import { useReveal } from '../hooks/useReveal';
 import { LabsIcon } from '../labs/LabsIcons';
 import { LabsNotFound } from './LabsNotFound';
 
 function ServiceBody({ service }: { service: Service }) {
   const t = SERVICE_PAGE;
   useDocumentTitle(service.title);
-  useReveal(service.slug);
   const others = SERVICES.filter((s) => s.slug !== service.slug);
   return (
     <>
@@ -19,8 +18,8 @@ function ServiceBody({ service }: { service: Service }) {
           <h1 className="lb-page-title">{service.title}</h1>
           <p className="lb-lede">{service.summary}</p>
           <div className="lb-actions">
-            <Link to={contactHref(service.slug)} className="lb-btn lb-btn-primary">{t.cta}</Link>
-            <Link to="/#servicos" className="lb-btn lb-btn-ghost">{t.back}</Link>
+            <AppLink to={contactHref(service.slug)} className="lb-btn lb-btn-primary">{t.cta}</AppLink>
+            <AppLink to="/#servicos" className="lb-btn lb-btn-ghost">{t.back}</AppLink>
           </div>
         </div>
       </section>
@@ -72,7 +71,7 @@ function ServiceBody({ service }: { service: Service }) {
       <section className="lb-section" aria-labelledby="sv-cta">
         <div className="lb-section-inner lb-cta-panel" data-reveal>
           <h2 id="sv-cta" className="lb-h2">{t.ctaTitle}</h2>
-          <Link to={contactHref(service.slug)} className="lb-btn lb-btn-primary">{t.cta}</Link>
+          <AppLink to={contactHref(service.slug)} className="lb-btn lb-btn-primary">{t.cta}</AppLink>
         </div>
       </section>
       <nav className="lb-section" aria-labelledby="sv-outros">
@@ -81,7 +80,7 @@ function ServiceBody({ service }: { service: Service }) {
           <ul className="lb-chips">
             {others.map((s) => (
               <li key={s.slug}>
-                <Link to={`/servicos/${s.slug}`} className="lb-chip">{s.title}</Link>
+                <AppLink to={`/servicos/${s.slug}`} className="lb-chip">{s.title}</AppLink>
               </li>
             ))}
           </ul>

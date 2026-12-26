@@ -15,7 +15,7 @@ const render = (path: string) =>
 describe('/contato', () => {
   it('is a lazy route', () => {
     const main = readFileSync(new URL('../main.tsx', import.meta.url), 'utf8');
-    expect(main).toMatch(/const LabsContact = lazy\(/);
+    expect(main).toContain("lazy: () => import('./pages/LabsContact')");
     expect(main).toContain("path: '/contato'");
   });
 

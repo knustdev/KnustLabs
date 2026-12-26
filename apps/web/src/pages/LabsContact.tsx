@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
+import { AppLink } from '../components/AppLink';
 import '../labs/zod-csp';
 import { LEAD_SERVICES } from '@knust/validation/leads';
 import { Field } from '../components/Field';
@@ -103,7 +104,7 @@ export function LabsContact() {
           <p className="lb-lede">{t.done.protocol}: <strong className="lb-contact-id">{sentId}</strong></p>
           <p className="lb-lede">{t.done.note}</p>
           <div className="lb-actions">
-            <Link to="/" className="lb-btn lb-btn-ghost">{t.done.back}</Link>
+            <AppLink to="/" className="lb-btn lb-btn-ghost">{t.done.back}</AppLink>
           </div>
         </div>
       </section>
@@ -182,7 +183,7 @@ export function LabsContact() {
               <label htmlFor="lead-consent">{t.consent}</label>
             </div>
             <p>
-              <Link className="ui-link" to="/privacidade" target="_blank" rel="noopener">{t.privacyLink}</Link>
+              <AppLink className="ui-link" to="/privacidade" target="_blank" rel="noopener">{t.privacyLink}</AppLink>
             </p>
             {errors.consent && <p id="lead-consent-error" className="ui-field-error">{errors.consent}</p>}
           </fieldset>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
+import { AppLink } from '../components/AppLink';
 import { LABS_CTA, LABS_NAV } from '../content/labs';
 import { useLabsSection } from './useLabsSection';
 import { isMotionPaused } from '../lib/motion';
@@ -102,13 +103,13 @@ export function LabsHeader() {
       }}
     >
       <div className="lb-header-inner">
-        <Link to="/" className="lb-brand" aria-label="Knust Labs, página inicial">
+        <AppLink to="/" className="lb-brand" aria-label="Knust Labs, página inicial">
           KNUST LABS
-        </Link>
+        </AppLink>
         <nav aria-label="Principal" className="lb-nav" ref={navRef}>
           <span ref={indRef} className="lb-nav-ind" aria-hidden="true" data-visible={target !== null} />
           {LABS_NAV.map((n, i) => (
-            <Link
+            <AppLink
               key={n.to}
               to={n.to}
               className="lb-link"
@@ -119,13 +120,13 @@ export function LabsHeader() {
               onBlur={() => setFocus(null)}
             >
               {n.label}
-            </Link>
+            </AppLink>
           ))}
         </nav>
         <div className="lb-tools">
-          <Link to={LABS_CTA.to} className="lb-cta lb-cta-desktop">
+          <AppLink to={LABS_CTA.to} className="lb-cta lb-cta-desktop">
             {LABS_CTA.label}
-          </Link>
+          </AppLink>
           <button
             ref={toggleRef}
             type="button"
@@ -153,15 +154,15 @@ export function LabsHeader() {
           <ul>
             {LABS_NAV.map((n) => (
               <li key={n.to}>
-                <Link to={n.to} onClick={() => setMenu((s) => nextMenuState(s, 'link'))} className="lb-menu-link">
+                <AppLink to={n.to} onClick={() => setMenu((s) => nextMenuState(s, 'link'))} className="lb-menu-link">
                   {n.label}
-                </Link>
+                </AppLink>
               </li>
             ))}
             <li>
-              <Link to={LABS_CTA.to} onClick={() => setMenu((s) => nextMenuState(s, 'link'))} className="lb-cta lb-cta-block">
+              <AppLink to={LABS_CTA.to} onClick={() => setMenu((s) => nextMenuState(s, 'link'))} className="lb-cta lb-cta-block">
                 {LABS_CTA.label}
-              </Link>
+              </AppLink>
             </li>
           </ul>
         </nav>

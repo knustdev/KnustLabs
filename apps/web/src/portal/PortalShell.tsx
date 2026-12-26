@@ -1,3 +1,4 @@
+import { SkipLink } from '../components/SkipLink';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Wordmark } from '../components/Wordmark';
@@ -96,7 +97,6 @@ function Frame() {
 
   useEffect(() => {
     setOpen(false);
-    window.scrollTo(0, 0);
     mainRef.current?.focus({ preventScroll: true });
   }, [pathname]);
 
@@ -122,9 +122,7 @@ function Frame() {
   return (
     <div className="kp-shell" data-open={open || undefined} data-collapsed={collapsed || undefined}>
       <ToastProvider>
-        <a href="#portal-conteudo" className="skip-link">
-          Ir para o conteúdo
-        </a>
+        <SkipLink target="portal-conteudo" />
         <PortalSidebar id="portal-sidebar" onLogout={logout} onNavigate={() => setOpen(false)} collapsed={collapsed} onToggleCollapse={toggleCollapse} />
         <div className="kp-backdrop" aria-hidden="true" onClick={() => setOpen(false)} />
         <div className="kp-body">

@@ -1,9 +1,9 @@
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { AppLink } from '../components/AppLink';
 import {
   PROJECT_PAGE, PROJECT_STATE_TEXT, contactHref, findProject, serviceForProject, type Project,
 } from '../content/labs';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import { useReveal } from '../hooks/useReveal';
 import { LabsProjectArt } from '../labs/LabsProjectArt';
 import { LabsStatus } from '../labs/LabsStatus';
 import { LabsNotFound } from './LabsNotFound';
@@ -11,7 +11,6 @@ import { LabsNotFound } from './LabsNotFound';
 function ProjectBody({ project }: { project: Project }) {
   const t = PROJECT_PAGE;
   useDocumentTitle(project.name);
-  useReveal(project.slug);
   const service = serviceForProject(project);
   return (
     <>
@@ -26,8 +25,8 @@ function ProjectBody({ project }: { project: Project }) {
             <h1 className="lb-page-title">{project.name}</h1>
             <p className="lb-lede">{project.description}</p>
             <div className="lb-actions">
-              {project.link && <Link to={project.link} className="lb-btn lb-btn-primary">{t.product}</Link>}
-              <Link to="/#projetos" className="lb-btn lb-btn-ghost">{t.back}</Link>
+              {project.link && <AppLink to={project.link} className="lb-btn lb-btn-primary">{t.product}</AppLink>}
+              <AppLink to="/#projetos" className="lb-btn lb-btn-ghost">{t.back}</AppLink>
             </div>
           </div>
           <LabsProjectArt slug={project.slug} />
@@ -78,7 +77,7 @@ function ProjectBody({ project }: { project: Project }) {
       <section className="lb-section" aria-labelledby="pj-cta">
         <div className="lb-section-inner lb-cta-panel" data-reveal>
           <h2 id="pj-cta" className="lb-h2">{t.cta}</h2>
-          <Link to={service ? contactHref(service.slug) : '/contato'} className="lb-btn lb-btn-primary">{t.cta}</Link>
+          <AppLink to={service ? contactHref(service.slug) : '/contato'} className="lb-btn lb-btn-primary">{t.cta}</AppLink>
         </div>
       </section>
     </>

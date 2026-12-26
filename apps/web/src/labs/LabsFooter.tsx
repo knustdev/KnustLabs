@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { AppLink } from '../components/AppLink';
 import { MotionToggle } from '../components/MotionToggle';
 import { FOOTER_LINKS } from '../content/landing';
 import { LABS_NAV } from '../content/labs';
@@ -8,18 +8,18 @@ export function LabsFooter() {
     <footer className="lb-footer">
       <div className="lb-footer-inner">
         <div className="lb-footer-row">
-          <Link to="/" className="lb-brand" aria-label="Knust Labs, página inicial">
+          <AppLink to="/" className="lb-brand" aria-label="Knust Labs, página inicial">
             KNUST LABS
-          </Link>
+          </AppLink>
           <nav aria-label="Rodapé: seções">
             <ul className="lb-footer-list">
               {LABS_NAV.map((n) => (
                 <li key={n.to}>
-                  <Link to={n.to} className="lb-link">{n.label}</Link>
+                  <AppLink to={n.to} className="lb-link">{n.label}</AppLink>
                 </li>
               ))}
               <li>
-                <Link to="/setup" className="lb-link">Knust AI Setup</Link>
+                <AppLink to="/setup" className="lb-link">Knust AI Setup</AppLink>
               </li>
             </ul>
           </nav>
@@ -30,7 +30,7 @@ export function LabsFooter() {
             <ul className="lb-footer-list">
               {FOOTER_LINKS.map((l) => (
                 <li key={l.to}>
-                  <Link to={l.to} className="lb-link lb-link-quiet">{l.label}</Link>
+                  <AppLink to={l.to} className="lb-link lb-link-quiet">{l.label}</AppLink>
                 </li>
               ))}
             </ul>

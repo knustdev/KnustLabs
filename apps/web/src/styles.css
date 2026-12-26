@@ -36,7 +36,6 @@
 }
 
 html { scroll-padding-top: 5rem; }
-html { scroll-behavior: smooth; }
 
 body { background: var(--k-bg); color: var(--k-text); font-family: var(--k-font-sans); -webkit-font-smoothing: antialiased; }
 :focus:not(:focus-visible) { outline: none; }

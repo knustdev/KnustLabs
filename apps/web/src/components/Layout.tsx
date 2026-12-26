@@ -1,9 +1,9 @@
+import { SkipLink } from './SkipLink';
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useActiveSection } from '../hooks/useActiveSection';
 import { useFaceStateSync } from '../hooks/useFaceStateSync';
 import { useReveal } from '../hooks/useReveal';
-import { useScrollToHash } from '../hooks/useScrollToHash';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { HoloErrorBoundary } from './HoloErrorBoundary';
@@ -80,7 +80,6 @@ function useHoloNear(active: boolean, pathname: string): boolean {
 }
 
 export function Layout() {
-  useScrollToHash();
   useActiveSection();
   useFaceStateSync();
   const { pathname } = useLocation();
@@ -89,9 +88,7 @@ export function Layout() {
   const holoNear = useHoloNear(isSetup, pathname);
   return (
     <>
-      <a href="#conteudo" className="skip-link">
-        Ir para o conteúdo
-      </a>
+      <SkipLink target="conteudo" />
       {isSetup && <SystemIntro />}
       {isSetup && holoNear && (
         <HoloErrorBoundary>

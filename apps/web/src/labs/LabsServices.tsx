@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { AppLink } from '../components/AppLink';
 import { useRef } from 'react';
 import { SERVICES, SERVICES_SECTION } from '../content/labs';
 import { usePointerGlow } from '../hooks/usePointerGlow';
@@ -26,9 +26,9 @@ export function LabsServices() {
                   <li key={e}>{e}</li>
                 ))}
               </ul>
-              <Link to={`/servicos/${v.slug}`} className="lb-card-link" aria-label={`${s.cta}: ${v.title}`}>
+              <AppLink to={`/servicos/${v.slug}`} className="lb-card-link" aria-label={`${s.cta}: ${v.title}`}>
                 {s.cta}
-              </Link>
+              </AppLink>
             </li>
           ))}
         </ul>
