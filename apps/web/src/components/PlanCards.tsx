@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { PLANS, type BillingInterval, type Plan } from '@knust/shared';
 import { buildPlanDetails } from '../lib/planDetails';
-import { Link } from 'react-router-dom';
+import { AppLink } from './AppLink';
 import { Button, buttonClasses } from './Button';
 import { Modal } from './Modal';
 import { Notice } from './Notice';
@@ -38,9 +38,9 @@ function PlanCard({ plan, selected }: { plan: Plan; selected: boolean }) {
   const d = buildPlanDetails(plan);
   const to = `/checkout?plano=${plan.id}`;
   const cta = d.ready ? (
-    <Link to={to} className={buttonClasses({ size: 'lg', fullWidth: true })}>
+    <AppLink to={to} className={buttonClasses({ size: 'lg', fullWidth: true })}>
       {d.checkoutLabel}
-    </Link>
+    </AppLink>
   ) : (
     <Button size="lg" fullWidth disabled aria-describedby={noticeId}>
       {d.checkoutLabel}

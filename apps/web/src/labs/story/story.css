@@ -1,0 +1,109 @@
+/* Labs story: sticky notebook stage with hero and chapters. Tokens only.
+   Orientation decides the layout: landscape puts the notebook beside the copy, portrait above it. */
+.lb-story { --story-header: 4.3rem; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
+.lb-story-stage { grid-area: 1 / 1; z-index: 0; pointer-events: none; position: sticky; top: 0; height: 100svh; align-self: start; overflow: hidden; }
+.lb-story-copy { grid-area: 1 / 1; position: relative; z-index: 1; min-width: 0; }
+
+.lb-hero, .lb-chapter { min-height: 100svh; }
+.lb-chapter { display: flex; align-items: center; }
+.lb-chapter-inner {
+  width: 100%;
+  max-width: var(--grid-max);
+  margin-inline: auto;
+  padding: var(--space-16) var(--grid-margin);
+}
+.lb-chapter-inner > * { max-width: 40rem; }
+
+/* WebGL replaces the poster while the scene runs. */
+.lb-flow-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.lb-story-stage[data-running] .lb-poster { visibility: hidden; }
+
+/* The message passes once as the notebook arrives. Decorative: the stage is aria-hidden. */
+.lb-story-lane { position: absolute; top: var(--space-4); left: 0; right: 0; overflow: hidden; }
+.lb-story-msg {
+  margin: 0;
+  width: max-content;
+  font: var(--type-page);
+  letter-spacing: var(--type-page-tracking);
+  color: var(--lb-ink);
+  white-space: nowrap;
+  opacity: 0;
+}
+.lb-story-stage[data-running] .lb-story-msg { animation: lb-story-msg 5s linear both; }
+@keyframes lb-story-msg {
+  0% { transform: translate3d(100vw, 0, 0); opacity: 0; }
+  10%, 85% { opacity: 1; }
+  100% { transform: translate3d(-100%, 0, 0); opacity: 0; }
+}
+
+/* Paused, the pass above never shows: the same phrase sits under the hero actions, where it covers nothing. */
+.lb-story-still { display: none; margin: var(--space-6) 0 0; font: var(--type-label); color: var(--lb-ink); }
+html[data-motion='paused'] .lb-story-still { display: block; }
+
+/* Pause control: its own layer above the copy, outside the aria-hidden stage. */
+.lb-story-controls {
+  grid-area: 1 / 1;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: 100svh;
+  align-self: start;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  /* The story starts below the header: the deep bottom padding keeps the button on screen at scroll 0. */
+  padding: var(--space-4) var(--grid-margin) var(--space-24);
+  pointer-events: none;
+}
+.lb-story-toggle {
+  pointer-events: auto;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-4);
+  font: var(--type-meta);
+  color: var(--lb-muted);
+  background: var(--lb-surface);
+  border: 1px solid var(--lb-line);
+  border-radius: var(--radius-2);
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease);
+}
+.lb-story-toggle:hover { color: var(--lb-ink); border-color: var(--lb-coral); }
+.lb-story-toggle:focus-visible { outline: 2px solid var(--lb-coral); outline-offset: 3px; }
+
+/* Poster (no WebGL): an open notebook where the scene would draw it. */
+.lb-poster { position: absolute; top: 15%; right: 3%; width: 50%; height: 65%; display: block; }
+.lb-poster-shell { fill: var(--lb-raised); stroke: var(--lb-muted); stroke-width: 1.5; }
+.lb-poster-screen { fill: var(--lb-bg); }
+.lb-poster-card { fill: var(--lb-surface); stroke: var(--lb-wine-500); stroke-width: 1.5; }
+.lb-poster-line { fill: var(--lb-muted); opacity: 0.6; }
+.lb-poster-bar { fill: var(--lb-coral); }
+
+@media (orientation: landscape) {
+  .lb-story .lb-hero-copy, .lb-chapter-inner > * { max-width: min(40rem, 42vw); }
+  /* Beside the copy, under the header. */
+  .lb-story-lane { left: 48%; top: calc(var(--story-header) + var(--space-4)); }
+}
+
+@media (orientation: portrait) {
+  /* The stage takes the top of the screen and the copy scrolls beneath it. */
+  .lb-story-stage { z-index: 2; top: var(--story-header); height: 46svh; background: var(--lb-bg); pointer-events: auto; }
+  .lb-story-copy { padding-top: 46svh; }
+  .lb-story-copy a { scroll-margin-top: calc(46svh + var(--story-header)); }
+  .lb-hero { min-height: 54svh; align-items: flex-start; }
+  .lb-story .lb-hero-inner { padding-block: var(--space-6) var(--space-12); }
+  .lb-chapter { min-height: 75svh; align-items: flex-start; }
+  .lb-chapter-inner { padding-block: var(--space-8); }
+  .lb-poster { inset: 5% 3%; width: 94%; height: 90%; }
+  /* In the corner of the stage; it scrolls away with the hero at the same pace as the copy under it. */
+  .lb-story-controls {
+    position: relative;
+    height: auto;
+    align-self: start;
+    margin-top: calc(46svh - 3.25rem);
+    padding: 0 var(--space-2);
+  }
+}
+
+@media (min-width: 64rem) and (orientation: landscape) {
+  .lb-chapter-inner { padding-block: var(--space-24); }
+}

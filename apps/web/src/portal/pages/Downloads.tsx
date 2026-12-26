@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { clearSession } from '../../lib/auth';
 import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
+import { Select } from '../../components/Select';
 import { Field } from '../../components/Field';
 import { Tabs } from '../../components/Tabs';
 import { AssistantDock } from '../assistant/AssistantDock';
@@ -19,10 +20,11 @@ import {
 } from '../../lib/account';
 import { PageHeader } from '../components/PageHeader';
 import { PortalState } from '../components/PortalState';
-import { useToast } from '../components/Toast';
+import { useToast } from '../../components/Toast';
 import { useCopy } from '../useCopy';
-import { usePortalData, type PortalStatus } from '../usePortalData';
+import { usePortalData, type PortalData, type PortalStatus } from '../usePortalData';
 import { RemoteFallback } from '../components/RemoteFallback';
+import { ErrorState } from '../../components/ErrorState';
 import { useRemote, type Remote } from '../useRemote';
 import './Downloads.css';
 
@@ -40,7 +42,7 @@ const ERROR_COPY: Record<DownloadFailure, string> = {
   unauthorized: 'Sua sessão expirou. Entre novamente para baixar.',
   no_access: 'Sua conta não tem acesso ativo ao Setup.',
   limit: 'Você atingiu o limite de 5 cópias por dia. Tente novamente amanhã.',
-  unavailable: 'O download está indisponível no momento. Tente novamente em instantes.',
+  unavailable: 'O servidor de download não respondeu. Tente novamente em instantes.',
   network: 'Não foi possível conectar. Verifique sua internet e tente novamente.',
 };
 
@@ -202,6 +204,8 @@ function buttonLabel(busy: boolean, progress: DownloadProgress, feedback: Downlo
 export function DownloadsView({
   status,
   entitlement,
+  entitlementError = null,
+  onRetry,
   busy = false,
   progress = null,
   feedback = null,
@@ -211,6 +215,8 @@ export function DownloadsView({
 }: {
   status: PortalStatus;
   entitlement: Entitlement | null;
+  entitlementError?: PortalData['entitlementError'];
+  onRetry?: () => void;
   busy?: boolean;
   progress?: DownloadProgress;
   feedback?: DownloadFeedback;
@@ -281,7 +287,11 @@ export function DownloadsView({
   const categoryEmpty = (c: (typeof CATEGORIES)[number]): ReactNode => {
     if (status === 'loading') return <PortalState variant="loading" title="Carregando downloads" />;
     if (status === 'unavailable' || !entitlement)
-      return <PortalState variant="unavailable" title="Downloads indisponíveis">Não foi possível verificar seu acesso agora. Tente novamente em instantes.</PortalState>;
+      return entitlementError ? (
+        <RemoteFallback remote={entitlementError} title="Downloads" errorTitle="Não foi possível verificar seu acesso" onRetry={onRetry} />
+      ) : (
+        <ErrorState title="Não foi possível verificar seu acesso" message="Tente novamente em instantes." />
+      );
     if (!entitlement.active)
       return <PortalState variant="empty" title="Sem acesso ativo">Os downloads ficam disponíveis com uma assinatura ou licença ativa.</PortalState>;
     if (CATALOG.some((i) => i.category === c.id) && (q || (category !== 'all' && category !== c.id)))
@@ -322,23 +332,18 @@ export function DownloadsView({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Nome, tipo, ID da cópia, plano ou data"
           />
-          <label className="kp-dl-select">
-            <span className="ui-field-label">Categoria</span>
-            <select value={category} onChange={(e) => setCategory(e.target.value as 'all' | CategoryId)}>
-              <option value="all">Todas as categorias</option>
-              {CATEGORIES.map((c) => (
-                <option key={c.id} value={c.id}>{c.number} {c.title}</option>
-              ))}
-            </select>
-          </label>
-          <label className="kp-dl-select">
-            <span className="ui-field-label">Ordenar por</span>
-            <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
-              {(Object.keys(SORT_LABEL) as SortKey[]).map((k) => (
-                <option key={k} value={k}>{SORT_LABEL[k]}</option>
-              ))}
-            </select>
-          </label>
+          <Select
+            label="Categoria"
+            value={category}
+            onChange={(e) => setCategory(e.target.value as 'all' | CategoryId)}
+            options={[{ value: 'all', label: 'Todas as categorias' }, ...CATEGORIES.map((c) => ({ value: c.id, label: `${c.number} ${c.title}` }))]}
+          />
+          <Select
+            label="Ordenar por"
+            value={sort}
+            onChange={(e) => setSort(e.target.value as SortKey)}
+            options={(Object.keys(SORT_LABEL) as SortKey[]).map((k) => ({ value: k, label: SORT_LABEL[k] }))}
+          />
         </div>
         <Tabs label="Categorias de arquivos" tabs={tabs} />
         <section className="grid gap-3" aria-labelledby="dl-updates">
@@ -366,7 +371,7 @@ function saveBlob(blob: Blob, filename: string) {
 }
 
 export function Downloads() {
-  const { token, status, entitlement } = usePortalData();
+  const { token, status, entitlement, entitlementError, retry } = usePortalData();
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<DownloadProgress>(null);
   const [feedback, setFeedback] = useState<DownloadFeedback>(null);
@@ -407,6 +412,8 @@ export function Downloads() {
       <DownloadsView
         status={status}
         entitlement={entitlement}
+        entitlementError={entitlementError}
+        onRetry={retry}
         busy={busy}
         progress={progress}
         feedback={feedback}

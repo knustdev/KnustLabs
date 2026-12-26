@@ -63,11 +63,12 @@ describe('Settings', () => {
     expect(h).toContain('Menu lateral: expandido');
   });
 
-  it('marks notifications and account management as unavailable, with no destructive action', () => {
+  it('marks notifications and account management as Em breve, with no destructive action', () => {
     portal.current = logged;
     const h = render();
     expect(h).toContain('Gerenciamento da conta');
-    expect(h.match(/Indisponível|indisponível/gi)?.length).toBeGreaterThanOrEqual(2);
+    expect(h.match(/Em breve/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(h).not.toContain('Indisponível');
     expect(h).not.toMatch(/Excluir conta|Apagar conta/);
     expect(h).not.toMatch(/<input[^>]*type="checkbox"|<select|<input[^>]*type="radio"/);
   });

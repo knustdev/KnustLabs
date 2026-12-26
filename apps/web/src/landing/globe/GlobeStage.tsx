@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { chooseQuality } from '../../hologram/quality';
 import { deviceMemoryGB, saveDataOn, webglAvailable } from '../../lib/env';
+import { isMotionPaused, subscribeMotion } from '../../lib/motion';
 import { GlobeFallback } from './GlobeFallback';
 import { shouldRunGlobe } from './globeMath';
 import type { GlobeScene } from './globeScene';
@@ -23,7 +24,6 @@ export function GlobeStage() {
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     let scene: GlobeScene | undefined;
     let cancelIdle: (() => void) | undefined;
     let io: IntersectionObserver | undefined;
@@ -52,6 +52,7 @@ export function GlobeStage() {
             saveData: saveDataOn(),
           });
           scene = createGlobeScene(host, quality.tier, stop);
+          scene.setPaused(isMotionPaused());
           setRunning(true);
         })
         .catch(() => {
@@ -60,7 +61,7 @@ export function GlobeStage() {
     };
 
     const start = (): void => {
-      if (!shouldRunGlobe({ webgl: webglAvailable(), reducedMotion: reduced.matches })) return;
+      if (!shouldRunGlobe({ webgl: webglAvailable() })) return;
       const id = ++epoch;
       cancelIdle = whenIdle(() => {
         if (id !== epoch) return;
@@ -75,15 +76,11 @@ export function GlobeStage() {
       });
     };
 
-    const onReduce = (): void => {
-      stop();
-      start();
-    };
-    reduced.addEventListener('change', onReduce);
+    const offMotion = subscribeMotion(() => scene?.setPaused(isMotionPaused()));
     start();
 
     return () => {
-      reduced.removeEventListener('change', onReduce);
+      offMotion();
       stop();
     };
   }, []);

@@ -30,7 +30,22 @@
   margin-inline-end: auto;
 }
 
-.lb-nav { display: none; align-items: center; gap: var(--space-6); }
+.lb-nav { display: none; position: relative; align-items: center; gap: var(--space-6); }
+/* Moved by transform only; JS sets --ix/--iw from the target link. Hidden with the desktop nav. */
+.lb-nav-ind {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  width: var(--iw, 0);
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--lb-coral);
+  transform: translate3d(var(--ix, 0), 0, 0);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform var(--duration-base) var(--ease), width var(--duration-base) var(--ease), opacity var(--duration-fast) var(--ease);
+}
+.lb-nav-ind[data-visible='true'] { opacity: 1; }
 .lb-link {
   font: var(--type-nav);
   letter-spacing: var(--type-nav-tracking);
@@ -39,7 +54,8 @@
   padding-block: var(--space-2);
   transition: color var(--duration-fast) var(--ease);
 }
-.lb-link:hover { color: var(--lb-ink); }
+.lb-link:hover, .lb-link:focus-visible { color: var(--lb-ink); }
+.lb-cta:active, .lb-toggle:active { transform: scale(0.97); }
 .lb-link-quiet { font: var(--type-meta); }
 
 .lb-tools { display: flex; align-items: center; gap: var(--space-3); }
@@ -107,10 +123,8 @@
   .lb-tools { margin-inline-start: auto; }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .lb-menu[data-phase='open'] { animation: lb-menu-in var(--duration-base) var(--ease-out) both; }
-  .lb-menu[data-phase='closing'] { animation: lb-menu-out var(--duration-fast) var(--ease) both; }
-}
+.lb-menu[data-phase='open'] { animation: lb-menu-in var(--duration-base) var(--ease-out) both; }
+.lb-menu[data-phase='closing'] { animation: lb-menu-out var(--duration-fast) var(--ease) both; }
 @keyframes lb-menu-in { from { opacity: 0; transform: translateY(-0.5rem); } to { opacity: 1; transform: none; } }
 @keyframes lb-menu-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-0.5rem); } }
 
@@ -120,3 +134,7 @@
 .lb-footer-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); }
 .lb-footer-copy { font: var(--type-meta); color: var(--lb-muted); }
 .lb-footer .lb-brand { margin-inline-end: 0; }
+
+/* Touch targets: 44px in both directions, header and footer. */
+a.lb-brand, a.lb-link { display: inline-flex; align-items: center; min-height: 2.75rem; min-width: 2.75rem; }
+.lb-cta { min-height: 2.75rem; }

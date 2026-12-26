@@ -5,14 +5,17 @@ import { Card } from '../components/Card';
 import { Container } from '../components/Container';
 import { Field } from '../components/Field';
 import { Notice } from '../components/Notice';
+import { ShaderBackdrop } from '../components/ShaderBackdrop';
 import { Eyebrow, Heading, TextLink } from '../components/Typography';
 import { claimAccount, MIN_PASSWORD } from '../lib/auth';
+import './checkout.css';
 
 function Result({ label, title, children, account = false, claim }: { label: string; title: string; children: string; account?: boolean; claim?: string | null }) {
   return (
     <div className="site-page site-page--center auth-page">
+      <ShaderBackdrop />
       <Container>
-        <Card as="section" aria-labelledby="checkout-result-title" className="site-narrow">
+        <Card as="section" aria-labelledby="checkout-result-title" className="site-narrow cr-card" data-enter="1" data-result={account ? 'pending' : 'closed'}>
           <Eyebrow>{label}</Eyebrow>
           <Heading level={1} id="checkout-result-title">
             {title}

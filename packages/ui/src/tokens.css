@@ -67,6 +67,3 @@
   color-scheme: light;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  :root { --k-duration: 0ms; --k-duration-slow: 0ms; }
-}

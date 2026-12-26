@@ -8,9 +8,9 @@ describe('StatusBadge', () => {
     expect(renderToStaticMarkup(<StatusBadge status="planejado" />)).toContain('Em desenvolvimento');
   });
 
-  it('indisponivel tone shows a neutral Indisponível label', () => {
-    const h = renderToStaticMarkup(<StatusBadge status="indisponivel" />);
-    expect(h).toContain('Indisponível');
+  it('em-breve shows a neutral Em breve label', () => {
+    const h = renderToStaticMarkup(<StatusBadge status="em-breve" />);
+    expect(h).toContain('Em breve');
     expect(h).not.toContain('Disponível<');
     expect(h).not.toContain('k-badge-ok');
   });

@@ -1,4 +1,4 @@
-/* Labs home: automation demo and process timeline. Tokens only. Motion: transform/opacity, off under reduced motion. */
+/* Labs home: automation demo and process timeline. Tokens only. Motion: transform/opacity, off while motion is paused. */
 .lb-flow {
   background: var(--lb-surface);
   border: 1px solid var(--lb-line);
@@ -81,12 +81,10 @@
   opacity: 0;
 }
 .lb-flow-note { font: var(--type-meta); color: var(--lb-muted); margin: var(--space-4) 0 0; }
-@media (prefers-reduced-motion: no-preference) {
-  .lb-flow-lines li { animation: lb-flow-in var(--duration-base) var(--ease-out) both; }
-  .lb-flow-lines li:nth-child(2) { animation-delay: 60ms; }
-  .lb-flow-lines li:nth-child(3) { animation-delay: 120ms; }
-  .lb-flow[data-running='true'] .lb-flow-progress { opacity: 1; animation: lb-flow-fill 2500ms linear both; }
-}
+.lb-flow-lines li { animation: lb-flow-in var(--duration-base) var(--ease-out) both; }
+.lb-flow-lines li:nth-child(2) { animation-delay: 60ms; }
+.lb-flow-lines li:nth-child(3) { animation-delay: 120ms; }
+.lb-flow[data-running='true'] .lb-flow-progress { opacity: 1; animation: lb-flow-fill 2500ms linear both; }
 @keyframes lb-flow-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes lb-flow-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (min-width: 48rem) {
@@ -125,10 +123,14 @@
 }
 .lb-tl-title { font: var(--type-card); color: var(--lb-ink); margin: 0 0 var(--space-2); padding-top: var(--space-2); }
 .lb-tl-text { font: var(--type-desc); color: var(--lb-muted); margin: 0; max-width: 36rem; }
-@media (prefers-reduced-motion: no-preference) {
-  html.js .lb-tl-item::before { transform: scaleY(0); transform-origin: top; transition: transform var(--duration-slow) var(--ease-out) var(--duration-base); }
-  html.js .lb-tl-item.is-in::before { transform: scaleY(1); }
+html.js .lb-tl-item::before { transform: scaleY(0); transform-origin: top; transition: transform var(--duration-slow) var(--ease-out) var(--duration-base); }
+html.js .lb-tl-item.is-in::before { transform: scaleY(1); }
+/* Scroll-linked line where supported; without it the .is-in transition above still runs. */
+@supports (animation-timeline: view()) {
+  html.js .lb-tl-item::before { transition: none; transform: scaleY(0); animation: lb-tl-draw linear both; animation-timeline: view(); animation-range: entry 20% cover 45%; }
 }
+@keyframes lb-tl-draw { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.lb-flow-toggle:active, .lb-story-toggle:active, .lb-flow-step:active { transform: scale(0.97); }
 @media (min-width: 64rem) {
   .lb-timeline { max-width: 48rem; }
 }

@@ -93,10 +93,8 @@
 
 .kn-header-menu-link:is(:hover, [aria-current='location']) { color: var(--k-accent-text); }
 
-@media (prefers-reduced-motion: no-preference) {
-  .kn-header-menu[data-phase='open'] { animation: kn-menu-in var(--k-duration) var(--k-ease) both; }
-  .kn-header-menu[data-phase='closing'] { animation: kn-menu-out var(--k-duration) var(--k-ease) both; }
-}
+.kn-header-menu[data-phase='open'] { animation: kn-menu-in var(--k-duration) var(--k-ease) both; }
+.kn-header-menu[data-phase='closing'] { animation: kn-menu-out var(--k-duration) var(--k-ease) both; }
 
 @keyframes kn-menu-in {
   from { opacity: 0; translate: 0 -.45rem; }

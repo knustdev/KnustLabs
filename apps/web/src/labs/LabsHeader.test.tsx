@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { LABS_CTA, LABS_NAV } from '../content/labs';
-import { LabsHeader, nextMenuState } from './LabsHeader';
+import { LabsHeader, navIndexOfSection, navIndicatorTarget, nextMenuState } from './LabsHeader';
 
 const html = renderToStaticMarkup(
   <MemoryRouter>
@@ -47,5 +47,28 @@ describe('nextMenuState', () => {
   it('finishes closing only from closing', () => {
     expect(nextMenuState('closing', 'ended')).toBe('closed');
     expect(nextMenuState('open', 'ended')).toBe('open');
+  });
+});
+
+describe('navIndicatorTarget', () => {
+  it('follows hover first, then focus, then the active section', () => {
+    expect(navIndicatorTarget(1, 2, 0)).toBe(1);
+    expect(navIndicatorTarget(null, 2, 0)).toBe(2);
+    expect(navIndicatorTarget(null, null, 0)).toBe(0);
+    expect(navIndicatorTarget(null, null, null)).toBe(null);
+  });
+
+  it('maps the active section id to its nav index, -1 when none', () => {
+    expect(navIndexOfSection('servicos')).toBe(0);
+    expect(navIndexOfSection('processo')).toBe(2);
+    expect(navIndexOfSection('contato')).toBe(-1);
+    expect(navIndexOfSection(null)).toBe(-1);
+  });
+});
+
+describe('LabsHeader indicator markup', () => {
+  it('renders a decorative indicator and no aria-current before a section is active', () => {
+    expect(html).toContain('lb-nav-ind');
+    expect(html).not.toContain('aria-current');
   });
 });

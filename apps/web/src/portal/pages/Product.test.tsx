@@ -151,10 +151,11 @@ describe('ProductView', () => {
     expect(h).not.toContain('role="tab"');
   });
 
-  it('loading e indisponível: estados do PortalState, sem conteúdo do produto', () => {
+  it('loading e falha: estados próprios, sem conteúdo do produto', () => {
     expect(pv(null, 'loading')).toContain('Carregando produto');
     const u = pv(null, 'unavailable');
-    expect(u).toContain('Produto indisponível');
+    expect(u).toContain('Não foi possível carregar o produto');
+    expect(u).toContain('ui-error-state');
     expect(u).not.toContain('role="tab"');
   });
 

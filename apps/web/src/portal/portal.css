@@ -4,6 +4,7 @@
 .kp-backdrop { display: none; }
 .kp-body { min-width: 0; display: flex; flex-direction: column; }
 .kp-body > .kp-main { flex: 1 1 auto; min-width: 0; max-width: 100%; }
+.kp-motion { padding: var(--space-4) clamp(1.5rem, 4vw, 3rem); }
 /* Itens de grid/flex não podem impor largura mínima do conteúdo (evita rolagem horizontal no mobile). */
 .kp-main :where(section, li, figure, form, nav, article, div) { min-width: 0; }
 .kp-main :where(pre, .ui-tablist, .kp-settings-nav ul) { max-width: 100%; overflow-x: auto; }
@@ -33,9 +34,7 @@
 @media (hover: hover) and (pointer: fine) {
   .kp-assist:hover, .kp-iconbtn:hover { background: var(--kp-bg-2); color: var(--offwhite); }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .kp-pop:not([hidden]), .kp-search-pop:not([hidden]) { animation: kp-fade-in var(--duration-base) var(--ease-out) both; }
-}
+.kp-pop:not([hidden]), .kp-search-pop:not([hidden]) { animation: kp-fade-in var(--duration-base) var(--ease-out) both; }
 
 .kp-sidebar { position: sticky; top: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-6) var(--space-4); background: var(--surface); border-right: 1px solid var(--line); overflow-y: auto; overscroll-behavior: contain; }
 .kp-brand { padding: 0 var(--space-2); }
@@ -81,10 +80,8 @@
 
 /* Route change: only <main> transitions, the shell stays still. */
 html:has(.kp-shell)::view-transition-old(root), html:has(.kp-shell)::view-transition-new(root) { animation: none; }
-@media (prefers-reduced-motion: no-preference) {
-  ::view-transition-old(kp-main) { animation: kp-vt-out 120ms var(--ease) both; }
-  ::view-transition-new(kp-main) { animation: kp-vt-in 220ms var(--ease-out) both; }
-}
+::view-transition-old(kp-main) { animation: kp-vt-out 120ms var(--ease) both; }
+::view-transition-new(kp-main) { animation: kp-vt-in 220ms var(--ease-out) both; }
 @keyframes kp-vt-out { to { opacity: 0; } }
 @keyframes kp-vt-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
@@ -120,8 +117,4 @@ html:has(.kp-shell)::view-transition-old(root), html:has(.kp-shell)::view-transi
   .kp-search { order: 3; flex: 1 1 100%; max-width: none; margin-left: 0; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .kp-sidebar, .kp-backdrop, .kp-link, .kp-link::before, .kp-logout, .kp-collapse, .kp-assist, .kp-iconbtn { transition-duration: 0ms; transition-delay: 0ms; }
-  ::view-transition-old(kp-main), ::view-transition-new(kp-main) { animation: none; }
-}
 .kp-min { min-height: 3.5rem; }

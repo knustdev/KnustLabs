@@ -1,5 +1,5 @@
 /* Primitives (CP2): 'Instrumento de calibracao'. Light only. Wine (--signal) only on primary CTA, active, focus ring and key value.
-   Motion 160-240ms (tokens), zeroed under prefers-reduced-motion. Selectors are doubled where they must win over legacy styles.css rules. */
+   Motion 160-240ms (tokens), cut while site motion is paused. Selectors are doubled where they must win over legacy styles.css rules. */
 
 /* ---- Grid ---- */
 .ui-container { width: 100%; max-width: var(--grid-max); margin-inline: auto; padding-inline: var(--grid-margin); }
@@ -103,9 +103,7 @@
 .ui-skel-bar { display: block; height: 0.875rem; border-radius: var(--radius-1); background: var(--surface-2); }
 .ui-skel-bar:last-child:not(:only-child) { width: 60%; }
 .ui-skel--block .ui-skel-bar { height: 6rem; border-radius: var(--radius-2); }
-@media (prefers-reduced-motion: no-preference) {
-  .ui-skel-bar { animation: ui-skel 1200ms var(--ease) infinite alternate; }
-}
+.ui-skel-bar { animation: ui-skel 1200ms var(--ease) infinite alternate; }
 @keyframes ui-skel { from { opacity: 1; } to { opacity: 0.45; } }
 
 /* ---- Disclosure (accordion) ---- */
@@ -148,18 +146,13 @@
 .ui-modal-close { flex: none; padding: var(--space-1); border: 0; border-radius: var(--radius-2); background: none; color: var(--muted); cursor: pointer; transition: color var(--duration-fast) var(--ease); }
 .ui-modal-close:hover { color: var(--ink); }
 .ui-modal-close:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
-@media (prefers-reduced-motion: no-preference) {
-  .modal.ui-modal[open] { animation: ui-modal-in var(--duration-base) var(--ease) both; }
-  .modal.ui-modal[open]::backdrop { animation: modal-fade-in var(--duration-base) var(--ease) both; }
-  .modal.ui-modal.closing { animation: ui-modal-out var(--duration-base) var(--ease) both; }
-  .modal.ui-modal.closing::backdrop { animation: modal-fade-out var(--duration-base) var(--ease) both; }
-}
+.modal.ui-modal[open] { animation: ui-modal-in var(--duration-base) var(--ease) both; }
+.modal.ui-modal[open]::backdrop { animation: modal-fade-in var(--duration-base) var(--ease) both; }
+.modal.ui-modal.closing { animation: ui-modal-out var(--duration-base) var(--ease) both; }
+.modal.ui-modal.closing::backdrop { animation: modal-fade-out var(--duration-base) var(--ease) both; }
 @keyframes ui-modal-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes ui-modal-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(6px); } }
 
-@media (prefers-reduced-motion: reduce) {
-  .ui-link, .ui-input, .ui-acc-icon::before, .ui-acc-icon::after, .ui-acc-panel, .ui-tab, .ui-modal-close { transition: none; }
-}
 
 /* ---- Grid columns (generated) ---- */
 .ui-col-1 { grid-column: span 1; }
@@ -223,3 +216,26 @@
 
 /* Global on purpose: every route uses it, and the landing CSS is a lazy chunk. */
 .k-btn.ui-btn { border-radius: var(--radius-pill); }
+
+/* ---- Select (native, styled like Field) ---- */
+.ui-select { cursor: pointer; }
+
+/* ---- Toast (ToastProvider): live region fixed bottom-right; error is role="alert" ---- */
+.ui-toast-region { position: fixed; inset-block-end: var(--space-6); inset-inline-end: var(--space-6); z-index: var(--z-modal); display: flex; flex-direction: column; gap: var(--space-2); width: min(calc(100% - 2rem), 24rem); pointer-events: none; }
+.ui-toast-live { display: flex; flex-direction: column; gap: var(--space-2); }
+.ui-toast { pointer-events: auto; display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); border: 1px solid var(--line); border-left: 3px solid var(--muted); border-radius: var(--radius-2); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-2); font-size: var(--text-14); line-height: var(--leading-body); }
+.ui-toast--success { border-left-color: var(--success); }
+.ui-toast--warning { border-left-color: var(--warning); }
+.ui-toast--error { border-left-color: var(--danger); }
+.ui-toast-msg { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ui-toast-close { flex: none; display: inline-flex; padding: var(--space-1); border: 0; border-radius: var(--radius-1); background: none; color: var(--muted); cursor: pointer; transition: color var(--duration-fast) var(--ease); }
+.ui-toast-close:hover { color: var(--ink); }
+.ui-toast-close:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+
+.ui-toast { animation: ui-toast-in 160ms ease-out; }
+@keyframes ui-toast-in { from { opacity: 0; transform: translateY(0.5rem); } to { opacity: 1; transform: none; } }
+
+/* ---- ErrorState: failed section; danger edge and text, retry below ---- */
+.ui-error-state { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--line); border-left: 3px solid var(--danger); border-radius: var(--radius-2); background: var(--surface); overflow-wrap: anywhere; }
+.ui-error-title { margin: 0; font-size: var(--text-16); font-weight: var(--weight-strong); color: var(--ink); }
+.ui-error-text { margin: 0; font-size: var(--text-14); color: var(--muted); }

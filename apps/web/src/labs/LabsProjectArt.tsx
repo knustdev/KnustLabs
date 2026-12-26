@@ -4,7 +4,7 @@ import { PROJECTS } from '../content/labs';
 export function LabsProjectArt({ slug }: { slug: string }) {
   const variant = Math.max(0, PROJECTS.findIndex((p) => p.slug === slug)) % 3;
   return (
-    <svg className="lb-art" viewBox="0 0 160 90" fill="none" aria-hidden="true" focusable="false" data-variant={variant}>
+    <svg className="lb-art" viewBox="0 0 160 100" fill="none" aria-hidden="true" focusable="false" data-variant={variant}>
       <rect className="lb-art-frame" x="1" y="1" width="158" height="88" rx="6" />
       <rect className="lb-art-bar" x="1" y="1" width="158" height="12" rx="6" />
       {variant === 0 && (
@@ -34,6 +34,8 @@ export function LabsProjectArt({ slug }: { slug: string }) {
           <path className="lb-art-line" d="M104 38h32M104 48h32M104 58h22" />
         </>
       )}
+      <path className="lb-art-trail" d="M12 84h136" />
+      <path className="lb-art-base" d="M0 92h160l-7 7H7z" />
     </svg>
   );
 }

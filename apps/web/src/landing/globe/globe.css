@@ -38,8 +38,3 @@
   opacity: 0;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .lp .lp-globe-fallback {
-    transition: none;
-  }
-}

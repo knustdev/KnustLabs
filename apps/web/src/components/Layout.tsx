@@ -1,15 +1,14 @@
+import { SkipLink } from './SkipLink';
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useActiveSection } from '../hooks/useActiveSection';
 import { useFaceStateSync } from '../hooks/useFaceStateSync';
 import { useReveal } from '../hooks/useReveal';
-import { useScrollToHash } from '../hooks/useScrollToHash';
+import { SetupHoloStage } from '../landing/SetupHoloStage';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { HoloErrorBoundary } from './HoloErrorBoundary';
-import { HoloStage } from './HoloStage';
 import { ScrollProgress } from './ScrollProgress';
-import { SystemIntro } from './SystemIntro';
 
 interface NearDeps {
   observe?: typeof IntersectionObserver;
@@ -80,7 +79,6 @@ function useHoloNear(active: boolean, pathname: string): boolean {
 }
 
 export function Layout() {
-  useScrollToHash();
   useActiveSection();
   useFaceStateSync();
   const { pathname } = useLocation();
@@ -89,13 +87,10 @@ export function Layout() {
   const holoNear = useHoloNear(isSetup, pathname);
   return (
     <>
-      <a href="#conteudo" className="skip-link">
-        Ir para o conteúdo
-      </a>
-      {isSetup && <SystemIntro />}
+      <SkipLink target="conteudo" />
       {isSetup && holoNear && (
         <HoloErrorBoundary>
-          <HoloStage />
+          <SetupHoloStage />
         </HoloErrorBoundary>
       )}
       <ScrollProgress />

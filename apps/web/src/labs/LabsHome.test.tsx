@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { DIFFERENTIALS, FLOW_STEPS, LABS_FAQ, LABS_SECTION_IDS, LEGACY_SETUP_HASHES, PROBLEMS, PROCESS } from '../content/labs';
+import { DIFFERENTIALS, FLOW_STEPS, LABS_CHAPTERS, LABS_FAQ, LABS_SECTION_IDS, LEGACY_SETUP_HASHES, PROBLEMS, PROCESS } from '../content/labs';
 import { LabsHome } from '../pages/LabsHome';
 
 const html = renderToStaticMarkup(
@@ -95,9 +95,20 @@ describe('LabsHome markup', () => {
     expect(index).toMatch(/<noscript>.*href="\/contato".*href="\/setup"/);
   });
 
-  it('uses no inline style (CSP) and hides decorative art from assistive tech', () => {
+  it('uses no inline style (CSP) and hides the story stage from assistive tech', () => {
     expect(html).not.toContain('style=');
-    expect(html).toContain('class="lb-hero-art" aria-hidden="true"');
-    expect(html).toContain('class="lb-glow" aria-hidden="true"');
+    expect(html).toContain('class="lb-story-stage" aria-hidden="true"');
+    expect(html).toContain('<svg');
+    expect(html).not.toContain('lb-float');
+    expect(html).not.toContain('lp-globe');
+    expect(html).not.toContain('<canvas');
+  });
+
+  it('renders the story chapters as h2 with ids outside the section ids', () => {
+    for (const c of LABS_CHAPTERS) {
+      expect(html).toContain(`<h2 id="lb-chapter-${c.slug}" class="lb-h2">${c.title}</h2>`);
+      expect(LABS_SECTION_IDS as readonly string[]).not.toContain(`lb-chapter-${c.slug}`);
+    }
+    expect(html.match(/<h1[ >]/g)).toHaveLength(1);
   });
 });

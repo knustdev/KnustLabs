@@ -1,45 +1,47 @@
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { AppLink } from '../components/AppLink';
+import { ShaderBackdrop } from '../components/ShaderBackdrop';
 import {
   PROJECT_PAGE, PROJECT_STATE_TEXT, contactHref, findProject, serviceForProject, type Project,
 } from '../content/labs';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import { useReveal } from '../hooks/useReveal';
 import { LabsProjectArt } from '../labs/LabsProjectArt';
 import { LabsStatus } from '../labs/LabsStatus';
 import { LabsNotFound } from './LabsNotFound';
+import '../labs/labs-close.css';
 
 function ProjectBody({ project }: { project: Project }) {
   const t = PROJECT_PAGE;
   useDocumentTitle(project.name);
-  useReveal(project.slug);
   const service = serviceForProject(project);
   return (
     <>
       <section className="lb-page-hero">
+        <ShaderBackdrop />
         <div className="lb-section-inner lb-project-hero">
           <div>
-            <p className="lb-eyebrow">{t.eyebrow}</p>
-            <div className="lb-project-meta">
+            <p className="lb-eyebrow" data-enter>{t.eyebrow}</p>
+            <div className="lb-project-meta" data-enter>
               <LabsStatus status={project.status} />
               <span className="lb-project-cat">{project.category}</span>
             </div>
-            <h1 className="lb-page-title">{project.name}</h1>
-            <p className="lb-lede">{project.description}</p>
-            <div className="lb-actions">
-              {project.link && <Link to={project.link} className="lb-btn lb-btn-primary">{t.product}</Link>}
-              <Link to="/#projetos" className="lb-btn lb-btn-ghost">{t.back}</Link>
+            <h1 className="lb-page-title" data-enter="2">{project.name}</h1>
+            <p className="lb-lede" data-enter="3">{project.description}</p>
+            <div className="lb-actions" data-enter="4">
+              {project.link && <AppLink to={project.link} className="lb-btn lb-btn-primary">{t.product}</AppLink>}
+              <AppLink to="/#projetos" className="lb-btn lb-btn-ghost">{t.back}</AppLink>
             </div>
           </div>
           <LabsProjectArt slug={project.slug} />
         </div>
       </section>
       <section className="lb-section" aria-labelledby="pj-problema">
-        <div className="lb-section-inner lb-split">
-          <div data-reveal>
+        <div className="lb-section-inner lb-split lb-bridge">
+          <div className="lb-pane" data-reveal>
             <h2 id="pj-problema" className="lb-h3">{t.problem}</h2>
             <p className="lb-card-text">{project.problem}</p>
           </div>
-          <div data-reveal>
+          <div className="lb-pane" data-reveal>
             <h2 className="lb-h3">{t.solution}</h2>
             <p className="lb-card-text">{project.description}</p>
           </div>
@@ -47,7 +49,7 @@ function ProjectBody({ project }: { project: Project }) {
       </section>
       <section className="lb-section" aria-labelledby="pj-construido">
         <div className="lb-section-inner lb-split">
-          <div>
+          <div className="lb-pane">
             <h2 id="pj-construido" className="lb-h3">{t.built}</h2>
             {project.built?.length ? (
               <ul className="lb-bullets">
@@ -59,7 +61,7 @@ function ProjectBody({ project }: { project: Project }) {
               <p className="lb-card-text">{t.builtEmpty}</p>
             )}
           </div>
-          <div>
+          <div className="lb-pane">
             <h2 className="lb-h3">{t.state}</h2>
             <p className="lb-card-text">{PROJECT_STATE_TEXT[project.status]}</p>
             {project.technologies?.length ? (
@@ -78,7 +80,7 @@ function ProjectBody({ project }: { project: Project }) {
       <section className="lb-section" aria-labelledby="pj-cta">
         <div className="lb-section-inner lb-cta-panel" data-reveal>
           <h2 id="pj-cta" className="lb-h2">{t.cta}</h2>
-          <Link to={service ? contactHref(service.slug) : '/contato'} className="lb-btn lb-btn-primary">{t.cta}</Link>
+          <AppLink to={service ? contactHref(service.slug) : '/contato'} className="lb-btn lb-btn-primary">{t.cta}</AppLink>
         </div>
       </section>
     </>
