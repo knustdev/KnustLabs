@@ -21,22 +21,11 @@
 .lb-btn-light:hover { background: var(--lb-surface); }
 .lb-btn-light:focus-visible { outline: 2px solid var(--lb-ink); outline-offset: 3px; }
 
-/* Softer ambient glow than the hero. */
-.lb-cta-glow { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.lb-cta-glow::before {
-  content: '';
-  position: absolute;
-  width: 32rem;
-  height: 32rem;
-  max-width: 100%;
-  inset-inline-end: -8%;
-  top: -10rem;
-  border-radius: 50%;
-  filter: blur(48px);
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--lb-wine-500) 55%, transparent), transparent);
-  opacity: 0.45;
-  will-change: transform, opacity;
-}
-.lb-cta-glow::before { animation: lb-cta-drift 22s ease-in-out infinite alternate; }
-@keyframes lb-cta-drift { from { transform: translate3d(0, 0, 0); opacity: 0.35; } to { transform: translate3d(-4%, 6%, 0); opacity: 0.55; } }
+/* Decorative WebGL backdrop (components/ShaderBackdrop). The CSS gradient is the fallback without WebGL. */
+.lb-backdrop { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: radial-gradient(closest-side at 80% 0%, color-mix(in srgb, var(--lb-wine-500) 55%, transparent), transparent), var(--lb-surface); }
+.lb-backdrop canvas { display: block; width: 100%; height: 100%; }
+.lb-notfound { position: relative; isolation: isolate; overflow: clip; min-height: 70svh; display: grid; align-items: center; }
+.lb-notfound-inner { position: relative; max-width: 44rem; margin-inline: auto; text-align: center; }
+.lb-notfound-inner .lb-h2 { margin-bottom: var(--space-4); }
+.lb-notfound-inner .lb-actions { justify-content: center; }
 @media (min-width: 64rem) { .lb-cta-final { padding-block: var(--space-24); } }

@@ -6,7 +6,6 @@ import { chromium, type Browser, type BrowserContext, type Page } from 'playwrig
 import { build, preview, type PreviewServer } from 'vite';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 
-const WIDTHS = [390, 768, 1024, 1440] as const;
 const CSP_LOG = '__cspViolations';
 
 // Opt in with KNUST_BROWSER_TEST=1. Uses the installed Edge (channel msedge) over vite preview.
@@ -74,8 +73,13 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
   const cspViolations = (page: Page) =>
     page.evaluate((key) => (window as unknown as Record<string, string[]>)[key] ?? [], CSP_LOG);
 
-  test.each(WIDTHS)('no horizontal overflow at %i px', async (width) => {
-    const { context, page } = await openHome({ width, height: 900 }, 'no-preference');
+  test.each([
+    [390, 844],
+    [844, 390],
+    [768, 900],
+    [1440, 900],
+  ])('no horizontal overflow at %i x %i', async (width, height) => {
+    const { context, page } = await openHome({ width, height }, 'no-preference');
     try {
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow).toBeLessThanOrEqual(0);

@@ -18,7 +18,19 @@ export function chapterProgress(tops: StoryTops, vh: number): number {
   return 3;
 }
 
-export type StoryAnchorIds = readonly [string, string, string, string];
+/**
+ * Top of the anchor's layout box. A CSS translateY on the heading (motion.css, scroll-linked --p) would otherwise
+ * feed back into the reading and move the story. Only translate-type transforms are subtracted.
+ */
+export function layoutTop(rectTop: number, transform: string): number {
+  // getComputedStyle gives matrix(...) for 2D and matrix3d(...) for translate3d; ty is the 6th or 14th value.
+  const m = /^matrix(3d)?\((.*)\)$/.exec(transform);
+  if (!m) return rectTop;
+  const ty = Number(m[2]!.split(',')[m[1] ? 13 : 5]);
+  return rectTop - (Number.isFinite(ty) ? ty : 0);
+}
+
+export type StoryAnchorIds =readonly [string, string, string, string];
 
 /**
  * Tracks the story scroll. Progress goes to a ref (for shaders, no re-render); React state
@@ -35,7 +47,7 @@ export function useStoryProgress(anchorIds: StoryAnchorIds) {
       frame = 0;
       const els = anchorIds.map((id) => document.getElementById(id));
       if (els.some((el) => !el)) return;
-      const tops = els.map((el) => el!.getBoundingClientRect().top) as unknown as StoryTops;
+      const tops = els.map((el) => layoutTop(el!.getBoundingClientRect().top, getComputedStyle(el!).transform)) as unknown as StoryTops;
       // In portrait the stage covers the top of the screen, so the reading line sits lower (3/4 of the height).
       const portrait = window.innerHeight >= window.innerWidth;
       const progress = chapterProgress(tops, window.innerHeight * (portrait ? 1.5 : 1));

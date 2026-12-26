@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chapterProgress } from './storyProgress';
+import { chapterProgress, layoutTop } from './storyProgress';
 
 describe('chapterProgress', () => {
   it('stays at 0 until the first anchor crosses the reading line (vh / 2)', () => {
@@ -27,5 +27,23 @@ describe('chapterProgress', () => {
     expect(Number.isFinite(chapterProgress([100, 100, 100, 100], 200))).toBe(true);
     expect(chapterProgress([100, 100, 100, 100], 200)).toBe(3);
     expect(chapterProgress([100, 100, 500, 900], 200)).toBe(1);
+  });
+});
+
+describe('layoutTop', () => {
+  it('keeps the layout top when the heading has no transform', () => {
+    expect(layoutTop(300, 'none')).toBe(300);
+  });
+
+  it("removes a vertical translate so the reading does not follow the heading's own motion", () => {
+    expect(layoutTop(324, 'matrix(1, 0, 0, 1, 0, 24)')).toBe(300);
+  });
+
+  it('handles the matrix3d form that translate3d computes to', () => {
+    expect(layoutTop(324, 'matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 24, 0, 1)')).toBe(300);
+  });
+
+  it('ignores a horizontal translate, as before the motion change', () => {
+    expect(layoutTop(300, 'matrix(1, 0, 0, 1, -24, 0)')).toBe(300);
   });
 });
