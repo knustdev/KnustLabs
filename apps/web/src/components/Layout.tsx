@@ -4,12 +4,11 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { useActiveSection } from '../hooks/useActiveSection';
 import { useFaceStateSync } from '../hooks/useFaceStateSync';
 import { useReveal } from '../hooks/useReveal';
+import { SetupHoloStage } from '../landing/SetupHoloStage';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { HoloErrorBoundary } from './HoloErrorBoundary';
-import { HoloStage } from './HoloStage';
 import { ScrollProgress } from './ScrollProgress';
-import { SystemIntro } from './SystemIntro';
 
 interface NearDeps {
   observe?: typeof IntersectionObserver;
@@ -89,10 +88,9 @@ export function Layout() {
   return (
     <>
       <SkipLink target="conteudo" />
-      {isSetup && <SystemIntro />}
       {isSetup && holoNear && (
         <HoloErrorBoundary>
-          <HoloStage />
+          <SetupHoloStage />
         </HoloErrorBoundary>
       )}
       <ScrollProgress />

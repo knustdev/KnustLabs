@@ -1,4 +1,4 @@
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { AppLink } from '../components/AppLink';
 import { buttonClasses } from '../components/Button';
 import { Card } from '../components/Card';
@@ -11,6 +11,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { StatusHud } from '../components/StatusHud';
 import { Eyebrow, Heading, TextLink } from '../components/Typography';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { usePointerGlow } from '../hooks/usePointerGlow';
 import { GlobeStage } from '../landing/globe/GlobeStage';
 import { ABOUT, ARC, BENEFITS_SECTION, CREDIBILITY, EDITORIAL, FAQ, FEATURES, HERO, HERO_BAR, HERO_CARDS, PROBLEMS, PRODUCT, PRODUCT_STATS, RESOURCE_CARDS, RESOURCES_SECTION, RESULTS, SETUP_DETAILS, STATS_NOTES, STEPS, TRUST } from '../content/landing';
 import { ArcDiagram, DotField, SolutionArt } from '../landing/sections/Art';
@@ -19,6 +20,7 @@ import '../landing-v2.css';
 import '../landing-dark.css';
 import '../landing-hero.css';
 import '../landing/sections/sections.css';
+import '../landing/setup.css';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -50,6 +52,8 @@ function ResourceIcon({ index }: { index: number }) {
 }
 
 export function Landing() {
+  const rootRef = useRef<HTMLDivElement>(null);
+  usePointerGlow(rootRef);
   useDocumentTitle('Knust AI Setup | Ambiente de desenvolvimento com IA organizado', false);
   useLayoutEffect(() => {
     document.documentElement.dataset.scene = 'dark';
@@ -58,41 +62,43 @@ export function Landing() {
     };
   }, []);
   return (
-    <div className="lp">
+    <div className="lp" ref={rootRef}>
       <section id="hero" tabIndex={-1} aria-labelledby="hero-title" className="lp2-hero">
         <Container>
-          <div className="lp2-hero-copy">
-            <p className="lp2-hero-pill" data-enter="1"><span aria-hidden="true" />{HERO.kicker}</p>
-            <Heading level={1} size="display" id="hero-title" data-enter="2" className="lp2-hero-title">
-              {HERO.title} <span className="lp2-hero-em">{HERO.emphasis}</span>
-            </Heading>
-            <p className="lp2-hero-intro" data-enter="3">{HERO.subtitle}</p>
-            <div className="lp2-hero-cta" data-enter="4">
-              <AppLink to="/setup#planos" className={buttonClasses({ size: 'lg', className: 'lp2-btn lp2-btn--primary' })}>Ver planos <span aria-hidden="true">→</span></AppLink>
-              <AppLink to="/setup#recursos" className={buttonClasses({ size: 'lg', variant: 'secondary', className: 'lp2-btn lp2-btn--glass' })}>Conhecer o Setup</AppLink>
+          <div className="lp2-hero-grid">
+            <div className="lp2-hero-copy">
+              <p className="lp2-hero-pill" data-enter="1">{HERO.kicker}</p>
+              <Heading level={1} size="display" id="hero-title" data-enter="2" className="lp2-hero-title">
+                {HERO.title} <span className="lp2-hero-em">{HERO.emphasis}</span>
+              </Heading>
+              <p className="lp2-hero-intro" data-enter="3">{HERO.subtitle}</p>
+              <div className="lp2-hero-cta" data-enter="4">
+                <AppLink to="/setup#planos" className={buttonClasses({ size: 'lg', className: 'lp2-btn' })}>Ver planos <span aria-hidden="true">→</span></AppLink>
+                <AppLink to="/setup#recursos" className={buttonClasses({ size: 'lg', variant: 'secondary', className: 'lp2-btn' })}>Conhecer o Setup</AppLink>
+              </div>
+            </div>
+            <div className="lp2-hero-stage" data-enter="4">
+              <GlobeStage />
             </div>
           </div>
-          <div className="lp2-hero-stage" data-enter="4">
-            <GlobeStage />
-            <div className="lp2-hero-cards">
-              {HERO_CARDS.map(({ title, text, target }, index) => (
-                <AppLink key={title} to={{ pathname: '/setup', hash: target }} className={`lp2-hcard lp2-hcard--${index + 1}`}>
-                  <span className="lp2-hcard-icon"><ResourceIcon index={index} /></span>
-                  <strong>{title}</strong>
-                  <span className="lp2-hcard-text">{text}</span>
-                  <span className="lp2-hcard-arrow" aria-hidden="true">→</span>
-                </AppLink>
-              ))}
-            </div>
-            <ul className="lp2-hero-bar" aria-label="Resumo do pacote">
-              {HERO_BAR.map(({ label, value }) => (
-                <li key={label} className={value === undefined ? 'lp2-hero-bar-note' : undefined}>
-                  {value !== undefined && <b>{value}</b>}
-                  <span>{label}</span>
-                </li>
-              ))}
-            </ul>
+          <div className="lp2-hero-cards" data-enter="4">
+            {HERO_CARDS.map(({ title, text, target }, index) => (
+              <AppLink key={title} to={{ pathname: '/setup', hash: target }} className="lp2-hcard" data-glow>
+                <span className="lp2-hcard-icon"><ResourceIcon index={index} /></span>
+                <strong>{title}</strong>
+                <span className="lp2-hcard-text">{text}</span>
+                <span className="lp2-hcard-arrow" aria-hidden="true">→</span>
+              </AppLink>
+            ))}
           </div>
+          <ul className="lp2-hero-bar" aria-label="Resumo do pacote">
+            {HERO_BAR.map(({ label, value }) => (
+              <li key={label} className={value === undefined ? 'lp2-hero-bar-note' : undefined}>
+                {value !== undefined && <b>{value}</b>}
+                <span>{label}</span>
+              </li>
+            ))}
+          </ul>
         </Container>
       </section>
 
@@ -181,7 +187,7 @@ export function Landing() {
           <Head id="recursos-t" center eyebrow={RESOURCES_SECTION.eyebrow} title={RESOURCES_SECTION.title} intro={RESOURCES_SECTION.description} />
           <div className="lps-solutions" data-reveal-group>
             {RESOURCE_CARDS.slice(0, 3).map(({ title, description, benefit, status }, index) => (
-              <article key={title} className={`lps-panel lps-sol lps-sol--${index + 1}`} data-reveal>
+              <article key={title} className={`lps-panel lps-sol lps-sol--${index + 1}`} data-reveal data-glow>
                 <SolutionArt index={index} />
                 <div className="lps-sol-body">
                   <Heading level={3} size="md">{title}</Heading>
@@ -252,7 +258,7 @@ export function Landing() {
           <Head id="res-t" center eyebrow={RESULTS.eyebrow} title={RESULTS.title} intro={RESULTS.intro} />
           <ul className="lps-result-grid" data-reveal-group>
             {RESULTS.items.map(({ title, text }, index) => (
-              <li key={title} className="lps-panel" data-reveal>
+              <li key={title} className="lps-panel" data-reveal data-glow>
                 <span className="lp2-num" aria-hidden="true">{pad(index + 1)}</span>
                 <Heading level={3} size="md">{title}</Heading>
                 <p>{text}</p>
