@@ -150,7 +150,7 @@ describe('Overview', () => {
 
   it('notAvailable shows the plain text, no retry; non-retryable error has no retry', () => {
     const h = render({ license: { status: 'notAvailable' }, payments: { status: 'error', kind: 'forbidden', httpStatus: 403, retryable: false, retry: () => {} } });
-    expect(h).toContain('Recurso ainda não disponível');
+    expect(h).toContain('Em breve: este recurso ainda não foi liberado.');
     expect(h).toContain('Você não tem permissão para ver isto.');
     expect(h).not.toContain('Tentar novamente');
   });
@@ -182,10 +182,10 @@ describe('Overview', () => {
     for (const group of ['Baixar e instalar', 'Aprender', 'Conta e ajuda']) expect(h).toContain(group);
   });
 
-  it('news uses the notice surface and is honest when empty', () => {
+  it('has no fixed Comunicados section', () => {
     const h = render();
-    expect(h).toContain('kp-surface--notice');
-    expect(h).toContain('Nenhum comunicado publicado');
+    expect(h).not.toContain('Comunicados');
+    expect(h).not.toContain('Nenhum comunicado publicado');
   });
 
   it('uses kp-* classes, no Tailwind utilities and no inline style (CSP)', () => {

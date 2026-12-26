@@ -85,31 +85,33 @@ function Summary({ plan }: { plan: Plan }) {
   const perMonth = monthlyEquivalentCents(plan);
   const monthly = PLANS.find((p) => p.interval === 'month');
   return (
-    <dl className="co-lines">
-      <div>
-        <dt>Plano {plan.name}</dt>
-        <dd>{plan.compareAtCents !== undefined ? formatPrice(plan.compareAtCents, plan.currency) : d.priceLabel}</dd>
-      </div>
-      {save > 0 && (
-        <div className="co-promo-line">
-          <dt>
-            Promoção anual
-            {monthly?.priceCents != null && (
-              <small>12 meses de {formatPrice(monthly.priceCents, plan.currency)} por um pagamento só</small>
-            )}
-          </dt>
-          <dd>− {formatPrice(save, plan.currency)}</dd>
+    <>
+      <dl className="co-lines">
+        <div>
+          <dt>Plano {plan.name}</dt>
+          <dd>{plan.compareAtCents !== undefined ? formatPrice(plan.compareAtCents, plan.currency) : d.priceLabel}</dd>
         </div>
-      )}
-      <div className="co-total">
-        <dt>Total hoje</dt>
-        <dd>
-          {d.priceLabel}
-          {d.intervalLabel && <small>{d.intervalLabel}</small>}
-        </dd>
-      </div>
+        {save > 0 && (
+          <div className="co-promo-line">
+            <dt>
+              Promoção anual
+              {monthly?.priceCents != null && (
+                <small>12 meses de {formatPrice(monthly.priceCents, plan.currency)} por um pagamento só</small>
+              )}
+            </dt>
+            <dd>− {formatPrice(save, plan.currency)}</dd>
+          </div>
+        )}
+        <div className="co-total">
+          <dt>Total hoje</dt>
+          <dd>
+            {d.priceLabel}
+            {d.intervalLabel && <small>{d.intervalLabel}</small>}
+          </dd>
+        </div>
+      </dl>
       {perMonth !== null && <p className="co-note">Equivale a {formatPrice(perMonth, plan.currency)} por mês.</p>}
-    </dl>
+    </>
   );
 }
 

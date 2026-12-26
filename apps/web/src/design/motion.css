@@ -2,70 +2,73 @@
 html { -webkit-tap-highlight-color: transparent; }
 a, button, [role='button'], summary { touch-action: manipulation; }
 
-/* Reveal on scroll: hidden only with JS + motion allowed. Stagger via nth-child (max 6). */
-@media (prefers-reduced-motion: no-preference) {
-  html.js [data-reveal] {
-    opacity: 0;
-    transform: translateY(12px);
-    transition: opacity var(--duration-reveal) var(--ease-out), transform var(--duration-reveal) var(--ease-out);
-  }
-  html.js [data-reveal].is-in { opacity: 1; transform: none; }
-  html.js [data-reveal-group] > [data-reveal]:nth-child(2) { transition-delay: 40ms; }
-  html.js [data-reveal-group] > [data-reveal]:nth-child(3) { transition-delay: 80ms; }
-  html.js [data-reveal-group] > [data-reveal]:nth-child(4) { transition-delay: 120ms; }
-  html.js [data-reveal-group] > [data-reveal]:nth-child(5) { transition-delay: 160ms; }
-  html.js [data-reveal-group] > [data-reveal]:nth-child(n + 6) { transition-delay: 200ms; }
-
-  /* Hero entrance: title, lede, actions in sequence. */
-  html.js [data-enter] { animation: enter var(--duration-reveal) var(--ease-out) both; }
-  html.js [data-enter='2'] { animation-delay: 60ms; }
-  html.js [data-enter='3'] { animation-delay: 120ms; }
-  html.js [data-enter='4'] { animation-delay: 180ms; }
-
-  /* Press feedback. */
-  .k-btn.ui-btn, .ui-card--link { transition: transform var(--duration-press) var(--ease-out), background-color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease), box-shadow var(--duration-fast) var(--ease); }
-  .k-btn.ui-btn:active:not(:disabled), .ui-card--link:active { transform: scale(0.97); }
-
-  /* Route change (View Transitions, opt-in via viewTransition on links). */
-  ::view-transition-old(root) { animation: vt-out 120ms var(--ease) both; }
-  ::view-transition-new(root) { animation: vt-in 200ms var(--ease-out) both; }
+/* Reveal on scroll: hidden only with JS. Stagger via nth-child (max 6). */
+html.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity var(--duration-reveal) var(--ease-out), transform var(--duration-reveal) var(--ease-out);
 }
+html.js [data-reveal].is-in { opacity: 1; transform: none; }
+html.js [data-reveal-group] > [data-reveal]:nth-child(2) { transition-delay: 40ms; }
+html.js [data-reveal-group] > [data-reveal]:nth-child(3) { transition-delay: 80ms; }
+html.js [data-reveal-group] > [data-reveal]:nth-child(4) { transition-delay: 120ms; }
+html.js [data-reveal-group] > [data-reveal]:nth-child(5) { transition-delay: 160ms; }
+html.js [data-reveal-group] > [data-reveal]:nth-child(n + 6) { transition-delay: 200ms; }
+
+/* Hash on the same page (hooks/useScrollToHash). */
+html[data-smooth] { scroll-behavior: smooth; }
+/* Scroll-linked headings (hooks/useScrollProgress writes --p); same on touch and desktop. Sideways and always opaque:
+   sections near the end of a page never reach --p 1, so a title must be readable and clear of the text at any value.
+   Public pages only, not the portal. */
+main section[data-scroll] h2:not(.kp-shell *) { transform: translate3d(calc((1 - var(--p, 1)) * -16px), 0, 0); }
+html[data-motion='paused'] main section[data-scroll] h2 { transform: none; }
+/* The page title travels between routes. */
+#conteudo h1 { view-transition-name: page-title; }
+
+/* Hero entrance: title, lede, actions in sequence. */
+html.js [data-enter] { animation: enter var(--duration-reveal) var(--ease-out) both; }
+html.js [data-enter='2'] { animation-delay: 60ms; }
+html.js [data-enter='3'] { animation-delay: 120ms; }
+html.js [data-enter='4'] { animation-delay: 180ms; }
+
+/* Press feedback. */
+.k-btn.ui-btn, .ui-card--link { transition: transform var(--duration-press) var(--ease-out), background-color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease), box-shadow var(--duration-fast) var(--ease); }
+.k-btn.ui-btn:active:not(:disabled), .ui-card--link:active { transform: scale(0.97); }
+
+/* Route change (View Transitions, opt-in via viewTransition on links). */
+::view-transition-old(root) { animation: vt-out 120ms var(--ease) both; }
+::view-transition-new(root) { animation: vt-in 240ms var(--ease-out) both; }
 @keyframes enter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes vt-out { to { opacity: 0; } }
 @keyframes vt-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 /* Hover only for real pointers. */
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+@media (hover: hover) and (pointer: fine) {
   .ui-card--link { transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease); }
   .ui-card--link:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); }
   .ui-link { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; transition: background-size var(--duration-base) var(--ease-out); }
   .ui-link:hover { background-size: 100% 2px; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
-}
 
 /* ---- Interaction primitives (hover/click). transform/opacity only; opt-in classes for any surface, portal included. ----
    .ix-lift  card/tile: rises on hover, settles on press
    .ix-press any clickable: scales down on press
    .ix-pop   icon/chip: grows slightly on hover
    .ix-turn  close/expand icon: rotates on hover (90deg) */
-@media (prefers-reduced-motion: no-preference) {
-  .ix-lift, .ix-press, .ix-pop, .ix-turn, .lp-plan, .lp2-tile, .site-cta, .kn-header-cta, .modal .ui-modal-close {
-    transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
-  }
-  .ix-press:active, .site-cta:active, .kn-header-cta:active, .lp-plan:active, .modal .ui-modal-close:active { transform: scale(0.96); }
-  .ix-lift:active, .lp2-tile:active { transform: translateY(0) scale(0.985); }
-
-  /* Modal: rises from below with a soft scale; backdrop blurs in; exits faster than it enters. */
-  .modal.ui-modal[open] { animation: ix-modal-in 280ms var(--ease-out) both; }
-  .modal.ui-modal.closing { animation: ix-modal-out 180ms var(--ease) both; }
+.ix-lift, .ix-press, .ix-pop, .ix-turn, .lp-plan, .lp2-tile, .site-cta, .kn-header-cta, .modal .ui-modal-close {
+  transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
 }
+.ix-press:active, .site-cta:active, .kn-header-cta:active, .lp-plan:active, .modal .ui-modal-close:active { transform: scale(0.96); }
+.ix-lift:active, .lp2-tile:active { transform: translateY(0) scale(0.985); }
+
+/* Modal: rises from below with a soft scale; backdrop blurs in; exits faster than it enters. */
+.modal.ui-modal[open] { animation: ix-modal-in 280ms var(--ease-out) both; }
+.modal.ui-modal.closing { animation: ix-modal-out 180ms var(--ease) both; }
 @keyframes ix-modal-in { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
 @keyframes ix-modal-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(8px) scale(0.98); } }
 
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+@media (hover: hover) and (pointer: fine) {
   .ix-lift:hover, .lp-plan:hover, .lp2-tile:hover { transform: translateY(-3px); box-shadow: var(--shadow-2); }
   .lp-plan:hover { border-color: var(--ink); }
   .ix-pop:hover { transform: scale(1.06); }
@@ -74,3 +77,37 @@ a, button, [role='button'], summary { touch-action: manipulation; }
   .lp2-tile:hover .lp2-tile-icon { transform: scale(1.08); }
   .lp2-tile-icon { transition: transform var(--duration-fast) var(--ease-out); }
 }
+
+/* ---- Site-wide pause (lib/motion.ts). 1ms rather than none: end states of filled animations stay, and
+   animationend still fires (the headers wait for it). ---- */
+html[data-motion='paused'],
+html[data-motion='paused'] *,
+html[data-motion='paused'] *::before,
+html[data-motion='paused'] *::after,
+html[data-motion='paused'] ::backdrop,
+html[data-motion='paused']::view-transition-group(*),
+html[data-motion='paused']::view-transition-old(*),
+html[data-motion='paused']::view-transition-new(*) {
+  animation-duration: 1ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+html[data-motion='paused'] [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
+/* Scroll-linked line: a duration means nothing on a view timeline. */
+html[data-motion='paused'] .lb-tl-item::before { animation: none !important; transform: none !important; }
+html[data-motion='paused'] [data-enter] { animation: none !important; opacity: 1 !important; pointer-events: auto !important; }
+
+.motion-toggle {
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-4);
+  font: var(--type-meta);
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+.motion-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

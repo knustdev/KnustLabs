@@ -21,6 +21,7 @@ import type { Tier } from '../../hologram/quality';
 import { clampDpr, landPoints, orbitPoints, pointBudget } from './globeMath';
 
 export interface GlobeScene {
+  setPaused(paused: boolean): void;
   dispose(): void;
 }
 
@@ -63,7 +64,7 @@ function closedOrbit(radius: number, tilt: number, segments: number): Float32Arr
 
 /**
  * Builds the globe inside `host` (appends one canvas). Renders one frame, then animates only while the host is in
- * the viewport and the document is visible. dispose() releases every GL resource and listener.
+ * the viewport, the document is visible and it is not paused. dispose() releases every GL resource and listener.
  */
 export function createGlobeScene(host: HTMLElement, tier: Tier, onContextLost: () => void): GlobeScene {
   const canvas = document.createElement('canvas');
@@ -214,6 +215,7 @@ export function createGlobeScene(host: HTMLElement, tier: Tier, onContextLost: (
   let raf = 0;
   let inView = true;
   let disposed = false;
+  let paused = false;
 
   const draw = (): void => {
     placeSparks(time);
@@ -229,7 +231,7 @@ export function createGlobeScene(host: HTMLElement, tier: Tier, onContextLost: (
     raf = requestAnimationFrame(frame);
   };
   const sync = (): void => {
-    const run = inView && !document.hidden && !disposed;
+    const run = inView && !paused && !document.hidden && !disposed;
     if (run && raf === 0) {
       last = performance.now();
       raf = requestAnimationFrame(frame);
@@ -267,6 +269,10 @@ export function createGlobeScene(host: HTMLElement, tier: Tier, onContextLost: (
   sync();
 
   return {
+    setPaused(next) {
+      paused = next;
+      sync();
+    },
     dispose() {
       if (disposed) return;
       disposed = true;

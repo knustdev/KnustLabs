@@ -1,7 +1,8 @@
-import { Suspense, useEffect } from 'react';
+import { SkipLink } from '../components/SkipLink';
+import { useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { legacySetupTarget } from '../content/labs';
-import { useScrollToHash } from '../hooks/useScrollToHash';
+import { useReveal } from '../hooks/useReveal';
 import { LabsFooter } from './LabsFooter';
 import { LabsHeader } from './LabsHeader';
 import './labs-shell.css';
@@ -10,8 +11,8 @@ import './labs-catalog.css';
 import './labs-theme.css';
 
 export function LabsLayout() {
-  useScrollToHash();
-  const { hash } = useLocation();
+  const { hash, pathname } = useLocation();
+  useReveal(pathname);
   const navigate = useNavigate();
   useEffect(() => {
     const target = legacySetupTarget(hash);
@@ -19,14 +20,10 @@ export function LabsLayout() {
   }, [hash, navigate]);
   return (
     <div className="labs-home">
-      <a href="#conteudo" className="skip-link">
-        Ir para o conteúdo
-      </a>
+      <SkipLink target="conteudo" />
       <LabsHeader />
       <main id="conteudo" tabIndex={-1}>
-        <Suspense fallback={<div className="lb-loading" role="status">Carregando…</div>}>
-          <Outlet />
-        </Suspense>
+        <Outlet />
       </main>
       <LabsFooter />
     </div>

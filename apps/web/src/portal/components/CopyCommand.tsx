@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useCopy, copyText } from '../useCopy';
-import { useToast } from './Toast';
+import { useToast } from '../../components/Toast';
 import './CopyCommand.css';
 
 type Shell = 'bash' | 'powershell' | 'claude' | 'codex';

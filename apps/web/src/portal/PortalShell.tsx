@@ -1,15 +1,19 @@
+import { SkipLink } from '../components/SkipLink';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Wordmark } from '../components/Wordmark';
 import { useReveal } from '../hooks/useReveal';
 import { PortalTopbar } from './components/PortalTopbar';
-import { ToastProvider } from './components/Toast';
+import { ToastProvider } from '../components/Toast';
 import { readCollapsed, writeCollapsed } from './collapse';
 import { PORTAL_NAV_GROUPS } from './nav';
 import { PortalDataProvider, usePortalData } from './usePortalData';
 import './portal.css';
 // Depois de portal.css: as regras escuras precisam vencer na mesma especificidade.
 import './portal-dark.css';
+// Linguagem visual da home (#15); vem por último.
+import './portal-flow.css';
+import { MotionToggle } from '../components/MotionToggle';
 
 const ICON_PROPS = { viewBox: '0 0 24 24', width: 18, height: 18, fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
 
@@ -95,7 +99,6 @@ function Frame() {
 
   useEffect(() => {
     setOpen(false);
-    window.scrollTo(0, 0);
     mainRef.current?.focus({ preventScroll: true });
   }, [pathname]);
 
@@ -121,9 +124,7 @@ function Frame() {
   return (
     <div className="kp-shell" data-open={open || undefined} data-collapsed={collapsed || undefined}>
       <ToastProvider>
-        <a href="#portal-conteudo" className="skip-link">
-          Ir para o conteúdo
-        </a>
+        <SkipLink target="portal-conteudo" />
         <PortalSidebar id="portal-sidebar" onLogout={logout} onNavigate={() => setOpen(false)} collapsed={collapsed} onToggleCollapse={toggleCollapse} />
         <div className="kp-backdrop" aria-hidden="true" onClick={() => setOpen(false)} />
         <div className="kp-body">
@@ -138,6 +139,9 @@ function Frame() {
           <main id="portal-conteudo" ref={mainRef} tabIndex={-1} className="kp-main">
             <Outlet />
           </main>
+          <div className="kp-motion">
+            <MotionToggle />
+          </div>
         </div>
       </ToastProvider>
     </div>

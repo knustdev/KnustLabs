@@ -1,0 +1,46 @@
+/* /setup: stage canvas, pointer glow, touch targets, and overrides of the frozen components/Hologram.css. */
+
+/* The 3D head lives inside #hero-visual, not on a fixed full-screen canvas. */
+.lp .sh-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+.lp .sh-canvas.is-lost { opacity: 0; }
+
+/* Static portrait (loading, no WebGL): Labs ink and wine, and the same fade for everyone. */
+.lp .holo-portrait { color: var(--lb-ink); transition: opacity 450ms var(--ease); }
+.lp .holo-portrait svg { filter: drop-shadow(0 0 11px rgb(240 128 133 / 0.25)); }
+
+/* Status chip over the stage. */
+.lp .k-chip { border: 1px solid var(--lb-line); border-radius: var(--radius-2); background: var(--lb-bg); color: var(--lb-muted); }
+.lp .k-chip-dot { background: var(--lb-coral); box-shadow: 0 0 8px var(--lb-coral); }
+
+/* Pointer glow (--gx/--gy from usePointerGlow), behind the card content. */
+.lp [data-glow] { position: relative; isolation: isolate; }
+.lp [data-glow]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(16rem circle at var(--gx, 50%) var(--gy, 0%), rgb(142 41 71 / 0.28), transparent 70%);
+  transition: opacity var(--duration-fast) var(--ease);
+}
+@media (hover: hover) { .lp [data-glow]:hover::before { opacity: 1; } }
+
+/* `.lp p { margin: 0 }` was swallowing the space under section titles. */
+.lp .lp2-lede { margin-top: var(--space-4); }
+
+/* Targets of at least 44px. */
+.lp .ui-link { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.lp .lp-billing-option { min-height: 2.75rem; }
+
+/* `.lp ul` and `.lp p` reset margins with higher specificity than these single-class rules. */
+.lp .lp2-hero-bar { margin-top: var(--space-6); }
+.lp .lp2-head--center .lp2-lede { margin-inline: auto; }
+
+/* The globe scene paints its own bright red: pulled toward the wine and coral palette without touching the scene. */
+.lp .lp-globe { filter: hue-rotate(-12deg) saturate(0.55); }
+.lp .lp-globe::before { background: radial-gradient(closest-side, rgb(142 41 71 / 0.45), rgb(100 29 53 / 0.2) 55%, transparent 100%); }
+
+.lp .lp-plan-benefits { padding-top: var(--space-4); }
+html[data-scene='dark'] .lp .lp2-band--wine .lp2-lede { color: var(--lb-ink); opacity: 1; }

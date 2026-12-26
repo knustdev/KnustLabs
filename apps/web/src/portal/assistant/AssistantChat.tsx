@@ -25,7 +25,7 @@ export function suggestionsFor(pathname: string): readonly string[] {
   return CONTEXTUAL[pathname.replace(/\/+$/, '')] ?? SUGGESTIONS;
 }
 
-export const UNAVAILABLE_TITLE = 'Assistente indisponível no momento';
+export const UNAVAILABLE_TITLE = 'Não foi possível falar com o Assistente';
 
 export const FALLBACK_LINKS = [
   { to: '/conta/instalacao', label: 'Instalação' },

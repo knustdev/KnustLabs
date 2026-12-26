@@ -1,26 +1,28 @@
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { AppLink } from '../components/AppLink';
+import { ShaderBackdrop } from '../components/ShaderBackdrop';
 import { PROCESS, SERVICES, SERVICE_PAGE, contactHref, findService, type Service } from '../content/labs';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import { useReveal } from '../hooks/useReveal';
 import { LabsIcon } from '../labs/LabsIcons';
 import { LabsNotFound } from './LabsNotFound';
+import '../labs/labs-close.css';
 
 function ServiceBody({ service }: { service: Service }) {
   const t = SERVICE_PAGE;
   useDocumentTitle(service.title);
-  useReveal(service.slug);
   const others = SERVICES.filter((s) => s.slug !== service.slug);
   return (
     <>
       <section className="lb-page-hero">
+        <ShaderBackdrop />
         <div className="lb-section-inner">
-          <p className="lb-eyebrow">{t.eyebrow}</p>
+          <p className="lb-eyebrow" data-enter>{t.eyebrow}</p>
           <LabsIcon name={service.slug} />
-          <h1 className="lb-page-title">{service.title}</h1>
-          <p className="lb-lede">{service.summary}</p>
-          <div className="lb-actions">
-            <Link to={contactHref(service.slug)} className="lb-btn lb-btn-primary">{t.cta}</Link>
-            <Link to="/#servicos" className="lb-btn lb-btn-ghost">{t.back}</Link>
+          <h1 className="lb-page-title" data-enter="2">{service.title}</h1>
+          <p className="lb-lede" data-enter="3">{service.summary}</p>
+          <div className="lb-actions" data-enter="4">
+            <AppLink to={contactHref(service.slug)} className="lb-btn lb-btn-primary">{t.cta}</AppLink>
+            <AppLink to="/#servicos" className="lb-btn lb-btn-ghost">{t.back}</AppLink>
           </div>
         </div>
       </section>
@@ -38,7 +40,7 @@ function ServiceBody({ service }: { service: Service }) {
       </section>
       <section className="lb-section" aria-labelledby="sv-exemplos">
         <div className="lb-section-inner lb-split">
-          <div>
+          <div className="lb-pane">
             <h2 id="sv-exemplos" className="lb-h2">{t.examples}</h2>
             <ul className="lb-bullets" data-reveal-group>
               {service.examples.map((e) => (
@@ -46,7 +48,7 @@ function ServiceBody({ service }: { service: Service }) {
               ))}
             </ul>
           </div>
-          <div>
+          <div className="lb-pane">
             <h2 className="lb-h2">{t.deliverables}</h2>
             <ul className="lb-bullets" data-reveal-group>
               {service.deliverables.map((d) => (
@@ -72,7 +74,7 @@ function ServiceBody({ service }: { service: Service }) {
       <section className="lb-section" aria-labelledby="sv-cta">
         <div className="lb-section-inner lb-cta-panel" data-reveal>
           <h2 id="sv-cta" className="lb-h2">{t.ctaTitle}</h2>
-          <Link to={contactHref(service.slug)} className="lb-btn lb-btn-primary">{t.cta}</Link>
+          <AppLink to={contactHref(service.slug)} className="lb-btn lb-btn-primary">{t.cta}</AppLink>
         </div>
       </section>
       <nav className="lb-section" aria-labelledby="sv-outros">
@@ -81,7 +83,7 @@ function ServiceBody({ service }: { service: Service }) {
           <ul className="lb-chips">
             {others.map((s) => (
               <li key={s.slug}>
-                <Link to={`/servicos/${s.slug}`} className="lb-chip">{s.title}</Link>
+                <AppLink to={`/servicos/${s.slug}`} className="lb-chip">{s.title}</AppLink>
               </li>
             ))}
           </ul>

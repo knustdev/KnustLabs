@@ -131,7 +131,8 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Header in Chromium', () 
     const target = targets.find(({ type }) => type === 'page');
     if (!target) throw new Error('No page target opened in Edge');
     page = connect(target.webSocketDebuggerUrl);
-    await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    // These tests are about the header: mark the /setup intro as already seen so it never competes for the frame.
+    await page.send('Page.addScriptToEvaluateOnNewDocument', { source: "sessionStorage.setItem('knust-intro-seen', '1')" });
   }, 30000);
 
   afterAll(async () => {

@@ -1,6 +1,7 @@
 /* /contato: lead form. Tokens only. */
 .lb-contact { max-width: 48rem; }
-.lb-contact-form { display: grid; gap: var(--space-6); margin-top: var(--space-12); }
+.lb-contact-form { position: relative; display: grid; gap: var(--space-6); margin-top: var(--space-12); min-width: 0; padding: var(--space-6) var(--space-4); background: var(--lb-surface); border: 1px solid var(--lb-line); border-radius: var(--radius-3); box-shadow: var(--shadow-2); }
+.lb-contact-form::before { content: ''; position: absolute; inset-inline: var(--space-4); top: -1px; height: 2px; background: linear-gradient(90deg, var(--lb-wine-500), var(--lb-coral), transparent); }
 .lb-contact-fields { display: grid; gap: var(--space-6); min-width: 0; margin: 0; padding: 0; border: 0; }
 .lb-contact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: var(--space-6); }
 .lb-contact textarea.ui-input { resize: vertical; }
@@ -15,3 +16,15 @@
 .lb-contact-id { color: var(--lb-ink); overflow-wrap: anywhere; }
 /* Honeypot: off-screen for people; also aria-hidden and out of the tab order. */
 .lb-hp { position: absolute; left: -100vw; width: 1px; height: 1px; overflow: hidden; }
+/* The backdrop only dresses the top of the long form page. */
+.lb-contact-page .lb-backdrop { bottom: auto; height: 36rem; }
+.lb-contact-intro { min-width: 0; }
+@media (min-width: 40rem) { .lb-contact-form { padding: var(--space-8); } }
+@media (min-width: 64rem) {
+  .lb-contact-split { max-width: var(--grid-max); display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); column-gap: var(--space-16); align-items: start; }
+  .lb-contact-intro { position: sticky; top: var(--space-24); }
+  .lb-contact-split .lb-contact-form { margin-top: 0; }
+}
+.lb-contact-consent { align-items: center; }
+.lb-contact-consent label, .lb-contact p .ui-link { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.lb-contact-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }

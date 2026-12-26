@@ -1,27 +1,15 @@
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useReducer } from 'react';
 import { FLOW_SECTION, FLOW_STEPS } from '../content/labs';
+import { useMotionPaused } from '../lib/motion';
 import { FLOW_INITIAL, FLOW_STEP_MS, flowReducer, isAdvancing } from './flow-state';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-function usePrefersReducedMotion() {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return;
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReduced(mq.matches);
-    const on = (e: MediaQueryListEvent) => setReduced(e.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, []);
-  return reduced;
-}
-
 export function LabsFlow() {
   const s = FLOW_SECTION;
   const [state, dispatch] = useReducer(flowReducer, FLOW_INITIAL);
-  const reduced = usePrefersReducedMotion();
-  const advancing = isAdvancing(state, reduced);
+  const motionPaused = useMotionPaused();
+  const advancing = isAdvancing(state, motionPaused);
   const step = FLOW_STEPS[state.index]!;
 
   useEffect(() => {
@@ -47,7 +35,7 @@ export function LabsFlow() {
           <div className="lb-flow-bar">
             <span className="lb-flow-dots" aria-hidden="true"><i /><i /><i /></span>
             <span className="lb-flow-name">Fluxo de documentos</span>
-            {!reduced && (
+            {!motionPaused && (
               <button type="button" className="lb-flow-toggle" onClick={() => dispatch({ type: 'toggle' })}>
                 {state.paused ? 'Retomar' : 'Pausar'}
               </button>

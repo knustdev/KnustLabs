@@ -1,5 +1,22 @@
-/* Labs home: FAQ and final CTA. Tokens only. Motion: transform/opacity, off under reduced motion. */
-.lb-faq { max-width: 52rem; }
+/* Labs home: FAQ and final CTA. Tokens only. Motion: transform/opacity, off while motion is paused. */
+/* Differentials and FAQ: heading on one side, content on the other. */
+.lb-aside { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.lb-aside > * { min-width: 0; }
+.lb-diffs { list-style: none; margin: 0; padding: 0; }
+.lb-diff { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-4); padding-bottom: var(--space-8); }
+.lb-diff:last-child { padding-bottom: 0; }
+.lb-diff .lb-icon { grid-row: 1 / span 2; box-sizing: content-box; width: 1.5rem; height: 1.5rem; padding: var(--space-3); color: var(--lb-coral); background: var(--lb-bg); border: 1px solid var(--lb-wine-500); border-radius: 50%; }
+.lb-diff h3 { font: var(--type-card); color: var(--lb-ink); margin: 0 0 var(--space-2); align-self: center; }
+.lb-diff p { grid-column: 2; font: var(--type-desc); color: var(--lb-muted); margin: 0; }
+/* The wire between nodes. */
+.lb-diff:not(:last-child)::before { content: ''; position: absolute; inset-inline-start: calc(var(--space-3) + 0.75rem); top: calc(2 * var(--space-3) + 1.5rem); bottom: 0; width: 2px; background: linear-gradient(var(--lb-wine-500), var(--lb-line)); }
+.lb-faq .ui-acc { display: grid; gap: var(--space-3); border: 0; }
+.lb-faq .ui-acc-item { padding-inline: var(--space-4); background: var(--lb-surface); border: 1px solid var(--lb-line); border-radius: var(--radius-3); }
+.lb-faq .ui-acc-item:has([aria-expanded='true']) { border-color: var(--lb-wine-500); box-shadow: inset 3px 0 0 var(--lb-coral); background: var(--lb-raised); }
+@media (min-width: 64rem) {
+  .lb-aside { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); column-gap: var(--space-16); }
+  .lb-aside-head { position: sticky; top: var(--space-24); }
+}
 .lb-faq .ui-acc-trigger { font: var(--type-card); min-height: 2.75rem; }
 .lb-faq .ui-acc-trigger:focus-visible { outline-color: var(--lb-coral); }
 .lb-faq .ui-acc-body { font: var(--type-body); }
@@ -21,24 +38,13 @@
 .lb-btn-light:hover { background: var(--lb-surface); }
 .lb-btn-light:focus-visible { outline: 2px solid var(--lb-ink); outline-offset: 3px; }
 
-/* Softer ambient glow than the hero. */
-.lb-cta-glow { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.lb-cta-glow::before {
-  content: '';
-  position: absolute;
-  width: 32rem;
-  height: 32rem;
-  max-width: 100%;
-  inset-inline-end: -8%;
-  top: -10rem;
-  border-radius: 50%;
-  filter: blur(48px);
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--lb-wine-500) 55%, transparent), transparent);
-  opacity: 0.45;
-  will-change: transform, opacity;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .lb-cta-glow::before { animation: lb-cta-drift 22s ease-in-out infinite alternate; }
-}
-@keyframes lb-cta-drift { from { transform: translate3d(0, 0, 0); opacity: 0.35; } to { transform: translate3d(-4%, 6%, 0); opacity: 0.55; } }
+/* Decorative WebGL backdrop (components/ShaderBackdrop). The CSS gradient is the fallback without WebGL. */
+.lb-backdrop { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: radial-gradient(closest-side at 80% 0%, color-mix(in srgb, var(--lb-wine-500) 55%, transparent), transparent), var(--lb-surface); }
+.lb-backdrop canvas { display: block; width: 100%; height: 100%; }
+.lb-notfound { position: relative; isolation: isolate; overflow: clip; min-height: 70svh; display: grid; align-items: center; }
+.lb-notfound-inner { position: relative; max-width: 44rem; margin-inline: auto; text-align: center; }
+.lb-notfound-inner .lb-h2 { margin-bottom: var(--space-4); }
+.lb-notfound-inner .lb-actions { justify-content: center; }
 @media (min-width: 64rem) { .lb-cta-final { padding-block: var(--space-24); } }
+/* The shared accordion paints open/hover titles with the accent, too dark on this surface. */
+.lb-faq .ui-acc-trigger:hover, .lb-faq .ui-acc-trigger[aria-expanded='true'] { color: var(--lb-coral); }

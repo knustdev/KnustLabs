@@ -39,3 +39,9 @@ test('purchase triggers are derived from plan data, not invented', () => {
   expect(at('/checkout?plano=anual')).toMatch(/Equivale a R\$\s49,90 por mês/);
   expect(life).not.toMatch(/últimas vagas|expira|restam|%\s*off/i);
 });
+
+test('the per-month note sits outside the definition list', () => {
+  const h = at('/checkout?plano=anual');
+  expect(h).toContain('class="co-note"');
+  expect(h.indexOf('class="co-note"')).toBeGreaterThan(h.indexOf('</dl>'));
+});

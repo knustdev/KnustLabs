@@ -8,11 +8,14 @@ import { fetchLicense, planName } from '../../lib/account';
 import { clearSession, fetchAuthUser, MIN_PASSWORD, signOutOthers, updatePassword } from '../../lib/auth';
 import { readCollapsed, writeCollapsed } from '../collapse';
 import { PageHeader } from '../components/PageHeader';
+import { ErrorState } from '../../components/ErrorState';
+import { RemoteFallback, remoteMessage } from '../components/RemoteFallback';
 import { PortalState } from '../components/PortalState';
 import { UnavailableCard } from '../components/UnavailableCard';
 import { usePortalData } from '../usePortalData';
-import { fromLegacy, useRemote } from '../useRemote';
+import { fromLegacy, useRemote, type Remote } from '../useRemote';
 import './Settings.css';
+import { isMotionPaused } from '../../lib/motion';
 
 const SECTIONS = [
   { id: 'settings-profile', label: 'Perfil' },
@@ -52,8 +55,7 @@ function SectionNav() {
     const el = document.getElementById(id);
     if (!el) return;
     e.preventDefault();
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    el.scrollIntoView({ behavior: isMotionPaused() ? 'auto' : 'smooth', block: 'start' });
     setActive(id);
   };
 
@@ -89,28 +91,36 @@ function Profile({ token }: { token: string }) {
   const license = useRemote(fetchLicense, token);
   const email = user.status === 'ready' ? user.data.email : null;
   const licensee = license.status === 'ready' ? license.data.licensee : null;
-  const loading = user.status === 'loading' || license.status === 'loading';
+  // Carregando, ou o motivo real da falha (nunca um texto genérico).
+  const why = (r: Remote<unknown>) => (r.status === 'loading' ? 'Carregando…' : r.status === 'ready' ? null : remoteMessage(r));
   return (
     <dl className="kp-settings-dl">
       <dt>E-mail</dt>
-      <dd>{email ?? (loading ? 'Carregando…' : 'Indisponível nesta sessão')}</dd>
+      <dd>{email ?? why(user)}</dd>
       <dt>Licenciado</dt>
-      <dd>{licensee ?? (loading ? 'Carregando…' : 'Indisponível nesta sessão')}</dd>
+      <dd>{licensee ?? why(license)}</dd>
     </dl>
   );
 }
 
 function AccountInfo() {
-  const { status, entitlement } = usePortalData();
+  const { status, entitlement, entitlementError, retry } = usePortalData();
   if (status === 'loading') return <PortalState variant="loading" title="Carregando dados da conta" />;
-  if (!entitlement) return <p className="kp-settings-value">Indisponível nesta sessão</p>;
+  if (!entitlement)
+    return (
+      entitlementError ? (
+        <RemoteFallback remote={entitlementError} title="Conta" errorTitle="Não foi possível carregar sua conta" onRetry={retry} />
+      ) : (
+        <ErrorState title="Não foi possível carregar sua conta" message="Tente novamente em instantes." />
+      )
+    );
   const mode = entitlement.kind === 'subscription' ? 'Assinatura' : entitlement.kind === 'lifetime' ? 'Vitalícia' : null;
   return (
     <dl className="kp-settings-dl">
       <dt>Plano</dt>
       <dd>{entitlement.active ? planName(entitlement.planId) : 'Nenhum plano ativo'}</dd>
       <dt>Modalidade</dt>
-      <dd>{entitlement.active && mode ? mode : 'Indisponível nesta sessão'}</dd>
+      <dd>{entitlement.active && mode ? mode : 'Nenhuma modalidade vigente'}</dd>
     </dl>
   );
 }
@@ -232,7 +242,7 @@ export function Settings() {
         <SectionNav />
         <div className="kp-settings-page">
           <Section id="settings-profile" title="Perfil" description="Como sua conta é identificada.">
-            {token ? <Profile token={token} /> : <p className="kp-settings-value">Indisponível nesta sessão</p>}
+            {token ? <Profile token={token} /> : <p className="kp-settings-value">Não foi possível identificar sua sessão. Entre novamente.</p>}
           </Section>
           <Section id="settings-account" title="Conta" description="Plano e modalidade da sua licença.">
             <AccountInfo />

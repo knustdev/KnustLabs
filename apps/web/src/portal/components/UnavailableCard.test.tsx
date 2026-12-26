@@ -2,12 +2,14 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { UnavailableCard } from './UnavailableCard';
 
-const PROMISE = /em breve|prazo|em até|\bdias?\b|semanas?|meses|será liberad|lançamento|disponível em/i;
+// "Em breve" é o rótulo neutro pedido; o que não se promete é prazo ou data.
+const PROMISE = /prazo|em até|\bdias?\b|semanas?|meses|será liberad|lançamento|disponível em/i;
 
 describe('UnavailableCard', () => {
-  it('shows the neutral Indisponível badge and the default title', () => {
+  it('shows the neutral Em breve badge and the default title', () => {
     const h = renderToStaticMarkup(<UnavailableCard />);
-    expect(h).toContain('Indisponível');
+    expect(h).toContain('Em breve');
+    expect(h).not.toContain('Indisponível');
     expect(h).toContain('Em preparação');
     expect(h).not.toContain('Disponível<');
   });

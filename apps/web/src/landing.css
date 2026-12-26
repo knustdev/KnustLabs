@@ -1,5 +1,5 @@
 /* Landing (CP4): 'Instrumento de calibracao'. Light only. Tokens come from design/tokens.css, primitives from design/components.css.
-   Wine (--signal) only on primary CTA, active item, focus ring and key value. Motion uses --duration-* (zeroed by prefers-reduced-motion).
+   Wine (--signal) only on primary CTA, active item, focus ring and key value. Motion uses --duration-* (cut while site motion is paused).
    Hero contract: #hero-visual and everything behind it stay unpainted so the fixed canvas shows through. */
 
 .lp { color: var(--ink); font-family: var(--font-ui); line-height: var(--leading-body); }
@@ -159,6 +159,3 @@
   .lp-step-node { top: 0; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .lp-resource, .lp-app-tab, .lp-step-fill, .lp-step-node, .lp-billing-option, .lp-plan { transition: none; }
-}

@@ -17,9 +17,9 @@ describe('Skeleton', () => {
     expect(h.match(/ui-skel-bar/g)).toHaveLength(1);
     expect(h).toContain('ui-skel--block');
   });
-  it('animates only when motion is allowed', () => {
+  it('pulses whatever the system setting says', () => {
     const css = readFileSync(new URL('../design/components.css', import.meta.url), 'utf8');
-    expect(css).toMatch(/@media \(prefers-reduced-motion: no-preference\) \{\s*\.ui-skel-bar \{ animation:/);
+    expect(css).toMatch(/^\s*\.ui-skel-bar \{ animation:/m);
     expect(css.match(/ui-skel \d+ms[^;]*infinite/g)).toHaveLength(1);
   });
 });

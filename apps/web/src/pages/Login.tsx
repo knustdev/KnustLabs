@@ -6,6 +6,7 @@ import { Container } from '../components/Container';
 import { KnustMark } from '../components/Logo';
 import { Field } from '../components/Field';
 import { Notice } from '../components/Notice';
+import { ShaderBackdrop } from '../components/ShaderBackdrop';
 import { Eyebrow, Heading, TextLink } from '../components/Typography';
 import { saveSession, sendPasswordReset, signInWithPassword, type LoginNotice } from '../lib/auth';
 import './login.css';
@@ -64,8 +65,9 @@ export function Login() {
 
   return (
     <div className="site-page site-page--center auth-page">
+      <ShaderBackdrop />
       <Container>
-        <div className="login-split">
+        <div className="login-split" data-enter="1">
         <aside className="login-aside lg-aside" aria-label="O que você acessa na sua conta">
           <KnustMark className="login-aside-mark lg-mark" />
           <p className="login-aside-title">Sua conta Knust Labs.</p>

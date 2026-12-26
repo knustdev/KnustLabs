@@ -133,8 +133,8 @@ export function clampDpr(dpr: number, tier: Tier): number {
   return Math.min(dpr, tier === 'high' ? 1.5 : 1);
 }
 
-export function shouldRunGlobe({ webgl, reducedMotion }: { webgl: boolean; reducedMotion: boolean }): boolean {
-  return webgl && !reducedMotion;
+export function shouldRunGlobe({ webgl }: { webgl: boolean }): boolean {
+  return webgl;
 }
 
 const BUDGET: Record<Tier, number> = { high: 6000, medium: 3000, low: 1500 };

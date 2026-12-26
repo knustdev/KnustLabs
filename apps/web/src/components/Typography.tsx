@@ -1,6 +1,6 @@
 import { createElement } from 'react';
 import type { AnchorHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { AppLink } from './AppLink';
 
 const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(' ');
 
@@ -33,7 +33,7 @@ export type TextLinkProps =
 /** Text link with a ruler underline. `to` uses the router, `href` is a plain anchor (external hrefs open safely in a new tab). */
 export function TextLink({ to, href, className, ...rest }: TextLinkProps) {
   const cls = cx('ui-link', className);
-  if (to !== undefined) return <Link {...rest} to={to} className={cls} />;
+  if (to !== undefined) return <AppLink {...rest} to={to} className={cls} />;
   const external = /^https?:\/\//i.test(href ?? '');
   return (
     <a

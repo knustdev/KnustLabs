@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import type { ReactNode } from 'react';
+import { isMotionPaused } from '../lib/motion';
 
 export interface ModalProps {
   open: boolean;
@@ -9,8 +10,6 @@ export interface ModalProps {
   children: ReactNode;
   footer?: ReactNode;
 }
-
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function Modal({ open, onClose, title, description, children, footer }: ModalProps) {
   const id = useId();
@@ -36,7 +35,7 @@ export function Modal({ open, onClose, title, description, children, footer }: M
         if (dialog.open) dialog.close();
         trigger?.focus();
       };
-      if (reducedMotion() || !dialog.open) {
+      if (isMotionPaused() || !dialog.open) {
         finish();
         return;
       }

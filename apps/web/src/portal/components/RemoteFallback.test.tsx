@@ -19,7 +19,7 @@ describe('remoteMessage', () => {
       remoteMessage(err('invalid_response', false)),
     ];
     expect(new Set(texts).size).toBe(texts.length);
-    expect(texts[1]).toBe('Recurso ainda não disponível');
+    expect(texts[1]).toBe('Em breve: este recurso ainda não foi liberado.');
   });
 });
 
@@ -33,7 +33,21 @@ describe('RemoteFallback', () => {
     expect(view({ status: 'notAvailable' })).not.toContain('Tentar novamente');
   });
 
-  it('empty renders the empty state', () => {
-    expect(view({ status: 'empty' })).toContain('kp-state-empty');
+  it('empty renders the neutral empty state', () => {
+    expect(view({ status: 'empty' })).toContain('ui-empty');
+    expect(view({ status: 'empty' })).not.toContain('ui-error-state');
+  });
+
+  it('error renders ErrorState with the cause, not a generic message', () => {
+    const h = view(err('timeout', true));
+    expect(h).toContain('ui-error-state');
+    expect(h).toContain('A consulta demorou demais.');
+  });
+
+  it('notAvailable is a neutral Em breve, never an error tone', () => {
+    const h = view({ status: 'notAvailable' });
+    expect(h).toContain('ui-empty');
+    expect(h).toContain('Em breve');
+    expect(h).not.toContain('ui-error-state');
   });
 });

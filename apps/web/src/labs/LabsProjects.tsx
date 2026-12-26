@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { AppLink } from '../components/AppLink';
 import { PROJECTS, PROJECTS_SECTION } from '../content/labs';
 import { LabsProjectArt } from './LabsProjectArt';
 import { LabsStatus } from './LabsStatus';
@@ -11,7 +11,7 @@ export function LabsProjects() {
       <div className="lb-section-inner">
         <p className="lb-eyebrow">{s.eyebrow}</p>
         <h2 id="projetos-titulo" className="lb-h2">{s.title}</h2>
-        <ul className="lb-cards lb-cards-5" data-reveal-group>
+        <ul className="lb-cards lb-screens" data-reveal-group>
           {PROJECTS.map((p) => (
             <li key={p.slug} className="lb-card lb-project" data-reveal>
               <LabsProjectArt slug={p.slug} />
@@ -25,9 +25,9 @@ export function LabsProjects() {
                 <strong className="lb-card-label">{s.problemLabel}: </strong>
                 {p.problem}
               </p>
-              <Link to={`/projetos/${p.slug}`} className="lb-card-link" aria-label={`${s.cta}: ${p.name}`}>
+              <AppLink to={`/projetos/${p.slug}`} className="lb-card-link" aria-label={`${s.cta}: ${p.name}`}>
                 {s.cta}
-              </Link>
+              </AppLink>
             </li>
           ))}
         </ul>

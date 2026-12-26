@@ -126,15 +126,15 @@ export function Support() {
           <div className="kp-surface kp-surface--help kp-support-tickets">
             <p className="kp-support-item-row">
               <span>Abrir chamado</span>
-              <StatusBadge status="indisponivel" />
+              <StatusBadge status="em-breve" />
             </p>
             <p className="kp-support-item-row">
               <span>Meus chamados e histórico</span>
-              <StatusBadge status="indisponivel" />
+              <StatusBadge status="em-breve" />
             </p>
           </div>
           <p className="kp-support-note">
-            A abertura de chamados ainda não está disponível nesta área. Para dúvidas agora, use o <Link to="/conta/assistente">Assistente</Link>.
+            A abertura de chamados ainda não foi liberada nesta área. Para dúvidas agora, use o <Link to="/conta/assistente">Assistente</Link>.
           </p>
         </section>
 

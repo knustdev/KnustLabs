@@ -86,10 +86,9 @@ describe('clampDpr', () => {
 });
 
 describe('shouldRunGlobe', () => {
-  it('requires webgl and no reduced motion', () => {
-    expect(shouldRunGlobe({ webgl: true, reducedMotion: false })).toBe(true);
-    expect(shouldRunGlobe({ webgl: false, reducedMotion: false })).toBe(false);
-    expect(shouldRunGlobe({ webgl: true, reducedMotion: true })).toBe(false);
+  it('requires webgl only', () => {
+    expect(shouldRunGlobe({ webgl: true })).toBe(true);
+    expect(shouldRunGlobe({ webgl: false })).toBe(false);
   });
 });
 
