@@ -20,15 +20,27 @@ const inside = (s: Spot, width: number, height: number) =>
 
 describe('showcase content', () => {
   it('covers only the projects with real captures', () => {
-    expect(Object.keys(SHOWCASES).sort()).toEqual(['knust-ai-setup', 'xtconta']);
+    expect(Object.keys(SHOWCASES).sort()).toEqual(['conciliadorzero', 'knust-ai-setup', 'notascan', 'xtconta']);
     for (const slug of Object.keys(SHOWCASES)) expect(PROJECTS.some((p) => p.slug === slug)).toBe(true);
-    expect(findShowcase('notascan')).toBeUndefined();
+    expect(findShowcase('automacao-dominio-web')).toBeUndefined();
     expect(findShowcase('toString')).toBeUndefined();
   });
 
   it('walks XtConta from upload to forwarding', () => {
     expect(SHOWCASES.xtconta!.steps.map((s) => s.id)).toEqual(['upload', 'painel', 'revisao', 'correcao', 'aprovado']);
     expect(SHOWCASES['knust-ai-setup']!.steps.map((s) => s.id)).toEqual(['produto', 'recursos', 'demonstracao', 'como-funciona']);
+  });
+
+  it('walks ConciliadorZero and NotaScan', () => {
+    expect(SHOWCASES.conciliadorzero!.steps.map((s) => s.id)).toEqual(['previa', 'lista', 'lancamentos', 'sugestao', 'confirmada', 'auditoria']);
+    expect(SHOWCASES.notascan!.steps.map((s) => s.id)).toEqual(['login', 'escritorio', 'menu']);
+    expect(SHOWCASES.notascan!.steps.at(-1)!.caption).toMatch(/módulos fiscais estão em construção/);
+  });
+
+  it('claims made-up data only where records exist', () => {
+    for (const [slug, c] of Object.entries(SHOWCASES)) {
+      expect(c.badge).toBe(slug === 'knust-ai-setup' ? 'Tela real' : 'Tela real, dados fictícios');
+    }
   });
 
   it.each(Object.values(SHOWCASES).flatMap((c) => c.steps.map((s) => [c.slug, s.id, s] as const)))(
@@ -50,9 +62,8 @@ describe('showcase content', () => {
   it('keeps texts free of digits, percent signs and curly quotes', () => {
     const texts = [
       ...Object.values(SHOWCASE_UI),
-      ...Object.values(SHOWCASES).flatMap((c) => [c.windowTitle, ...c.steps.flatMap((s) => [s.title, s.caption, s.alt])]),
+      ...Object.values(SHOWCASES).flatMap((c) => [c.windowTitle, c.badge, ...c.steps.flatMap((s) => [s.title, s.caption, s.alt])]),
     ];
     for (const text of texts) expect(text).not.toMatch(/[0-9%“”‘’]/);
-    expect(SHOWCASE_UI.badge).toBe('Tela real, dados fictícios');
   });
 });

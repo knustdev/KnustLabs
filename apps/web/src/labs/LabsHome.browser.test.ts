@@ -110,6 +110,44 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     }
   }, 30000);
 
+  test.each([
+    [390, 844],
+    [844, 390],
+    [768, 900],
+    [1440, 900],
+  ])('the project tabs work by keyboard and load only the screens on stage at %i x %i', async (width, height) => {
+    const { context, page } = await openHome({ width, height }, 'no-preference');
+    const requested: string[] = [];
+    page.on('request', (r) => r.resourceType() === 'image' && requested.push(r.url()));
+    try {
+      const tabs = page.getByRole('tab');
+      const selected = () => page.locator('[role="tab"][aria-selected="true"]').textContent();
+      await page.locator('#projetos').scrollIntoViewIfNeeded();
+      await tabs.first().focus();
+      expect(requested.filter((url) => /previa|login-|painel|upload/.test(url))).toEqual([]);
+      await page.keyboard.press('ArrowRight');
+      expect(await selected()).toBe('NotaScan');
+      await expect.poll(() => requested.some((url) => /login-/.test(url))).toBe(true);
+      expect(requested.filter((url) => /previa|upload/.test(url))).toEqual([]);
+      await page.keyboard.press('End');
+      expect(await selected()).toBe('Automação para a Domínio Web');
+      expect(await page.locator('[role="tabpanel"]:visible img').count()).toBe(0);
+      await page.keyboard.press('Home');
+      expect(await selected()).toBe('Knust AI Setup');
+      await page.keyboard.press('ArrowLeft');
+      expect(await selected()).toBe('Automação para a Domínio Web');
+      await tabs.nth(2).click();
+      expect(await page.locator('[role="tabpanel"]:visible').count()).toBe(1);
+      await expect.poll(() => page.locator('[role="tabpanel"]:visible img').evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+      const small = await page.locator('#projetos button').evaluateAll((els) => els.filter((el) => el.getBoundingClientRect().height < 44).length);
+      expect(small).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      expect(await cspViolations(page)).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
   const stage = '.lb-nb-stage[data-running="true"]';
   const data = (page: Page) => page.locator('.lb-nb-stage').evaluate((el) => ({ ...(el as HTMLElement).dataset }));
   const lid = async (page: Page) => Number((await data(page)).lid);
@@ -519,7 +557,7 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     try {
       await page.getByRole('button', { name: 'Próximo' }).tap();
       await expect.poll(async () => (await shot(page)).loaded).toBe(true);
-      expect((await shot(page)).src).toMatch(width <= 640 ? /painel-mobile-/ : /painel-(?!mobile)/);
+      expect((await shot(page)).src).toMatch(width <= 900 ? /painel-mobile-/ : /painel-(?!mobile)/);
       await page.locator('.lb-tour-step').nth(4).tap();
       expect(await current(page)).toBe('Encaminhar o aprovado');
       expect(await page.locator('.lb-tour-spot:visible').count()).toBe(1);

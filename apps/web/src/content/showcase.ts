@@ -1,7 +1,26 @@
 /**
- * Real screens shown on /projetos/:slug. XtConta: its web app running on a mocked backend with made-up records.
- * Knust AI Setup: the /setup page of this site. Hotspots are pixels of each image, measured at capture time.
+ * Real screens shown on the home stage and on /projetos/:slug. XtConta, NotaScan and ConciliadorZero: their web apps
+ * running on mocked backends with made-up records. Knust AI Setup: the /setup page of this site.
+ * Hotspots are pixels of each image, measured at capture time.
  */
+import nsLoginMobile from '../assets/showcase/notascan/login-mobile.webp';
+import nsLogin from '../assets/showcase/notascan/login.webp';
+import nsEscritorioMobile from '../assets/showcase/notascan/escritorio-mobile.webp';
+import nsEscritorio from '../assets/showcase/notascan/escritorio.webp';
+import nsMenuMobile from '../assets/showcase/notascan/menu-mobile.webp';
+import nsMenu from '../assets/showcase/notascan/menu.webp';
+import czPreviaMobile from '../assets/showcase/conciliadorzero/previa-mobile.webp';
+import czPrevia from '../assets/showcase/conciliadorzero/previa.webp';
+import czListaMobile from '../assets/showcase/conciliadorzero/lista-mobile.webp';
+import czLista from '../assets/showcase/conciliadorzero/lista.webp';
+import czLancamentosMobile from '../assets/showcase/conciliadorzero/lancamentos-mobile.webp';
+import czLancamentos from '../assets/showcase/conciliadorzero/lancamentos.webp';
+import czSugestaoMobile from '../assets/showcase/conciliadorzero/sugestao-mobile.webp';
+import czSugestao from '../assets/showcase/conciliadorzero/sugestao.webp';
+import czConfirmadaMobile from '../assets/showcase/conciliadorzero/confirmada-mobile.webp';
+import czConfirmada from '../assets/showcase/conciliadorzero/confirmada.webp';
+import czAuditoriaMobile from '../assets/showcase/conciliadorzero/auditoria-mobile.webp';
+import czAuditoria from '../assets/showcase/conciliadorzero/auditoria.webp';
 import comoFuncionaMobile from '../assets/showcase/knust-ai-setup/como-funciona-mobile.webp';
 import comoFunciona from '../assets/showcase/knust-ai-setup/como-funciona.webp';
 import demonstracaoMobile from '../assets/showcase/knust-ai-setup/demonstracao-mobile.webp';
@@ -45,15 +64,18 @@ export interface ShowcaseStep {
 export interface Showcase {
   slug: string;
   windowTitle: string;
+  /** Says what is real on screen; only mentions made-up data where there are records. */
+  badge: string;
   steps: readonly ShowcaseStep[];
 }
 
 const at = (x: number, y: number, width: number, height: number): Spot => ({ x, y, width, height });
 
+const MADE_UP = 'Tela real, dados fictícios';
+
 export const SHOWCASE_UI = {
   heading: 'Veja como funciona',
   steps: 'Etapas',
-  badge: 'Tela real, dados fictícios',
   previous: 'Anterior',
   next: 'Próximo',
   pause: 'Pausar',
@@ -61,9 +83,123 @@ export const SHOWCASE_UI = {
 } as const;
 
 export const SHOWCASES: Record<string, Showcase> = {
+  notascan: {
+    slug: 'notascan',
+    windowTitle: 'NotaScan',
+    badge: MADE_UP,
+    steps: [
+      {
+        id: 'login',
+        title: 'Entrada com conta',
+        caption: 'O acesso começa com e-mail e senha.',
+        alt: 'Tela de entrada do NotaScan com e-mail de exemplo preenchido.',
+        image: nsLogin,
+        mobileImage: nsLoginMobile,
+        mobileHeight: 900,
+        spot: at(510, 318, 421, 54),
+        mobileSpot: at(74, 566, 632, 96),
+      },
+      {
+        id: 'escritorio',
+        title: 'Escolha do escritório',
+        caption: 'Quem participa de mais de um escritório escolhe em qual trabalhar.',
+        alt: 'Tela do NotaScan com dois escritórios fictícios para escolher.',
+        image: nsEscritorio,
+        mobileImage: nsEscritorioMobile,
+        mobileHeight: 900,
+        spot: at(482, 104, 477, 225),
+        mobileSpot: at(24, 184, 732, 400),
+      },
+      {
+        id: 'menu',
+        title: 'Menu fiscal',
+        caption: 'O menu fiscal já está montado; os módulos fiscais estão em construção.',
+        alt: 'Menu fiscal do NotaScan, com a visão geral marcada como em construção.',
+        image: nsMenu,
+        mobileImage: nsMenuMobile,
+        mobileHeight: 900,
+        spot: at(0, 71, 297, 740),
+        mobileSpot: at(0, 168, 780, 732),
+      },
+    ],
+  },
+  conciliadorzero: {
+    slug: 'conciliadorzero',
+    windowTitle: 'ConciliadorZero',
+    badge: MADE_UP,
+    steps: [
+      {
+        id: 'previa',
+        title: 'Prévia da importação',
+        caption: 'Antes de gravar, a prévia mostra linhas lidas, colunas detectadas e uma amostra.',
+        alt: 'Prévia de importação do ConciliadorZero com um extrato de exemplo.',
+        image: czPrevia,
+        mobileImage: czPreviaMobile,
+        mobileHeight: 900,
+        spot: at(338, 268, 1080, 149),
+        mobileSpot: at(24, 552, 732, 200),
+      },
+      {
+        id: 'lista',
+        title: 'Lista de conciliações',
+        caption: 'Cada conciliação aparece com período, situação e o que ficou pendente.',
+        alt: 'Histórico do ConciliadorZero com duas conciliações de exemplo.',
+        image: czLista,
+        mobileImage: czListaMobile,
+        mobileHeight: 900,
+        spot: at(361, 263, 1033, 154),
+        mobileSpot: at(66, 512, 648, 388),
+      },
+      {
+        id: 'lancamentos',
+        title: 'Resultado da execução',
+        caption: 'A conciliação resume lançamentos reconciliados, pendentes e divergentes.',
+        alt: 'Resumo de uma conciliação de exemplo no ConciliadorZero.',
+        image: czLancamentos,
+        mobileImage: czLancamentosMobile,
+        mobileHeight: 900,
+        spot: at(338, 95, 1080, 97),
+        mobileSpot: at(24, 168, 732, 590),
+      },
+      {
+        id: 'sugestao',
+        title: 'Sugestão para decidir',
+        caption: 'O motor sugere a correspondência; quem revisa aprova ou rejeita.',
+        alt: 'Correspondência sugerida no ConciliadorZero, com botões de aprovar e rejeitar.',
+        image: czSugestao,
+        mobileImage: czSugestaoMobile,
+        mobileHeight: 900,
+        spot: at(1202, 217, 192, 45),
+        mobileSpot: at(66, 534, 648, 80),
+      },
+      {
+        id: 'confirmada',
+        title: 'Decisão confirmada',
+        caption: 'A correspondência aprovada fica confirmada e a decisão pode ser estornada.',
+        alt: 'Correspondência confirmada no ConciliadorZero, com botão de estornar a decisão.',
+        image: czConfirmada,
+        mobileImage: czConfirmadaMobile,
+        mobileHeight: 900,
+        spot: at(361, 188, 1033, 105),
+        mobileSpot: at(66, 374, 648, 266),
+      },
+      {
+        id: 'auditoria',
+        title: 'Trilha de auditoria',
+        caption: 'Os eventos da conciliação ficam registrados com data e hora.',
+        alt: 'Trilha de auditoria de uma conciliação de exemplo no ConciliadorZero.',
+        image: czAuditoria,
+        mobileImage: czAuditoriaMobile,
+        mobileHeight: 900,
+        spot: at(361, 721, 1033, 133),
+        mobileSpot: at(66, 458, 648, 236),
+      },
+    ],
+  },
   xtconta: {
     slug: 'xtconta',
     windowTitle: 'XtConta',
+    badge: MADE_UP,
     steps: [
       {
         id: 'upload',
@@ -125,6 +261,7 @@ export const SHOWCASES: Record<string, Showcase> = {
   'knust-ai-setup': {
     slug: 'knust-ai-setup',
     windowTitle: 'Knust AI Setup',
+    badge: 'Tela real',
     steps: [
       {
         id: 'produto',

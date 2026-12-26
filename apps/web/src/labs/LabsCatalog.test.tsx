@@ -44,8 +44,18 @@ describe('home catalog sections', () => {
     expect(home).toContain('O selo diz se é produto próprio');
   });
 
-  it('keeps project art decorative and uses no inline style', () => {
-    expect(home.match(/<svg class="lb-art" [^>]*aria-hidden="true"/g)).toHaveLength(PROJECTS.length);
+  it('shows the projects as tabs with only the first screen in the DOM', () => {
+    const tabs = home.match(/<button[^>]*role="tab"[^>]*>/g)!;
+    expect(tabs).toHaveLength(PROJECTS.length);
+    expect(tabs.filter((tab) => tab.includes('aria-selected="true"'))).toHaveLength(1);
+    expect(tabs.filter((tab) => tab.includes('tabindex="-1"'))).toHaveLength(PROJECTS.length - 1);
+    expect(home.match(/role="tabpanel"/g)).toHaveLength(PROJECTS.length);
+    for (const p of PROJECTS) expect(home).toContain(`aria-controls="painel-${p.slug}"`);
+    expect(home.match(/<img [^>]*showcase/g)).toHaveLength(1);
+    expect(home).toContain('loading="lazy"');
+    expect(home).not.toContain('fetchPriority="high"');
+    expect(home.match(/class="lb-tour"/g)).toHaveLength(1);
+    expect(home).not.toContain('class="lb-art"');
     expect(home).not.toContain('style=');
   });
 

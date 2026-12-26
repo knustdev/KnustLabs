@@ -1,4 +1,4 @@
-/* Screen tour on /projetos/:slug: a window with a real capture, controls and a step list. Tokens only. */
+/* Screen tour on the home stage and /projetos/:slug: a window with a real capture, controls and a step list. Tokens only. */
 .lb-tour { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .lb-tour .lb-h3 { margin: 0; }
 .lb-tour-window {
@@ -32,7 +32,8 @@
 
 /* Fixed ratio: steps never move the page, whatever the capture height. */
 .lb-tour-stage { position: relative; aspect-ratio: 16 / 10; overflow: clip; }
-.lb-tour[data-project='xtconta'] .lb-tour-stage { background: whitesmoke; } /* close to XtConta's own page colour */
+/* close to those apps' own page colour */
+.lb-tour:not([data-project='knust-ai-setup']) .lb-tour-stage { background: whitesmoke; }
 .lb-tour-shot {
   position: absolute;
   inset: 0;
@@ -83,7 +84,8 @@ html[data-motion='paused'] .lb-tour-shot { transition: none; }
   .lb-tour-btn:hover, .lb-tour-step:hover { border-color: var(--lb-coral); }
 }
 /* Same breakpoint as PHONE in ProjectTour.tsx: the cropped capture and its own hotspot. */
-@media (max-width: 40rem) {
+@media (max-width: 56.25rem) {
+  .lb-tour-window { justify-self: center; width: min(100%, 34rem); }
   .lb-tour-stage { aspect-ratio: 780 / 900; }
   .lb-tour-spot-wide { display: none; }
   .lb-tour-spot-phone { display: block; }

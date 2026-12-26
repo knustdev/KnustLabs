@@ -66,6 +66,13 @@ describe('labs content', () => {
     }
   });
 
+  it('does not claim the Domínio automation is in use', () => {
+    expect(PROJECTS.find((p) => p.slug === 'automacao-dominio-web')).toMatchObject({
+      status: 'em-desenvolvimento',
+      description: 'Estudo de integração com o Domínio, ainda sem operação em uso.',
+    });
+  });
+
   it('has a label and a state text for every project status', () => {
     for (const st of PROJECT_STATUSES) {
       expect(PROJECT_STATUS_LABELS[st].length).toBeGreaterThan(0);

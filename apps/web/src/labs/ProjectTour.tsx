@@ -7,7 +7,7 @@ import './ProjectTour.css';
 /** Time on each screen, ms. */
 export const TOUR_STEP_MS = 5000;
 /** Keep in sync with the media query in ProjectTour.css. */
-const PHONE = '(max-width: 40rem)';
+const PHONE = '(max-width: 56.25rem)';
 
 /** Highlight drawn in image pixels, so it follows the picture at any size without inline styles. */
 function Hotspot({ spot, width, height, variant }: { spot: Spot; width: number; height: number; variant: 'wide' | 'phone' }) {
@@ -18,7 +18,9 @@ function Hotspot({ spot, width, height, variant }: { spot: Spot; width: number; 
   );
 }
 
-export function ProjectTour({ tour }: { tour: Showcase }) {
+/** `embedded`: inside the home stage, below the fold and under a project heading. */
+export function ProjectTour({ tour, embedded = false }: { tour: Showcase; embedded?: boolean }) {
+  const Heading = embedded ? 'h4' : 'h2';
   const t = SHOWCASE_UI;
   const total = tour.steps.length;
   const [state, dispatch] = useReducer(flowReducer, FLOW_INITIAL);
@@ -89,12 +91,12 @@ export function ProjectTour({ tour }: { tour: Showcase }) {
       onFocus={() => setFocused(true)}
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setFocused(false)}
     >
-      <h2 className="lb-h3">{t.heading}</h2>
+      <Heading className="lb-h3">{t.heading}</Heading>
       <div className="lb-tour-window">
         <div className="lb-tour-bar">
           <span className="lb-tour-dots" aria-hidden="true"><i /><i /><i /></span>
           <span className="lb-tour-name">{tour.windowTitle}</span>
-          <span className="lb-tour-badge">{t.badge}</span>
+          <span className="lb-tour-badge">{tour.badge}</span>
         </div>
         <div className="lb-tour-stage">
           <div key={step.id} className="lb-tour-shot">
@@ -105,8 +107,8 @@ export function ProjectTour({ tour }: { tour: Showcase }) {
                 alt={step.alt}
                 width={1440}
                 height={900}
-                loading={first ? 'eager' : 'lazy'}
-                fetchPriority={first ? 'high' : 'auto'}
+                loading={first && !embedded ? 'eager' : 'lazy'}
+                fetchPriority={first && !embedded ? 'high' : 'auto'}
                 decoding="async"
               />
             </picture>

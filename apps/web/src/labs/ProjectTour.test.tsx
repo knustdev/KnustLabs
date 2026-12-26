@@ -25,14 +25,14 @@ describe('ProjectTour on the project page', () => {
     expect(html).toContain('width="1440" height="900"');
     expect(html.match(/aria-current="step"/g)).toHaveLength(1);
     for (const s of steps) expect(html).toContain(s.title);
-    for (const label of ['Anterior', 'Próximo', 'Pausar', 'Tela real, dados fictícios']) expect(html).toContain(label);
+    for (const label of ['Anterior', 'Próximo', 'Pausar', SHOWCASES[slug]!.badge]) expect(html).toContain(label);
     expect(html.match(/<svg class="lb-tour-spot[^"]*"[^>]*aria-hidden="true"/g)).toHaveLength(2);
     expect(html).not.toContain('style=');
     expect(html).not.toContain('class="lb-art"');
   });
 
   it('keeps the drawn art on projects without captures', () => {
-    const html = render('notascan');
+    const html = render('automacao-dominio-web');
     expect(html).toContain('class="lb-art"');
     expect(html).not.toContain('lb-tour');
     expect(html).not.toContain('<img');
