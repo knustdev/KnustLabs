@@ -1,4 +1,4 @@
-import { LabsStory } from '../labs/story/LabsStory';
+import { LabsHero } from '../labs/LabsHero';
 import { LabsFlow } from '../labs/LabsFlow';
 import { LabsProblems } from '../labs/LabsProblems';
 import { LabsProcess } from '../labs/LabsProcess';
@@ -13,7 +13,7 @@ import '../labs/labs-close.css';
 export function LabsHome() {
   return (
     <>
-      <LabsStory />
+      <LabsHero />
       <LabsProblems />
       <LabsFlow />
       <LabsServices />

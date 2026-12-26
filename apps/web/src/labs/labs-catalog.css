@@ -176,6 +176,9 @@ html.js [data-reveal]:not(.is-in)::after { transform: scaleX(0); }
 .lb-art-trail { stroke: var(--lb-coral); stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 2 8; animation: lb-trail 1.6s linear infinite; }
 .lb-art-base { fill: var(--lb-raised); stroke: var(--lb-wine-500); stroke-width: 1; }
 @keyframes lb-trail { to { stroke-dashoffset: -20; } }
+/* A dashed stroke repaints every frame: it only moves on the card being looked at. */
+.lb-screens .lb-art-trail { animation-play-state: paused; }
+.lb-screens > .lb-card:hover .lb-art-trail, .lb-screens > .lb-card:focus-within .lb-art-trail { animation-play-state: running; }
 
 /* Inner pages: one shader backdrop per page, under a scrim that keeps AA contrast and fades into the page. */
 .lb-page-hero { position: relative; isolation: isolate; overflow: clip; }
@@ -238,5 +241,3 @@ a.lb-chip:hover::before { background: var(--lb-coral); }
   .lb-step:not(:last-child)::after { inset-inline-start: calc(var(--space-4) + 2.5rem); top: calc(var(--space-4) + 1.25rem); width: calc(100% - 2.5rem - var(--space-4) + var(--space-3)); height: 2px; }
   .lb-bridge > :last-child::after { content: ''; position: absolute; top: 50%; right: 100%; width: var(--space-12); height: 2px; background: linear-gradient(90deg, var(--lb-wine-500), var(--lb-coral)); }
 }
-/* Headings inside panes and panels skip the scroll-linked offset: they sit too close to their border. */
-main section[data-scroll] .lb-pane h2, main section[data-scroll] .lb-cta-panel h2 { transform: none; }

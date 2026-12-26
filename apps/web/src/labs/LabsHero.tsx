@@ -1,5 +1,6 @@
 import { AppLink } from '../components/AppLink';
-import { LABS_HERO, LABS_OPENING } from '../content/labs';
+import { LABS_HERO } from '../content/labs';
+import { NotebookStage } from './notebook/NotebookStage';
 
 export function LabsHero() {
   const h = LABS_HERO;
@@ -16,9 +17,8 @@ export function LabsHero() {
             <a href={h.primary.to} className="lb-btn lb-btn-primary">{h.primary.label}</a>
             <AppLink to={h.secondary.to} className="lb-btn lb-btn-ghost">{h.secondary.label}</AppLink>
           </div>
-          {/* The stage message ends invisible; while paused this copy stands in for it, in the flow of the page. */}
-          <p className="lb-story-still">{LABS_OPENING}</p>
         </div>
+        <NotebookStage />
       </div>
     </section>
   );

@@ -116,7 +116,7 @@ export function Tutorials() {
     <>
       <PageHeader
         title="Central de aprendizagem"
-        description="Aprenda a configurar seu ambiente e aproveite todos os recursos do Knust AI Setup."
+        description="Guias para instalar e usar o Knust AI Setup."
       />
       <section className="kp-surface kp-surface--status kp-tut-progress" aria-labelledby={`${searchId}-prog`}>
         <h2 id={`${searchId}-prog`} className="kp-tut-section-title">Seu progresso</h2>
@@ -129,7 +129,7 @@ export function Tutorials() {
 
       <section className="kp-tut-section" aria-labelledby={`${searchId}-feat`}>
         <h2 id={`${searchId}-feat`} className="kp-tut-section-title">Destaques: instalação guiada</h2>
-        <p className="kp-tut-section-desc">Os dois primeiros passos do pacote. Os vídeos ainda estão em produção; enquanto isso, siga o tutorial escrito.</p>
+        <p className="kp-tut-section-desc">Os dois primeiros passos. Vídeos em produção; siga o texto.</p>
         <ul className="kp-tut-featured-grid">
           {PLANNED_VIDEOS.flatMap((v) => {
             const t = getTutorial(v.tutorialSlug);
@@ -199,7 +199,7 @@ export function Tutorials() {
                   ))}
                 </ul>
               ) : (
-                <p className="kp-tut-soon">Em breve. Ainda não há tutorial publicado nesta categoria.</p>
+                <p className="kp-tut-soon">Em breve. Não há tutorial nesta categoria.</p>
               )}
             </section>
           );

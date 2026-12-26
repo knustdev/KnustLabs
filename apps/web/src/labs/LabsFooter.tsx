@@ -38,6 +38,15 @@ export function LabsFooter() {
           <MotionToggle />
           <span className="lb-footer-copy">© {new Date().getFullYear()} Knust Labs</span>
         </div>
+        {/* CC BY 4.0 requires author, link, licence and notice of changes (docs/ASSETS.md). */}
+        <p className="lb-footer-copy">
+          Modelo 3D:{' '}
+          <a className="lb-link" href="https://sketchfab.com/3d-models/macbook-pro-13-inch-2020-efab224280fd4c3993c808107f7c0b38">
+            Macbook Pro 13 inch 2020
+          </a>{' '}
+          de timblewee,{' '}
+          <a className="lb-link" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, modificado.
+        </p>
       </div>
     </footer>
   );

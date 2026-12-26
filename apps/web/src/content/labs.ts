@@ -30,40 +30,18 @@ export const LABS_NAV: readonly LabsNavItem[] = [
 
 export const LABS_CTA: LabsNavItem = { label: 'Começar projeto', to: '/contato' };
 
-/** Message that passes over the notebook as it arrives on the home. */
-export const LABS_OPENING = 'Menos tarefa repetida. Mais operação rodando sozinha.';
-
 export const LABS_HERO = {
-  eyebrow: 'KNUST LABS · TECHNOLOGY & AUTOMATION',
-  titleLead: 'Tecnologia inteligente.',
-  titleRest: 'Operações',
-  titleAccent: 'extraordinárias.',
+  eyebrow: 'KNUST LABS · SOFTWARE E AUTOMAÇÃO',
+  titleLead: 'Sua rotina,',
+  titleRest: 'no',
+  titleAccent: 'automático.',
   description:
-    'Desenvolvemos softwares, agentes de inteligência artificial e automações personalizadas para transformar processos empresariais em operações mais eficientes.',
-  primary: { label: 'Explorar soluções', to: '#servicos' },
-  secondary: { label: 'Iniciar um projeto', to: '/contato' },
+    'Criamos sistemas, integrações e agentes de IA que leem, conferem e movem dados. As exceções ficam com a sua equipe.',
+  primary: { label: 'Ver serviços', to: '#servicos' },
+  secondary: { label: 'Falar do projeto', to: '/contato' },
 } as const;
 
 export type LabsIconName = 'automacao' | 'agentes' | 'software' | 'integracoes';
-
-/** Chapters of the scroll story. Each `slug` gives the heading id `lb-chapter-<slug>`. */
-export const LABS_CHAPTERS: readonly { slug: string; title: string; text: string }[] = [
-  {
-    slug: 'problema',
-    title: 'Processos manuais travam o crescimento.',
-    text: 'Planilhas, e-mails e conferências repetidas consomem a equipe e atrasam decisões.',
-  },
-  {
-    slug: 'automacao',
-    title: 'Automação executa o que se repete.',
-    text: 'Leitura, validação e roteamento acontecem em sequência, com regras claras e registro de cada etapa.',
-  },
-  {
-    slug: 'resultado',
-    title: 'Sua equipe volta para o que exige julgamento.',
-    text: 'Exceções chegam para aprovação humana e o histórico fica disponível para consulta.',
-  },
-];
 
 /** Text of the notebook screen. Illustrative: no figures and no client names. */
 export const AGENT_SCREEN = {
@@ -80,13 +58,13 @@ export const AGENT_SCREEN = {
   tasks: ['Nota de entrada', 'Pedido de compra', 'Formulário interno', 'E-mail com anexo', 'Contrato de serviço'],
 } as const;
 
-export const PROBLEMS_SECTION = { id: 'desafios', eyebrow: 'DESAFIOS', title: 'Sua operação pode funcionar melhor.' } as const;
+export const PROBLEMS_SECTION = { id: 'desafios', eyebrow: 'DESAFIOS', title: 'Onde a rotina trava.' } as const;
 
 export const FLOW_SECTION = {
   id: 'fluxo',
   eyebrow: 'AUTOMAÇÃO NA PRÁTICA',
-  title: 'Como uma automação pode funcionar.',
-  disclaimer: 'Demonstração ilustrativa — os dados exibidos são fictícios e não representam resultados de clientes.',
+  title: 'Um documento, do recebimento ao destino.',
+  disclaimer: 'Demonstração ilustrativa: dados fictícios, não são resultados de clientes.',
 } as const;
 
 export interface FlowStep {
@@ -97,15 +75,15 @@ export interface FlowStep {
 }
 
 export const FLOW_STEPS: readonly FlowStep[] = [
-  { id: 'recebimento', title: 'Recebimento de informações', lines: ['Documento recebido', 'Origem identificada', 'Informações colocadas na fila'] },
-  { id: 'processamento', title: 'Processamento automatizado', lines: ['Leitura do conteúdo', 'Dados extraídos', 'Campos classificados'] },
-  { id: 'validacao', title: 'Validação de dados', lines: ['Campo validado', 'Regra de conferência aplicada', 'Cruzamento com o cadastro'] },
-  { id: 'excecoes', title: 'Identificação de exceções', lines: ['Exceção encontrada: valor divergente', 'Item separado do fluxo automático', 'Motivo registrado'] },
-  { id: 'aprovacao', title: 'Aprovação humana quando necessária', lines: ['Aguardando aprovação', 'Responsável avisado', 'Decisão registrada no histórico'] },
-  { id: 'conclusao', title: 'Conclusão do fluxo', lines: ['Fluxo concluído', 'Resultado registrado', 'Dados enviados ao sistema de destino'] },
+  { id: 'recebimento', title: 'Recebimento', lines: ['Documento recebido', 'Origem identificada', 'Informações colocadas na fila'] },
+  { id: 'processamento', title: 'Leitura', lines: ['Leitura do conteúdo', 'Dados extraídos', 'Campos classificados'] },
+  { id: 'validacao', title: 'Validação', lines: ['Campo validado', 'Regra de conferência aplicada', 'Cruzamento com o cadastro'] },
+  { id: 'excecoes', title: 'Exceções', lines: ['Exceção encontrada: valor divergente', 'Item separado do fluxo automático', 'Motivo registrado'] },
+  { id: 'aprovacao', title: 'Aprovação humana', lines: ['Aguardando aprovação', 'Responsável avisado', 'Decisão registrada no histórico'] },
+  { id: 'conclusao', title: 'Conclusão', lines: ['Fluxo concluído', 'Resultado registrado', 'Dados enviados ao sistema de destino'] },
 ];
 
-export const PROCESS_SECTION = { id: 'processo', eyebrow: 'PROCESSO', title: 'Da necessidade à solução em uso.' } as const;
+export const PROCESS_SECTION = { id: 'processo', eyebrow: 'PROCESSO', title: 'Do diagnóstico à entrega.' } as const;
 
 export interface Service {
   slug: string;
@@ -120,56 +98,56 @@ export const SERVICES: readonly Service[] = [
   {
     slug: 'automatizacao-de-processos',
     title: 'Automatização de processos',
-    summary: 'Rotinas repetitivas passam a rodar sozinhas, com regras claras e rastreabilidade.',
-    problems: ['Redigitação de dados entre sistemas', 'Tarefas manuais que se repetem todo período', 'Aprovações que dependem de mensagens soltas'],
+    summary: 'O sistema executa a rotina por regras e registra cada execução.',
+    problems: ['Dados redigitados entre sistemas', 'Tarefas manuais todo período', 'Aprovações perdidas em mensagens'],
     examples: [
-      'Automação administrativa',
-      'Automação contábil',
-      'Processamento de documentos',
-      'Automação de fechamentos',
-      'Integrações de processos',
+      'Rotinas administrativas',
+      'Rotinas contábeis',
+      'Leitura de documentos',
+      'Fechamentos do período',
+      'Passagem de dados',
       'Fluxos de aprovação',
     ],
-    deliverables: ['Fluxo automatizado em funcionamento', 'Registro das execuções', 'Documentação da rotina'],
+    deliverables: ['Fluxo em funcionamento', 'Registro das execuções', 'Documentação da rotina'],
   },
   {
     slug: 'agentes-de-ia',
     title: 'Agentes de IA',
-    summary: 'Agentes que executam tarefas com ferramentas reais e deixam a decisão final com uma pessoa quando necessário.',
-    problems: ['Informação dispersa em vários lugares', 'Análises e triagens que consomem tempo da equipe', 'Tarefas que exigem leitura e interpretação de conteúdo'],
+    summary: 'Leem o conteúdo, usam ferramentas e chamam uma pessoa quando a decisão exige.',
+    problems: ['Informação espalhada', 'Triagem manual pela equipe', 'Conteúdo que precisa ser interpretado'],
     examples: [
       'Agentes personalizados',
-      'Assistentes empresariais',
+      'Assistentes internos',
       'Agentes com ferramentas',
-      'Integração com Claude e outros modelos',
-      'Processamento inteligente de informações',
-      'Automação com revisão humana',
+      'Claude e outros modelos',
+      'Extração de informações',
+      'Revisão humana',
     ],
-    deliverables: ['Agente configurado para o processo', 'Regras de revisão humana', 'Guia de uso e manutenção'],
+    deliverables: ['Agente configurado', 'Regras de revisão humana', 'Guia de uso e manutenção'],
   },
   {
     slug: 'desenvolvimento-de-software',
     title: 'Desenvolvimento de software',
-    summary: 'Sistemas sob medida para a operação, construídos para evoluir junto com o negócio.',
-    problems: ['Ferramentas prontas que não atendem à operação', 'Planilhas que viraram sistema', 'Dados sem visão consolidada'],
-    examples: ['Sistemas internos', 'Plataformas SaaS', 'Aplicações web', 'Dashboards', 'Sistemas de gestão', 'Produtos personalizados'],
-    deliverables: ['Aplicação publicada', 'Código-fonte e documentação', 'Orientação para evolução'],
+    summary: 'Sistema desenhado a partir do seu processo, pronto para receber novas etapas.',
+    problems: ['Ferramentas prontas que não atendem', 'Planilhas que viraram sistema', 'Dados sem visão única'],
+    examples: ['Sistemas internos', 'Plataformas SaaS', 'Aplicações web', 'Painéis', 'Sistemas de gestão', 'Produtos sob medida'],
+    deliverables: ['Aplicação publicada', 'Código-fonte e documentação', 'Orientação para evoluir'],
   },
   {
     slug: 'desenvolvimento-web',
     title: 'Desenvolvimento web',
-    summary: 'Presença digital e aplicações no navegador, com foco em clareza, desempenho e acessibilidade.',
-    problems: ['Site que não representa a empresa', 'Páginas que não convertem interesse em contato', 'Portais sem integração com a operação'],
-    examples: ['Sites institucionais', 'Landing pages', 'Portais empresariais', 'Aplicações web', 'Experiências digitais personalizadas'],
-    deliverables: ['Site ou portal publicado', 'Conteúdo estruturado', 'Orientação de manutenção'],
+    summary: 'Sites e portais, com foco em velocidade, leitura e acessibilidade.',
+    problems: ['Site que não explica a empresa', 'Visitas que não viram contato', 'Portal isolado da operação'],
+    examples: ['Sites institucionais', 'Páginas de venda', 'Portais empresariais', 'Aplicações web', 'Páginas interativas'],
+    deliverables: ['Site ou portal publicado', 'Conteúdo organizado', 'Orientação de manutenção'],
   },
   {
     slug: 'integracoes-e-apis',
     title: 'Integrações e APIs',
-    summary: 'Sistemas diferentes passam a conversar entre si, sem ponte manual.',
-    problems: ['Falta de integração entre sistemas', 'Dados diferentes em cada plataforma', 'Processos que dependem de exportar e importar arquivos'],
-    examples: ['Integrações entre sistemas', 'APIs personalizadas', 'Webhooks', 'Sincronização de dados', 'Comunicação entre plataformas'],
-    deliverables: ['Integração em funcionamento', 'Contrato da API documentado', 'Monitoramento de falhas'],
+    summary: 'APIs e webhooks levam o dado entre sistemas, sem arquivo manual.',
+    problems: ['Sistemas que não se falam', 'Dados diferentes em cada plataforma', 'Exportar e importar arquivos à mão'],
+    examples: ['Integrações entre sistemas', 'APIs sob medida', 'Webhooks', 'Sincronização de dados', 'Troca entre plataformas'],
+    deliverables: ['Integração em funcionamento', 'API documentada', 'Monitoramento de falhas'],
   },
 ];
 
@@ -204,10 +182,10 @@ export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
 /** Honest "current state" text per status. No claim of delivery to clients beyond the status itself. */
 export const PROJECT_STATE_TEXT: Record<ProjectStatus, string> = {
   entregue: 'Projeto entregue ao cliente.',
-  'produto-proprio': 'Produto da própria Knust Labs, mantido e evoluído pela equipe.',
-  interno: 'Ferramenta de uso interno da Knust Labs, sem oferta pública.',
+  'produto-proprio': 'Produto da Knust Labs, mantido pela equipe.',
+  interno: 'Uso interno, sem oferta pública.',
   demo: 'Demonstração ilustrativa, sem dados de clientes.',
-  'em-desenvolvimento': 'Em desenvolvimento. Escopo e funcionalidades ainda podem mudar.',
+  'em-desenvolvimento': 'Em desenvolvimento. O escopo ainda pode mudar.',
 };
 
 // TODO(dono): confirmar status e descrição de NotaScan, ConciliadorZero, XtConta e Automação para a Domínio Web.
@@ -218,8 +196,8 @@ export const PROJECTS: readonly Project[] = [
     name: 'Knust AI Setup',
     category: 'Agentes de IA',
     status: 'produto-proprio',
-    description: 'Estrutura de agentes, skills e regras para quem desenvolve software com IA.',
-    problem: 'Organizar o trabalho com agentes de IA em um fluxo repetível.',
+    description: 'Agentes, skills e regras para desenvolver software com IA.',
+    problem: 'Falta de um fluxo repetível com agentes de IA.',
     link: '/setup',
   },
   {
@@ -227,15 +205,15 @@ export const PROJECTS: readonly Project[] = [
     name: 'NotaScan',
     category: 'Automatização de processos',
     status: 'em-desenvolvimento',
-    description: 'Projeto de leitura e organização de documentos fiscais.',
-    problem: 'Processamento manual de documentos.',
+    description: 'Leitura e organização de documentos fiscais.',
+    problem: 'Documentos processados à mão.',
   },
   {
     slug: 'conciliadorzero',
     name: 'ConciliadorZero',
     category: 'Automatização de processos',
     status: 'em-desenvolvimento',
-    description: 'Projeto de conciliação de informações financeiras.',
+    description: 'Conciliação de informações financeiras.',
     problem: 'Conferências manuais e fechamentos demorados.',
   },
   {
@@ -243,7 +221,7 @@ export const PROJECTS: readonly Project[] = [
     name: 'XtConta',
     category: 'Desenvolvimento de software',
     status: 'interno',
-    description: 'Ferramenta interna de apoio a rotinas contábeis.',
+    description: 'Apoio interno a rotinas contábeis.',
     problem: 'Redigitação e informações dispersas.',
   },
   {
@@ -251,23 +229,23 @@ export const PROJECTS: readonly Project[] = [
     name: 'Automação para a Domínio Web',
     category: 'Integrações e APIs',
     status: 'interno',
-    description: 'Automação de rotinas em torno do Domínio Web.',
-    problem: 'Processos repetitivos entre sistemas contábeis.',
+    description: 'Automação de rotinas do Domínio Web.',
+    problem: 'Tarefas repetidas entre sistemas contábeis.',
   },
 ];
 
 export const SERVICES_SECTION = {
   id: 'servicos',
   eyebrow: 'SERVIÇOS',
-  title: 'Serviços para cada etapa da sua operação.',
+  title: 'O que fazemos, por tipo de problema.',
   cta: 'Ver detalhes',
 } as const;
 
 export const PROJECTS_SECTION = {
   id: 'projetos',
   eyebrow: 'PROJETOS',
-  title: 'Soluções desenvolvidas para desafios reais.',
-  note: 'O selo de cada projeto indica a natureza real dele: produto próprio, projeto interno, demonstração ou em desenvolvimento.',
+  title: 'Produtos e projetos.',
+  note: 'O selo diz se é produto próprio, interno, demonstração ou em desenvolvimento.',
   problemLabel: 'Problema',
   cta: 'Conhecer projeto',
 } as const;
@@ -279,7 +257,7 @@ export const SERVICE_PAGE = {
   deliverables: 'O que você recebe',
   process: 'Como trabalhamos',
   cta: 'Solicitar proposta',
-  ctaTitle: 'Vamos conversar sobre o seu caso?',
+  ctaTitle: 'Qual é o seu caso?',
   others: 'Outros serviços',
   back: 'Todos os serviços',
 } as const;
@@ -289,7 +267,7 @@ export const PROJECT_PAGE = {
   problem: 'Problema',
   solution: 'Solução',
   built: 'O que foi construído',
-  builtEmpty: 'Os detalhes técnicos deste projeto serão publicados quando confirmados.',
+  builtEmpty: 'Detalhes técnicos serão publicados quando confirmados.',
   state: 'Estado atual',
   technologies: 'Tecnologias',
   cta: 'Conversar sobre um projeto parecido',
@@ -313,13 +291,13 @@ export interface Problem {
 }
 
 export const PROBLEMS: readonly Problem[] = [
-  { slug: 'redigitacao', problem: 'Redigitação', solution: 'Integração que leva o dado de um sistema ao outro uma única vez.' },
-  { slug: 'processos-manuais', problem: 'Processos manuais repetitivos', solution: 'Automação da rotina, com registro de cada execução.' },
-  { slug: 'fechamentos-demorados', problem: 'Fechamentos demorados', solution: 'Fluxo que reúne, confere e consolida as informações do período.' },
-  { slug: 'falta-de-integracao', problem: 'Falta de integração entre sistemas', solution: 'APIs e webhooks que mantêm as plataformas sincronizadas.' },
-  { slug: 'documentos-manuais', problem: 'Processamento manual de documentos', solution: 'Leitura e classificação assistidas por IA, com revisão humana.' },
-  { slug: 'informacoes-dispersas', problem: 'Informações dispersas', solution: 'Painéis e assistentes que reúnem os dados em um só lugar.' },
-  { slug: 'ferramentas-inadequadas', problem: 'Ferramentas que não atendem à operação', solution: 'Software sob medida, desenhado a partir do processo real.' },
+  { slug: 'redigitacao', problem: 'Redigitação', solution: 'O dado é digitado uma vez e a integração o replica.' },
+  { slug: 'processos-manuais', problem: 'Processos manuais repetitivos', solution: 'A rotina roda sozinha e registra cada execução.' },
+  { slug: 'fechamentos-demorados', problem: 'Fechamentos demorados', solution: 'Um fluxo reúne, confere e consolida o período.' },
+  { slug: 'falta-de-integracao', problem: 'Falta de integração entre sistemas', solution: 'APIs e webhooks mantêm as plataformas em sincronia.' },
+  { slug: 'documentos-manuais', problem: 'Processamento manual de documentos', solution: 'A IA lê e classifica. Uma pessoa revisa.' },
+  { slug: 'informacoes-dispersas', problem: 'Informações dispersas', solution: 'Painéis e assistentes juntam os dados.' },
+  { slug: 'ferramentas-inadequadas', problem: 'Ferramentas que não atendem à operação', solution: 'Software desenhado a partir do seu processo.' },
 ];
 
 export interface ProcessStep {
@@ -330,11 +308,11 @@ export interface ProcessStep {
 }
 
 export const PROCESS: readonly ProcessStep[] = [
-  { order: 1, title: 'Diagnóstico', description: 'Entendemos a operação, os sistemas envolvidos e o problema a resolver.' },
-  { order: 2, title: 'Planejamento', description: 'Definimos escopo, arquitetura e a ordem das entregas.' },
-  { order: 3, title: 'Desenvolvimento', description: 'Construímos em etapas, com acompanhamento durante a execução.' },
-  { order: 4, title: 'Testes e validação', description: 'Validamos o funcionamento contra o escopo combinado.' },
-  { order: 5, title: 'Entrega', description: 'Publicamos a solução e entregamos a documentação.' },
+  { order: 1, title: 'Diagnóstico', description: 'Mapeamos a operação, os sistemas e o problema.' },
+  { order: 2, title: 'Planejamento', description: 'Definimos escopo, arquitetura e ordem das entregas.' },
+  { order: 3, title: 'Desenvolvimento', description: 'Construímos em etapas, com você acompanhando.' },
+  { order: 4, title: 'Testes e validação', description: 'Testamos a entrega contra o escopo.' },
+  { order: 5, title: 'Entrega', description: 'Publicamos e entregamos a documentação.' },
 ];
 
 export interface Differential {
@@ -344,22 +322,22 @@ export interface Differential {
 }
 
 export const DIFFERENTIALS: readonly Differential[] = [
-  { slug: 'escopo-alinhado', title: 'Escopo alinhado antes do desenvolvimento', description: 'O que será feito fica claro antes da primeira linha de código.' },
-  { slug: 'solucoes-personalizadas', title: 'Soluções personalizadas', description: 'Cada solução parte da operação do cliente, não de um modelo pronto.' },
-  { slug: 'validacao-funcional', title: 'Validação funcional', description: 'Cada entrega é testada contra o que foi combinado.' },
-  { slug: 'seguranca-na-arquitetura', title: 'Segurança desde a arquitetura', description: 'Acesso, dados e segredos entram no desenho, não no final.' },
-  { slug: 'documentacao', title: 'Documentação', description: 'A solução é entregue com a documentação para uso e manutenção.' },
-  { slug: 'comunicacao', title: 'Comunicação durante a execução', description: 'O andamento é compartilhado ao longo do trabalho.' },
-  { slug: 'arquitetura-evolutiva', title: 'Arquitetura preparada para evolução', description: 'A base permite crescer sem reescrever tudo.' },
+  { slug: 'escopo-alinhado', title: 'Escopo antes do código', description: 'Você sabe o que será feito antes de começarmos.' },
+  { slug: 'solucoes-personalizadas', title: 'Sob medida', description: 'Partimos do seu processo, não de um modelo pronto.' },
+  { slug: 'validacao-funcional', title: 'Validação funcional', description: 'Testamos cada entrega contra o combinado.' },
+  { slug: 'seguranca-na-arquitetura', title: 'Segurança no desenho', description: 'Acessos, dados e segredos são definidos na arquitetura.' },
+  { slug: 'documentacao', title: 'Documentação', description: 'Você recebe instruções de uso e manutenção.' },
+  { slug: 'comunicacao', title: 'Comunicação', description: 'Você acompanha o andamento do trabalho.' },
+  { slug: 'arquitetura-evolutiva', title: 'Pronto para crescer', description: 'Estrutura pensada para receber novas funções.' },
 ];
 
-export const DIFFERENTIALS_SECTION = { id: 'diferenciais', eyebrow: 'DIFERENCIAIS', title: 'Compromissos concretos, sem promessa vaga.' } as const;
-export const FAQ_SECTION = { id: 'perguntas', eyebrow: 'PERGUNTAS FREQUENTES', title: 'O que você pode querer saber antes de começar.' } as const;
+export const DIFFERENTIALS_SECTION = { id: 'diferenciais', eyebrow: 'DIFERENCIAIS', title: 'O que vale em todo projeto.' } as const;
+export const FAQ_SECTION = { id: 'perguntas', eyebrow: 'PERGUNTAS FREQUENTES', title: 'Antes de começar.' } as const;
 /** Final CTA. The id is not `contato`: `/contato` is the route of the contact page. */
 export const CTA_SECTION = {
   id: 'comecar',
-  title: 'Vamos construir sua próxima solução?',
-  text: 'Apresente seu desafio. A Knust Labs pode ajudar a transformá-lo em uma solução tecnológica.',
+  title: 'Qual rotina você quer resolver?',
+  text: 'Descreva o problema. Respondemos para marcar o diagnóstico.',
   cta: { label: 'Começar um projeto', to: '/contato' },
 } as const;
 
@@ -371,13 +349,13 @@ export interface FaqItem {
 
 // TODO(dono): validar condições comerciais (orçamento, entrega, suporte). Sem prazos, preços ou garantias até a validação.
 export const LABS_FAQ:readonly FaqItem[] = [
-  { id: 'como-contratar', question: 'Como contratar a Knust Labs?', answer: 'Envie uma mensagem pela página de contato descrevendo o problema. Respondemos para combinar uma conversa de diagnóstico.' },
-  { id: 'orcamento', question: 'Como funciona o orçamento?', answer: 'O orçamento é feito após o diagnóstico do escopo. As condições são combinadas em proposta.' },
-  { id: 'tecnologias', question: 'Quais tecnologias são utilizadas?', answer: 'Escolhemos conforme o problema. Trabalhamos com aplicações web, APIs, bancos de dados e modelos de IA, sempre justificando a escolha na proposta.' },
-  { id: 'personalizada', question: 'A solução é personalizada?', answer: 'Sim. A solução parte do processo da sua operação e do escopo alinhado no diagnóstico.' },
-  { id: 'segmentos', question: 'Quais segmentos são atendidos?', answer: 'Atendemos empresas de diferentes segmentos que precisem de software, automação ou IA aplicada à operação. Conversamos sobre o seu caso no diagnóstico.' },
-  { id: 'entrega', question: 'Como funciona a entrega?', answer: 'A entrega é feita em etapas, com validação do que foi combinado e documentação da solução.' },
-  { id: 'suporte', question: 'Existe suporte após a entrega?', answer: 'O suporte após a entrega é combinado em proposta, conforme a necessidade de cada projeto.' },
+  { id: 'como-contratar', question: 'Como contratar a Knust Labs?', answer: 'Descreva o problema na página de contato. Respondemos para marcar o diagnóstico.' },
+  { id: 'orcamento', question: 'Como funciona o orçamento?', answer: 'Sai depois do diagnóstico, com as condições em proposta.' },
+  { id: 'tecnologias', question: 'Quais tecnologias são utilizadas?', answer: 'Depende do problema: aplicações web, APIs, bancos de dados e modelos de IA. A proposta justifica a escolha.' },
+  { id: 'personalizada', question: 'A solução é personalizada?', answer: 'Sim. Parte do seu processo e do escopo acertado no diagnóstico.' },
+  { id: 'segmentos', question: 'Quais segmentos são atendidos?', answer: 'Empresas de vários segmentos que precisem de software, automação ou IA. Vemos o seu caso no diagnóstico.' },
+  { id: 'entrega', question: 'Como funciona a entrega?', answer: 'Em etapas, com validação do combinado e documentação.' },
+  { id: 'suporte', question: 'Existe suporte após a entrega?', answer: 'É combinado em proposta, conforme o projeto.' },
 ];
 
 export interface DetailField {
@@ -408,7 +386,7 @@ export const DETAIL_FIELDS: Record<LeadService, readonly DetailField[]> = {
     { name: 'stack', label: 'Tecnologias em uso' },
   ],
   'desenvolvimento-web': [
-    { name: 'siteType', label: 'Tipo de site', options: options(['institucional', 'Institucional'], ['landing-page', 'Landing page'], ['loja', 'Loja virtual'], ['sistema-web', 'Sistema web'], ['outro', 'Outro']) },
+    { name: 'siteType', label: 'Tipo de site', options: options(['institucional', 'Institucional'], ['landing-page', 'Página de venda'], ['loja', 'Loja virtual'], ['sistema-web', 'Sistema web'], ['outro', 'Outro']) },
     { name: 'hasDesign', label: 'Já tem design?', options: options(...YES_NO, ['parcial', 'Parcialmente']) },
     { name: 'references', label: 'Referências' },
   ],
@@ -423,8 +401,8 @@ export const DETAIL_FIELDS: Record<LeadService, readonly DetailField[]> = {
 export const CONTACT_PAGE = {
   title: 'Contato',
   eyebrow: 'CONTATO',
-  heading: 'Conte o que você precisa resolver.',
-  lede: 'Descreva o problema. Campos marcados como opcionais podem ficar em branco.',
+  heading: 'O que você precisa resolver?',
+  lede: 'Descreva o problema. Campos opcionais podem ficar em branco.',
   optional: '(opcional)',
   select: 'Selecione',
   otherService: 'Outro',

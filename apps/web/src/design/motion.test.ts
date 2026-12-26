@@ -8,6 +8,8 @@ describe('scroll-linked headings', () => {
 
   it('leaves the portal alone', () => {
     expect(rule).toContain('h2:not(.kp-shell *)');
+    // Labs titles stay aligned with their eyebrow: no sideways drift there.
+    expect(rule).toContain(':not(.labs-home *)');
   });
 
   it('never dims a title and never moves it over the text above or below', () => {

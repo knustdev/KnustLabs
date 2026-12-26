@@ -6,13 +6,12 @@
   position: sticky;
   top: 0;
   z-index: var(--z-header);
-  background: color-mix(in srgb, var(--lb-bg) 72%, transparent);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  /* Nearly opaque instead of blurred: a blur behind a sticky bar is redone on every frame under it. */
+  background: color-mix(in srgb, var(--lb-bg) 94%, transparent);
   border-bottom: 1px solid transparent;
   transition: border-color var(--duration-base) var(--ease), background-color var(--duration-base) var(--ease);
 }
-.lb-header[data-solid='true'] { background: color-mix(in srgb, var(--lb-bg) 88%, transparent); border-bottom-color: var(--lb-line); }
+.lb-header[data-solid='true'] { background: color-mix(in srgb, var(--lb-bg) 98%, transparent); border-bottom-color: var(--lb-line); }
 .lb-header-inner {
   display: flex;
   align-items: center;

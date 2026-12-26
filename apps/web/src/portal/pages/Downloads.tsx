@@ -322,7 +322,7 @@ export function DownloadsView({
 
   return (
     <>
-      <PageHeader title="Downloads" description="Central de entregáveis: pacote principal, instaladores, documentação e recursos da sua conta." />
+      <PageHeader title="Downloads" description="Pacote principal, instaladores, documentação e recursos." />
       <div className="grid gap-8">
         <div className="kp-dl-toolbar" role="search" aria-label="Buscar e filtrar arquivos e cópias">
           <Field

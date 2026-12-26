@@ -1,4 +1,4 @@
-/* Labs home: hero copy, shared buttons and section headings. Tokens only. Stage and chapters live in story/story.css. */
+/* Labs home: hero copy, shared buttons and section headings. Tokens only. The notebook lives in notebook/notebook.css. */
 .lb-hero { position: relative; isolation: isolate; display: flex; align-items: center; }
 .lb-hero-inner {
   width: 100%;
@@ -38,7 +38,7 @@
 
 /* Problems */
 .lb-section { padding: var(--space-16) var(--grid-margin); outline: none; }
-.lb-section-inner { max-width: var(--grid-max); margin-inline: auto; }
+.lb-section-inner { max-width: calc(var(--grid-max) - 2 * var(--grid-margin)); margin-inline: auto; }
 .lb-h2 { font: var(--type-page); letter-spacing: var(--type-page-tracking); color: var(--lb-ink); margin: 0 0 var(--space-8); text-wrap: balance; }
 .lb-problems { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
 .lb-problem {

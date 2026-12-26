@@ -142,13 +142,19 @@ html.js .reveal.is-visible { opacity: 1; transform: none; }
   --k-hud: var(--k-wine);
   --k-badge-ok: var(--k-wine);
 }
-/* Page background (light only): warm off-white with fixed wine glows behind the content. */
-body {
-  background-color: var(--k-bg);
+/* Page background (light only): warm off-white with fixed wine glows behind the content. The glows live on their own
+   fixed layer: a fixed background attachment repaints the whole page on every scroll frame. */
+body { background-color: var(--k-bg); }
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  will-change: transform;
   background-image:
     radial-gradient(70rem 42rem at 88% -8%, rgb(114 28 45 / 0.09), transparent 70%),
     radial-gradient(60rem 38rem at -12% 45%, rgb(145 50 70 / 0.06), transparent 70%);
-  background-attachment: fixed;
 }
 
 .k-scrim { background: var(--k-scrim); }

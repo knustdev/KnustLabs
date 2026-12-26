@@ -97,6 +97,238 @@ Quantização: posições int16 normalizadas com escala uniforme 1,0886 e transl
 
 Os olhos do modelo (`eye.L/.R`, esferas de 0,0117 m de raio) não são exportados. Suas posições, já em unidades de cena, estão em `EYE_MODEL` (`facePoints.ts`): centros `(±0.1548, 0.016, 0.41)`, raio `0.055`. O globo procedural é desenhado nessa posição.
 
+## Modelo 3D do notebook (`apps/web/public/models/notebook.glb`)
+
+### Origem e licença
+
+- Modelo: "Macbook Pro 13 inch 2020", de timblewee (https://sketchfab.com/timblewee).
+- Licença: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), confirmada em `asset.extras` do `scene.gltf` (author, license, source, title).
+- Página: https://sketchfab.com/3d-models/macbook-pro-13-inch-2020-efab224280fd4c3993c808107f7c0b38
+- Download: cópia em https://github.com/yashrajbharti/Macbook-model-3d-animation, commit `6a0fb3b7aaccc0aeffd36ce3b624637f6f366189` (`scene.gltf` e `scene.bin`; texturas não baixadas).
+- SHA-256: `scene.gltf` `6c103b1e941a7c5a2f13c846edb249eb10d6c14c11f6de85542f9d35b3b8c04a`; `scene.bin` `73281c44db18f6b191448e9d5475d0cb5002d7e7076487e062c727c3274e0266`.
+- Modificado: sem texturas, animação e luzes; sem logotipo e letreiros de marca; materiais refeitos; grade dos alto-falantes, teclas e plástico simplificados (o deck não: a simplificação deformava a borda frontal); filete plano sobre o sulco do trackpad; tampa em nó próprio (`lid`, dobradiça na origem); tela com UV de 0 a 1.
+
+### Texto de crédito (obrigatório)
+
+> Modelo 3D: Macbook Pro 13 inch 2020 de timblewee, CC BY 4.0, modificado.
+
+Aplicado no rodapé em `apps/web/src/labs/LabsFooter.tsx`, com os links do modelo e da licença, e gravado em `asset.copyright` do GLB.
+
+### Imagem estática (`notebook-still.webp`, 1200 x 900)
+
+Renderizada da própria cena (`labs/notebook/notebookScene.ts`) com a animação pausada e fundo transparente. Só é pedida quando o WebGL não roda. Refaça ao mudar modelo, luz ou enquadramento.
+
+### Pipeline de preparo
+
+Fora do repo, em pasta temporária: `@gltf-transform/core`, `extensions` e `functions` 4.5.1 e `meshoptimizer` 1.3.0 (`npm install --ignore-scripts`, `npm audit` sem achados). Sem Draco e sem meshopt no arquivo (CSP). Uso: `node prep.mjs <pasta com scene.gltf e scene.bin> notebook.glb`.
+
+```js
+// usage: node prep.mjs <dir with scene.gltf + scene.bin> <out.glb>
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { Document, NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { copyToDocument, dedup, joinPrimitives, prune, quantize, simplifyPrimitive, transformMesh, weldPrimitive } from '@gltf-transform/functions';
+import { MeshoptSimplifier } from 'meshoptimizer';
+
+const [, , inDir, out] = process.argv;
+const json = JSON.parse(await readFile(join(inDir, 'scene.gltf'), 'utf8'));
+// Embedded textures (wallpaper, touch bar capture) are dropped before loading: they are not downloaded at all.
+delete json.images;
+delete json.textures;
+delete json.samplers;
+delete json.animations;
+for (const m of json.materials) delete m.pbrMetallicRoughness?.baseColorTexture;
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+const src = await io.readJSON({ json, resources: { 'scene.bin': new Uint8Array(await readFile(join(inDir, 'scene.bin'))) } });
+await MeshoptSimplifier.ready;
+
+/** Source mesh index to final material. Meshes not listed are dropped: Apple logo (5), "MacBook Pro" lettering (8),
+ *  camera and caps-lock lights (6, 7), invisible lens glass (2), touch bar capture (16). */
+const KEEP = {
+  lid: { 0: 'bezel', 1: 'plastic', 3: 'screen', 4: 'aluminium' },
+  base: { 9: 'aluminium', 10: 'plastic', 11: 'plastic', 12: 'legend', 13: 'plastic', 14: 'bezel', 15: 'legend', 17: 'plastic', 18: 'legend', 19: 'plastic' },
+};
+/** name: [linear base colour, metalness, roughness] */
+const MATERIALS = {
+  aluminium: [[0.23, 0.24, 0.26], 1, 0.36],
+  plastic: [[0.005, 0.005, 0.006], 0, 0.7],
+  bezel: [[0.003, 0.003, 0.003], 0, 0.18],
+  legend: [[0.42, 0.42, 0.44], 0, 0.6],
+  screen: [[0, 0, 0], 0, 0.3],
+  groove: [[0.09, 0.095, 0.105], 1, 0.45],
+};
+
+/**
+ * The trackpad outline in the source deck is a 0.2 mm groove: under a pixel on screen, it showed up as a dashed line.
+ * A flat rounded-rectangle ring, 0.7 mm wide, covers it just above the deck and antialiases as one continuous line.
+ */
+function trackpadRing() {
+  const [halfWidth, back, front, corner, half, y, steps] = [0.0671, 0.0207, 0.1001, 0.0022, 0.00035, 0.01069, 8];
+  const loop = (grow) => {
+    const r = corner + grow;
+    // Corner centres with the angle each arc starts at, walking the outline once.
+    return [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]].flatMap(([sx, sz, quarter]) => {
+      const cx = sx * (halfWidth - corner);
+      const cz = sz > 0 ? front - corner : back + corner;
+      return Array.from({ length: steps + 1 }, (_, i) => {
+        const a = ((quarter + i / steps) * Math.PI) / 2;
+        return [cx + r * Math.cos(a), y, cz + r * Math.sin(a)];
+      });
+    });
+  };
+  const outer = loop(half);
+  const inner = loop(-half);
+  const n = outer.length;
+  const indices = [];
+  // Counter-clockwise seen from above, so the face that shows is the front one.
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    indices.push(i, n + j, j, i, n + i, n + j);
+  }
+  const buffer = src.getRoot().listBuffers()[0];
+  const accessor = (array, type) => src.createAccessor().setType(type).setArray(array).setBuffer(buffer);
+  return src
+    .createPrimitive()
+    .setAttribute('POSITION', accessor(new Float32Array([...outer, ...inner].flat()), 'VEC3'))
+    .setAttribute('NORMAL', accessor(new Float32Array(Array.from({ length: 2 * n }, () => [0, 1, 0]).flat()), 'VEC3'))
+    .setIndices(accessor(new Uint32Array(indices), 'SCALAR'));
+}
+
+/** The speaker grille is ~2000 separate flat dots of up to 20 triangles each: one quad per dot looks the same. */
+function flattenDots(prim) {
+  const position = prim.getAttribute('POSITION');
+  const normal = prim.getAttribute('NORMAL');
+  const index = prim.getIndices().getArray();
+  const ids = new Map();
+  const at = (i) => {
+    const key = position.getElement(i, []).map((v) => v.toFixed(5)).join();
+    if (!ids.has(key)) ids.set(key, ids.size);
+    return ids.get(key);
+  };
+  const parent = [];
+  const find = (x) => (parent[x] === undefined || parent[x] === x ? x : (parent[x] = find(parent[x])));
+  for (let t = 0; t < index.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => find(at(index[t + k])));
+    parent[b] = a;
+    parent[find(c)] = a;
+  }
+  const parts = new Map();
+  for (let t = 0; t < index.length; t += 3) {
+    const k = find(at(index[t]));
+    if (!parts.has(k)) parts.set(k, []);
+    parts.get(k).push(index[t], index[t + 1], index[t + 2]);
+  }
+  const positions = [];
+  const normals = [];
+  const indices = [];
+  const push = (p, n) => positions.push(...p) && normals.push(...n) && positions.length / 3 - 1;
+  let dots = 0;
+  for (const tris of parts.values()) {
+    const min = [Infinity, Infinity, Infinity];
+    const max = [-Infinity, -Infinity, -Infinity];
+    for (const i of tris) position.getElement(i, []).forEach((v, a) => ((min[a] = Math.min(min[a], v)), (max[a] = Math.max(max[a], v))));
+    if (max[0] - min[0] < 0.001 && max[2] - min[2] < 0.001 && max[1] - min[1] < 0.0002) {
+      dots++;
+      const y = max[1];
+      const [a, b, c, d] = [[min[0], y, min[2]], [min[0], y, max[2]], [max[0], y, max[2]], [max[0], y, min[2]]].map((p) => push(p, [0, 1, 0]));
+      indices.push(a, b, c, a, c, d);
+    } else {
+      const map = new Map();
+      for (const i of tris) {
+        if (!map.has(i)) map.set(i, push(position.getElement(i, []), normal.getElement(i, [])));
+        indices.push(map.get(i));
+      }
+    }
+  }
+  const accessor = (array, type) => src.createAccessor().setType(type).setArray(array).setBuffer(src.getRoot().listBuffers()[0]);
+  prim.setAttribute('POSITION', accessor(new Float32Array(positions), 'VEC3'));
+  prim.setAttribute('NORMAL', accessor(new Float32Array(normals), 'VEC3'));
+  prim.setIndices(accessor(new Uint32Array(indices), 'SCALAR'));
+  console.log('dots flattened', dots);
+}
+
+const root = src.getRoot();
+const meshes = root.listMeshes();
+const nodes = root.listNodes();
+const lidNode = nodes.find((n) => n.getName() === 'Bevels_2');
+const hinge = lidNode.getWorldTranslation();
+
+const doc = new Document();
+doc.createBuffer();
+const materials = Object.fromEntries(
+  Object.entries(MATERIALS).map(([name, [rgb, metal, rough]]) => [
+    name,
+    doc.createMaterial(name).setBaseColorFactor([...rgb, 1]).setMetallicFactor(metal).setRoughnessFactor(rough).setDoubleSided(true),
+  ]),
+);
+const scene = doc.createScene('notebook');
+
+for (const [group, table] of Object.entries(KEEP)) {
+  const offset = group === 'lid' ? hinge : [0, 0, 0];
+  const byMaterial = new Map();
+  for (const node of nodes) {
+    const mesh = node.getMesh();
+    const index = mesh ? meshes.indexOf(mesh) : -1;
+    const name = table[index];
+    if (!name) continue;
+    const m = [...node.getWorldMatrix()];
+    for (let i = 0; i < 3; i++) m[12 + i] -= offset[i];
+    // The screen is coplanar with its glass: lifted a hair towards the viewer (down, while closed).
+    if (name === 'screen') m[13] -= 0.0005;
+    transformMesh(mesh, m);
+    for (const prim of mesh.listPrimitives()) {
+      prim.setMaterial(null);
+      for (const sem of prim.listSemantics()) {
+        const keep = sem === 'POSITION' || sem === 'NORMAL' || (sem === 'TEXCOORD_0' && name === 'screen');
+        if (!keep) prim.setAttribute(sem, null);
+      }
+      if (name !== 'screen') {
+        if (index === 10) flattenDots(prim);
+        weldPrimitive(prim);
+        const tris = prim.getIndices().getCount() / 3;
+        // The speaker holes and the keys are by far the heaviest meshes.
+        // The deck is left whole: simplifying it bent the front lip and broke the trackpad outline.
+        if (tris > 3000 && index !== 9) simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio: 0.2, error: 0.004 });
+        console.log('mesh', index, tris, '->', prim.getIndices().getCount() / 3, prim.getAttribute('POSITION').getCount());
+      }
+      byMaterial.set(name, [...(byMaterial.get(name) ?? []), prim]);
+    }
+  }
+  if (group === 'base') byMaterial.set('groove', [trackpadRing()]);
+  const out = doc.createMesh(`${group}-mesh`);
+  for (const [name, prims] of byMaterial) {
+    let joined = prims.length > 1 ? joinPrimitives(prims) : prims[0];
+    if (name === 'screen') {
+      // The source UVs spill slightly past 0..1; the canvas texture needs them exact.
+      const uv = joined.getAttribute('TEXCOORD_0');
+      for (let i = 0; i < uv.getCount(); i++) uv.setElement(i, uv.getElement(i, []).map((v) => (v > 0.5 ? 1 : 0)));
+    }
+    const map = copyToDocument(doc, src, [joined]);
+    out.addPrimitive(map.get(joined).setMaterial(materials[name]));
+  }
+  const pivot = doc.createNode(group).setTranslation(offset);
+  pivot.addChild(doc.createNode(`${group}-geometry`).setMesh(out));
+  scene.addChild(pivot);
+}
+// Everything in `doc` goes to one buffer.
+const buffer = doc.getRoot().listBuffers()[0];
+for (const a of doc.getRoot().listAccessors()) a.setBuffer(buffer);
+await doc.transform(dedup(), prune({ keepAttributes: true, keepLeaves: true }), quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeTexcoord: 16 }));
+for (const b of doc.getRoot().listBuffers().slice(1)) b.dispose();
+doc.getRoot().getAsset().copyright = 'Macbook Pro 13 inch 2020 by timblewee (https://sketchfab.com/timblewee), CC-BY-4.0, modified';
+await io.write(out, doc);
+
+for (const mesh of doc.getRoot().listMeshes()) {
+  for (const p of mesh.listPrimitives()) {
+    console.log(mesh.getName(), p.getMaterial().getName(), 'tris', p.getIndices().getCount() / 3, 'verts', p.getAttribute('POSITION').getCount());
+  }
+}
+console.log('hinge', hinge);
+```
+
+Resultado: 398.888 bytes, sem imagens, `KHR_mesh_quantization`.
+
 ## Fontes (redesign)
 
 - `apps/web/public/fonts/hanken-grotesk-var-latin.woff2`: Hanken Grotesk variável, subset latin. Licença SIL OFL 1.1. Origem: Google Fonts (fonts.gstatic.com, v12), baixado em 2026-12-08.

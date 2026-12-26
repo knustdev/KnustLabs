@@ -21,7 +21,7 @@ export const FAQ: readonly FaqEntry[] = [
   {
     id: 'instalar',
     q: 'Onde vejo como instalar?',
-    a: 'Na página Instalação. O passo a passo ainda está em preparação.',
+    a: 'Na página Instalação, com passos para Claude Code e Codex.',
     to: '/conta/instalacao',
   },
 ];
@@ -84,7 +84,7 @@ export function Support() {
   const [query, setQuery] = useState('');
   return (
     <>
-      <PageHeader title="Suporte" description="Ajuda com a sua conta e com o Knust AI Setup." />
+      <PageHeader title="Suporte" description="Dúvidas sobre conta, instalação e uso." />
       <div className="kp-support-page">
         <section className="kp-card" aria-labelledby="support-help">
           <h2 id="support-help" className="kp-support-h2">
