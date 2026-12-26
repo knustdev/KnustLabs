@@ -1,36 +1,29 @@
-const round = (n: number) => Math.round(n * 10) / 10;
-
-/** Scattered particles on the left: deterministic, so SSR and client markup match. */
-const PARTICLES = Array.from({ length: 70 }, (_, i) => ({
-  cx: round(((i * 263) % 997) / 997 * 700 + 20),
-  cy: round(((i * 419) % 991) / 991 * 860 + 20),
-  r: round(1 + ((i * 7) % 5) * 0.7),
-}));
-
-const TRAILS = [
-  'M1080 450C1240 380 1360 300 1600 220',
-  'M1080 450C1240 470 1380 520 1600 610',
-  'M1080 450C1200 560 1300 720 1600 760',
-  'M1080 450C1250 430 1420 400 1600 330',
-];
+const CARDS = [
+  [70, 46],
+  [204, 46],
+  [70, 118],
+  [204, 118],
+] as const;
 
 /**
- * Decorative stage for the Labs story. Core sits near 67% of the width (viewBox 1600 x 900).
- * Colors come from classes that read design tokens, so no inline style and no url(#id).
+ * Still picture of the story stage: the notebook, open, with the four agents. Colors come from classes that read design
+ * tokens, so no inline style.
  */
 export function FlowPoster() {
   return (
-    <svg className="lb-poster" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
-      {PARTICLES.map((p, i) => (
-        <circle key={i} className="lb-poster-dot" cx={p.cx} cy={p.cy} r={p.r} />
+    <svg className="lb-poster" viewBox="0 0 400 280" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+      <rect className="lb-poster-shell" x="50" y="14" width="300" height="194" rx="12" />
+      <rect className="lb-poster-screen" x="60" y="24" width="280" height="174" rx="4" />
+      {CARDS.map(([x, y]) => (
+        <g key={`${x}-${y}`}>
+          <rect className="lb-poster-card" x={x} y={y} width="126" height="64" rx="6" />
+          <rect className="lb-poster-line" x={x + 10} y={y + 12} width="62" height="7" rx="3" />
+          <rect className="lb-poster-line" x={x + 10} y={y + 28} width="94" height="5" rx="2" />
+          <rect className="lb-poster-bar" x={x + 10} y={y + 48} width="78" height="5" rx="2" />
+        </g>
       ))}
-      {TRAILS.map((d) => (
-        <path key={d} className="lb-poster-trail" d={d} />
-      ))}
-      <circle className="lb-poster-halo" cx="1080" cy="450" r="220" />
-      <circle className="lb-poster-ring" cx="1080" cy="450" r="170" />
-      <circle className="lb-poster-core" cx="1080" cy="450" r="130" />
-      <circle className="lb-poster-heart" cx="1080" cy="450" r="46" />
+      <path className="lb-poster-shell" d="M50 208H350L386 252Q390 262 378 262H22Q10 262 14 252Z" />
+      <path className="lb-poster-card" d="M74 216H326L342 236H58ZM164 242H236L240 254H160Z" />
     </svg>
   );
 }

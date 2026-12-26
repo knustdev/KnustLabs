@@ -36,7 +36,9 @@ export function useStoryProgress(anchorIds: StoryAnchorIds) {
       const els = anchorIds.map((id) => document.getElementById(id));
       if (els.some((el) => !el)) return;
       const tops = els.map((el) => el!.getBoundingClientRect().top) as unknown as StoryTops;
-      const progress = chapterProgress(tops, window.innerHeight);
+      // In portrait the stage covers the top of the screen, so the reading line sits lower (3/4 of the height).
+      const portrait = window.innerHeight >= window.innerWidth;
+      const progress = chapterProgress(tops, window.innerHeight * (portrait ? 1.5 : 1));
       progressRef.current = progress;
       const next = Math.floor(progress);
       if (next !== lastStep) {

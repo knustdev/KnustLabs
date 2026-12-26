@@ -5,7 +5,7 @@ import { LabsStory } from './LabsStory';
 
 describe('LabsStory SSR', () => {
   const html = renderToStaticMarkup(<MemoryRouter><LabsStory /></MemoryRouter>);
-  it('renders the hero h1 and no opening layer or opening flag before the browser decides', () => {
+  it('renders the hero h1 and no separate opening screen', () => {
     expect(html).toContain('<h1');
     expect(html).toContain('id="labs-titulo"');
     expect(html).not.toContain('lb-opening');

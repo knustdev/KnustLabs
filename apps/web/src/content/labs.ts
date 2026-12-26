@@ -30,7 +30,7 @@ export const LABS_NAV: readonly LabsNavItem[] = [
 
 export const LABS_CTA: LabsNavItem = { label: 'Começar projeto', to: '/contato' };
 
-/** Message of the first-visit opening, passed over the first screen. */
+/** Message that passes over the notebook as it arrives on the home. */
 export const LABS_OPENING = 'Menos tarefa repetida. Mais operação rodando sozinha.';
 
 export const LABS_HERO = {
@@ -64,6 +64,21 @@ export const LABS_CHAPTERS: readonly { slug: string; title: string; text: string
     text: 'Exceções chegam para aprovação humana e o histórico fica disponível para consulta.',
   },
 ];
+
+/** Text of the notebook screen. Illustrative: no figures and no client names. */
+export const AGENT_SCREEN = {
+  title: 'Agentes em operação',
+  label: 'Demonstração ilustrativa',
+  working: 'Trabalhando',
+  done: 'Entregue',
+  agents: [
+    { name: 'Leitura', steps: ['Abrindo o arquivo', 'Extraindo os campos', 'Conferindo o texto'] },
+    { name: 'Validação', steps: ['Aplicando as regras', 'Cruzando os dados', 'Marcando exceções'] },
+    { name: 'Roteamento', steps: ['Escolhendo a fila', 'Definindo quem aprova', 'Encaminhando'] },
+    { name: 'Registro', steps: ['Gravando o histórico', 'Anexando o arquivo', 'Fechando a etapa'] },
+  ],
+  tasks: ['Nota de entrada', 'Pedido de compra', 'Formulário interno', 'E-mail com anexo', 'Contrato de serviço'],
+} as const;
 
 export const PROBLEMS_SECTION = { id: 'desafios', eyebrow: 'DESAFIOS', title: 'Sua operação pode funcionar melhor.' } as const;
 

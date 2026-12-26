@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { chooseQuality } from '../../hologram/quality';
 import { MotionToggle } from '../../components/MotionToggle';
+import { LABS_OPENING } from '../../content/labs';
 import { deviceMemoryGB, saveDataOn, webglAvailable } from '../../lib/env';
 import { isMotionPaused, subscribeMotion } from '../../lib/motion';
 import { FlowPoster } from './FlowPoster';
@@ -105,6 +106,9 @@ export function FlowStage({ progressRef }: { progressRef: { readonly current: nu
     <>
       <div className="lb-story-stage" aria-hidden="true" data-running={running || undefined} ref={hostRef}>
         <FlowPoster />
+        <div className="lb-story-lane">
+          <p className="lb-story-msg">{LABS_OPENING}</p>
+        </div>
       </div>
       {running && (
         <div className="lb-story-controls">

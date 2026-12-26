@@ -1,11 +1,6 @@
 import { LABS_CHAPTERS } from '../../content/labs';
-import { useCallback, useEffect, useState } from 'react';
-import { webglAvailable } from '../../lib/env';
-import { isMotionPaused } from '../../lib/motion';
 import { LabsHero } from '../LabsHero';
 import { FlowStage } from './FlowStage';
-import { LabsOpening } from './LabsOpening';
-import { hasSeenOpening, markOpeningSeen, shouldShowOpening } from './opening';
 import { useStoryProgress, type StoryAnchorIds } from './storyProgress';
 import './story.css';
 
@@ -17,27 +12,11 @@ const STORY_ANCHORS: StoryAnchorIds = [
   'lb-chapter-resultado',
 ];
 
-/** Home story: hero and chapters scroll over a stage. The stage is sticky. */
+/** Home story: hero and chapters scroll past the notebook stage, which is sticky. */
 export function LabsStory() {
   const { step, progressRef } = useStoryProgress(STORY_ANCHORS);
-  const [opening, setOpening] = useState(
-    () =>
-      typeof window !== 'undefined' &&
-      !window.location.hash &&
-      shouldShowOpening({
-        paused: isMotionPaused(),
-        webgl: webglAvailable(),
-        seen: hasSeenOpening(),
-        hash: '',
-      }),
-  );
-  const endOpening = useCallback(() => setOpening(false), []);
-  useEffect(() => {
-    if (opening) markOpeningSeen();
-  }, [opening]);
   return (
-    <div className="lb-story" data-step={step} data-opening={opening || undefined}>
-      {opening && <LabsOpening onEnd={endOpening} />}
+    <div className="lb-story" data-step={step}>
       <FlowStage progressRef={progressRef} />
       <div className="lb-story-copy">
         <LabsHero />
