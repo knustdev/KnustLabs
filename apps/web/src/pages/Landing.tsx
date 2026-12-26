@@ -134,8 +134,8 @@ export function Landing() {
         <Container>
           <div className="lp2-statement" data-reveal>
             <Eyebrow>O problema</Eyebrow>
-            <Heading level={2} size="xl" id="problema-t">Uma boa ferramenta ainda precisa de estrutura.</Heading>
-            <p className="lp2-lede">Quando cada projeto começa com instruções diferentes, organizar o ambiente vira parte do trabalho de novo.</p>
+            <Heading level={2} size="xl" id="problema-t">Boa ferramenta ainda precisa de estrutura.</Heading>
+            <p className="lp2-lede">Sem um padrão, cada projeto recomeça pela configuração.</p>
           </div>
           <ol className="lp2-triple" data-reveal-group>
             {PROBLEMS.map(({ title, description }, index) => (
@@ -174,7 +174,7 @@ export function Landing() {
                 </ul>
               </Card>
               <div className="lp2-audience" data-reveal>
-                <Heading level={3} size="md">Para quem constrói software com IA.</Heading>
+                <Heading level={3} size="md">Para quem é.</Heading>
                 <ul>{PRODUCT.audience.map((item) => <li key={item}>{item}</li>)}</ul>
               </div>
             </div>
@@ -239,7 +239,7 @@ export function Landing() {
             center
             eyebrow="Demonstração"
             title="Veja a estrutura por dentro."
-            intro="Escolha agentes, skills ou memória para ver exemplos de onde cada parte fica e como ela ajuda no dia a dia."
+            intro="Abra agentes, skills ou memória e veja onde cada parte fica."
           />
           <div className="lp2-demo-split" data-reveal>
             <div className="lp2-demo-main"><ExploreSetup /></div>
@@ -276,8 +276,8 @@ export function Landing() {
               <Head
                 id="como-t"
                 eyebrow="Como funciona"
-                title="Da escolha do plano à primeira instalação."
-                intro="O instalador já faz parte do pacote. A jornada de contratação, acesso e download pela plataforma ainda está em desenvolvimento."
+                title="Do plano à instalação."
+                intro="O instalador vem no pacote. Contratação, acesso e download pela plataforma estão em desenvolvimento."
               />
             </div>
             <ol className="lp2-steps" data-reveal-group>
@@ -298,7 +298,7 @@ export function Landing() {
 
       <section id="detalhes" tabIndex={-1} aria-labelledby="detalhes-t" className="lp2-band">
         <Container>
-          <Head id="detalhes-t" eyebrow="Detalhes do Setup" title="O que você precisa saber antes de contratar." intro={SETUP_DETAILS.planUnlocks} />
+          <Head id="detalhes-t" eyebrow="Detalhes do Setup" title="Antes de contratar." intro={SETUP_DETAILS.planUnlocks} />
           <div className="lp2-cols" data-reveal-group>
             <article data-reveal>
               <Heading level={3} size="md">Requisitos</Heading>
@@ -333,8 +333,8 @@ export function Landing() {
             id="seg-t"
             center
             eyebrow="Segurança"
-            title="Saiba o que o pacote já oferece."
-            intro="O instalador faz backup antes de alterar arquivos, e as regras do pacote orientam os agentes a proteger segredos."
+            title="O que o pacote já protege."
+            intro="Backup antes de alterar arquivos e regras que protegem segredos."
           />
           <ul className="lp2-trust" data-reveal-group>
             {TRUST.map(({ title, description, status }) => (
@@ -353,7 +353,7 @@ export function Landing() {
         <Container>
           <div className="lp2-split">
             <div className="lp2-split-side lp2-sticky">
-              <Head id="faq-t" eyebrow="FAQ" title="Perguntas frequentes" intro="Não achou o que procurava? Veja os termos e as políticas no rodapé." />
+              <Head id="faq-t" eyebrow="FAQ" title="Perguntas frequentes" intro="Termos e políticas estão no rodapé." />
             </div>
             <div className="lp2-split-main" data-reveal>
               <Disclosure items={FAQ.map(({ id, question, answer }) => ({ id, title: question, content: answer }))} />
@@ -382,8 +382,8 @@ export function Landing() {
         <Container>
           <div className="lp2-statement lp2-statement--center" data-reveal>
             <Eyebrow>Knust AI Setup</Eyebrow>
-            <Heading level={2} size="display" id="cta-t">Uma estrutura melhor transforma sua forma de desenvolver.</Heading>
-            <p className="lp2-lede">Conheça o Knust AI Setup e leve mais organização ao seu ambiente de desenvolvimento com inteligência artificial.</p>
+            <Heading level={2} size="display" id="cta-t">Instale uma vez, use em cada projeto.</Heading>
+            <p className="lp2-lede">Agentes, skills, regras e memória para Claude Code e Codex.</p>
             <div className="lp2-actions">
               <AppLink to="/setup#planos" className={buttonClasses({ size: 'lg', variant: 'secondary' })}>Ver planos</AppLink>
               <TextLink to="/setup#demonstracao">Ver a demonstração</TextLink>

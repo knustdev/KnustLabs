@@ -30,7 +30,7 @@ describe('landing content', () => {
   });
 
   it('has the Recursos section copy and six unique cards taken from FEATURES', () => {
-    expect(RESOURCES_SECTION.title).toBe('Uma estrutura completa para desenvolver com IA.');
+    expect(RESOURCES_SECTION.title).toBe('O que vem no pacote.');
     expect(RESOURCE_CARDS).toHaveLength(6);
     expect(new Set(RESOURCE_CARDS.map((c) => c.title)).size).toBe(6);
     for (const c of RESOURCE_CARDS) {

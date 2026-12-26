@@ -18,11 +18,11 @@ export const NAV: readonly NavItem[] = [
 
 export const HERO = {
   kicker: 'Knust AI Setup',
-  title: 'Desenvolva com inteligência.',
-  emphasis: 'Trabalhe com estrutura.',
+  title: 'Agentes de IA',
+  emphasis: 'com papéis.',
   subtitle:
-    'Uma estrutura organizada para trabalhar com ferramentas, agentes e automações de inteligência artificial em seu ambiente de desenvolvimento.',
-  tagline: 'Desenvolvido para quem leva tecnologia a sério.',
+    'Skills, regras e memória para Claude Code e Codex, com backup antes de alterar arquivos.',
+  tagline: 'Para quem desenvolve software com IA.',
 };
 
 export interface HeroCard {
@@ -36,42 +36,42 @@ export interface HeroCard {
 export const HERO_CARDS: readonly HeroCard[] = [
   {
     title: 'Agentes por papel',
-    text: 'Funções separadas para organizar, implementar, revisar e validar.',
+    text: 'Quem organiza, implementa, revisa e valida.',
     target: 'produto',
   },
   {
     title: 'Skills especializadas',
-    text: 'Processos reutilizáveis para entrega, planos, PRD, issues e revisão.',
+    text: 'Roteiros para planos, PRD, issues e revisão.',
     target: 'recursos',
   },
   {
     title: 'Instalador',
-    text: 'Instala no Claude Code, no Codex ou nos dois, com backup antes de alterar arquivos.',
+    text: 'Claude Code, Codex ou ambos, com backup antes.',
     target: 'como-funciona',
   },
   {
     title: 'Regras contra vazamento de segredos',
-    text: 'Agentes não podem imprimir ou gravar segredos, tokens e dados pessoais.',
+    text: 'As regras proíbem gravar segredos e dados pessoais.',
     target: 'seguranca',
   },
 ];
 
 export const PROBLEMS = [
-  { title: 'Configurações espalhadas', description: 'Regras e ferramentas ficam distribuídas entre pastas, projetos e sessões.' },
-  { title: 'Instruções repetidas', description: 'A cada projeto novo, você precisa explicar outra vez como o trabalho deve acontecer.' },
-  { title: 'Contexto que se perde', description: 'Decisões e aprendizados precisam acompanhar o projeto quando a sessão termina.' },
+  { title: 'Configurações espalhadas', description: 'Regras e ferramentas ficam soltas entre pastas e projetos.' },
+  { title: 'Instruções repetidas', description: 'Cada projeto novo exige explicar tudo outra vez.' },
+  { title: 'Contexto que se perde', description: 'Decisões e aprendizados somem quando a sessão termina.' },
 ] as const;
 
 export const PRODUCT = {
-  title: 'Uma estrutura que acompanha seu trabalho.',
+  title: 'Um pacote, duas ferramentas.',
   paragraphs: [
-    'O Knust AI Setup é um pacote de configuração para desenvolver software com Claude Code, Codex ou ambos. O instalador organiza agentes, skills, regras e memória de longo prazo em uma estrutura comum.',
-    'Cada agente tem um papel definido. Cada projeto pode manter suas próprias regras. A memória ajuda a recuperar decisões e retomar o trabalho em uma nova sessão.',
+    'O instalador coloca agentes, skills, regras e memória de longo prazo no Claude Code, no Codex ou em ambos.',
+    'Cada agente tem um papel, cada projeto mantém suas regras e a memória retoma decisões na sessão seguinte.',
   ],
   audience: [
-    'Desenvolvedores que usam Claude Code, Codex ou ambos.',
-    'Profissionais que querem um fluxo de entrega repetível com agentes de IA.',
-    'Times pequenos que precisam padronizar regras e papéis entre projetos.',
+    'Quem usa Claude Code, Codex ou ambos.',
+    'Quem quer um fluxo de entrega repetível com agentes.',
+    'Times pequenos que padronizam regras entre projetos.',
   ],
 };
 
@@ -93,22 +93,22 @@ export const PACKAGE_VIEWS = [
   {
     id: 'agentes',
     label: 'Agentes',
-    title: 'Papéis definidos da implementação à revisão.',
-    description: 'O pacote reúne agentes para organizar, implementar, revisar e validar entregas.',
+    title: 'Um papel para cada etapa.',
+    description: 'Agentes organizam, implementam, revisam e validam entregas.',
     entries: [['~/.claude/agents/', 'Agentes Knust'], ['~/.codex/', 'Configuração de agentes e hooks']],
   },
   {
     id: 'skills',
     label: 'Skills',
-    title: 'Processos reutilizáveis para tarefas recorrentes.',
-    description: 'As skills descrevem atividades como estruturar requisitos, organizar issues e revisar entregas.',
+    title: 'Roteiros para tarefas que se repetem.',
+    description: 'Estruturar requisitos, organizar issues e revisar entregas.',
     entries: [['~/.claude/skills/', 'Skills Knust'], ['~/.setup-knust/', 'Regras, rubricas e roteador']],
   },
   {
     id: 'memoria',
     label: 'Memória',
-    title: 'Contexto disponível ao retomar uma sessão.',
-    description: 'A estrutura do segundo cérebro usa um cofre Obsidian para recuperar decisões e registrar continuidade.',
+    title: 'Retome de onde parou.',
+    description: 'Um cofre Obsidian guarda decisões e o ponto de parada.',
     entries: [['~/.segundo-cerebro/', 'Motor da memória e ponte'], ['Cofre Obsidian', 'Decisões, padrões e continuação']],
   },
 ] as const;
@@ -125,63 +125,63 @@ export const FEATURES: readonly Feature[] = [
   {
     title: 'Agentes por papel',
     description:
-      'Oito agentes com funções separadas: organização, implementação, revisão de código, revisão de segurança, validação e promoção.',
-    benefit: 'Deixe explícito quem executa, quem revisa e quem valida.',
+      'Oito agentes: organização, implementação, revisão de código e de segurança, validação e promoção.',
+    benefit: 'Fica claro quem executa, revisa e valida.',
     status: 'disponivel',
   },
   {
     title: 'Skills especializadas',
     description:
-      'Oito skills para entrega ponta a ponta, interrogatório de plano, PRD, quebra em issues, triagem, revisão em dois eixos e preparo do pipeline.',
-    benefit: 'Reaproveite instruções para tarefas que voltam a acontecer.',
+      'Oito skills: entrega ponta a ponta, teste do plano, PRD, issues, triagem, revisão em dois eixos e pipeline.',
+    benefit: 'Não reescreva instruções a cada tarefa.',
     status: 'disponivel',
   },
   {
     title: 'Regras e rubricas',
     description:
-      'Regras de código enxuto, segurança, ações externas, custo e banco de dados, com rubricas para fechar cada tarefa com nota.',
-    benefit: 'Use critérios claros para avaliar uma entrega.',
+      'Regras de código, segurança, ações externas, custo e banco. Rubricas dão nota às tarefas.',
+    benefit: 'Critério claro para aceitar uma entrega.',
     status: 'disponivel',
   },
   {
     title: 'Roteador e modelos',
     description:
-      'Escolhe a skill, o agente e o modelo de cada pedido, mantendo a sessão principal em um modelo econômico.',
-    benefit: 'Direcione cada pedido ao papel apropriado.',
+      'Escolhe skill, agente e modelo; a sessão principal usa um modelo econômico.',
+    benefit: 'Cada pedido vai ao papel certo.',
     status: 'disponivel',
   },
   {
     title: 'Segundo cérebro',
-    description: 'Memória de longo prazo em um cofre Obsidian, lida e gravada pela própria sessão.',
-    benefit: 'Recupere decisões e padrões ao voltar a um projeto.',
+    description: 'Memória em um cofre Obsidian, lida e gravada pela sessão.',
+    benefit: 'Decisões e padrões voltam com o projeto.',
     status: 'disponivel',
   },
   {
     title: 'Monitor de limites e ponte',
-    description: 'Monitor de limites de uso e ponte entre Codex e Claude Code.',
-    benefit: 'Registre o ponto de parada e passe o contexto entre sessões.',
+    description: 'Acompanha limites de uso e liga Codex ao Claude Code.',
+    benefit: 'Anote onde parou e siga em outra sessão.',
     status: 'disponivel',
   },
   {
     title: 'Instalador',
     description:
-      'Instala no Claude Code, no Codex ou nos dois, com backup antes de alterar arquivos e aceite de licença.',
-    benefit: 'Configure as ferramentas que você usa a partir do mesmo pacote.',
+      'Pede o aceite da licença, faz backup e instala no Claude Code, no Codex ou em ambos.',
+    benefit: 'Um pacote para as duas ferramentas.',
     status: 'disponivel',
   },
   {
     title: 'Distribuição e atualização pela plataforma',
-    description: 'Download e atualizações pela área do cliente. Ainda em desenvolvimento.',
-    benefit: 'A área do cliente foi planejada como ponto de acesso ao pacote.',
+    description: 'Download e atualizações pela área do cliente. Em desenvolvimento.',
+    benefit: 'O acesso ao pacote está planejado na área do cliente.',
     status: 'planejado',
   },
 ];
 
 export const RESOURCES_SECTION = {
   eyebrow: 'Recursos',
-  title: 'Uma estrutura completa para desenvolver com IA.',
+  title: 'O que vem no pacote.',
   description:
-    'Ferramentas, agentes e recursos organizados para dar mais consistência ao seu ambiente de desenvolvimento.',
+    'Agentes, skills, regras, roteador, memória e monitor.',
 } as const;
 
 /** The six cards of the Recursos grid: the first six FEATURES, in order. */
@@ -214,22 +214,22 @@ export interface TrustItem {
 export const TRUST: readonly TrustItem[] = [
   {
     title: 'Instalação com backup',
-    description: 'O instalador salva uma cópia dos arquivos que altera antes de escrever e só continua com o aceite da licença.',
+    description: 'Copia os arquivos antes de alterá-los e só segue com o aceite da licença.',
     status: 'disponivel',
   },
   {
     title: 'Cópia marcada por titular',
-    description: 'Cada cópia do pacote carrega uma identificação do titular, que ajuda a identificar a origem da cópia.',
+    description: 'Cada cópia leva a identificação do titular, para apontar a origem.',
     status: 'disponivel',
   },
   {
     title: 'Regras contra vazamento de segredos',
-    description: 'As regras do pacote proíbem agentes de imprimir ou gravar segredos, tokens e dados pessoais.',
+    description: 'Agentes são proibidos de imprimir ou gravar segredos, tokens e dados pessoais.',
     status: 'disponivel',
   },
   {
     title: 'Distribuição controlada e licenças',
-    description: 'Download privado e gestão de licenças vinculadas à assinatura. Em desenvolvimento.',
+    description: 'Download privado e licenças por conta. Em desenvolvimento.',
     status: 'planejado',
   },
   {
@@ -250,13 +250,13 @@ export const FAQ: readonly FaqItem[] = [
     id: 'o-que-e',
     question: 'O que é o Knust AI Setup?',
     answer:
-      'Um pacote de agentes, skills, regras, memória e instalador para organizar o desenvolvimento com Claude Code e Codex.',
+      'Agentes, skills, regras, memória e instalador para Claude Code e Codex.',
   },
   {
     id: 'para-quem',
     question: 'Para quem é indicado?',
     answer:
-      'Para quem desenvolve software com ferramentas de IA e quer um fluxo padronizado entre projetos. É preciso ter Node.js, Git e o Claude Code e/ou o Codex instalados.',
+      'Quem desenvolve com IA e quer o mesmo fluxo em todo projeto. Exige Node.js 20+, Git, GitHub CLI e Claude Code ou Codex.',
   },
   {
     id: 'assinatura',
@@ -317,7 +317,7 @@ export const SETUP_DETAILS = {
 export const CREDIBILITY = {
   eyebrow: 'Quem está por trás',
   title: 'Feito por quem constrói software.',
-  text: 'A Knust Labs desenvolve sistemas, automações e ferramentas para quem constrói software. O Knust AI Setup reúne agentes, skills, regras e memória em uma estrutura comum para Claude Code e Codex.',
+  text: 'A Knust Labs faz sistemas e automações. O Knust AI Setup junta agentes, skills, regras e memória para Claude Code e Codex.',
   chips: ['Claude Code', 'Codex', 'Cofre Obsidian'],
 } as const;
 
@@ -334,24 +334,24 @@ export const ABOUT = {
 } as const;
 
 export const ARC = {
-  statement: 'Do pedido à entrega, cada etapa tem um papel, uma regra e uma memória.',
+  statement: 'Cada etapa tem papel, regra e memória.',
   nodes: ['Agentes', 'Skills', 'Regras', 'Roteador', 'Memória'],
 } as const;
 
 export const BENEFITS_SECTION = {
   eyebrow: 'Benefícios',
-  title: 'O que a estrutura organiza para você.',
+  title: 'O que cada parte resolve.',
 } as const;
 
 /** Possibilities, derived by inverting PROBLEMS; no measured results exist. */
 export const RESULTS = {
   eyebrow: 'Possibilidades',
-  title: 'O que uma estrutura comum pode mudar no seu dia a dia.',
-  intro: 'Não são casos de clientes nem resultados medidos: são o que o pacote foi desenhado para facilitar.',
+  title: 'O que muda com uma estrutura comum.',
+  intro: 'São objetivos do pacote, não casos de clientes nem resultados medidos.',
   items: [
-    { title: 'Configuração reunida', text: 'Regras e ferramentas em uma estrutura comum, em vez de espalhadas entre pastas e projetos.' },
-    { title: 'Instruções que acompanham o projeto', text: 'Cada projeto pode manter suas regras, sem repetir a explicação a cada começo.' },
-    { title: 'Contexto que continua', text: 'Decisões e aprendizados ficam na memória e ajudam a retomar o trabalho em uma nova sessão.' },
+    { title: 'Tudo num lugar', text: 'Regras e ferramentas numa só estrutura, não em pastas soltas.' },
+    { title: 'Regras por projeto', text: 'Cada projeto guarda as suas e dispensa repetir explicações.' },
+    { title: 'Contexto que continua', text: 'A memória guarda decisões para a próxima sessão.' },
   ],
 } as const;
 

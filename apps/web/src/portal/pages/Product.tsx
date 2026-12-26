@@ -231,7 +231,7 @@ function productTabs(plan: string): TabItem[] {
           <TabHead title="Histórico de versões">Versões publicadas do produto.</TabHead>
           <DataList items={[{ label: 'Versão atual', value: PRODUCT_VERSION ?? 'Nenhuma publicada' }]} />
           <PortalState variant="empty" title="Nenhuma versão publicada">
-            O pacote não declara número de versão, então ainda não há histórico para mostrar.
+            O pacote não tem número de versão, por isso não há histórico.
           </PortalState>
         </div>
       ),
@@ -269,7 +269,7 @@ export function ProductView({
 
   return (
     <>
-      <PageHeader title="Meu produto" description="Todos os arquivos, recursos e materiais incluídos na sua assinatura." />
+      <PageHeader title="Meu produto" description="Arquivos, recursos e materiais do seu acesso." />
       <div className="grid gap-6">
         {main}
         <section className="grid gap-3" aria-labelledby="prod-extra">

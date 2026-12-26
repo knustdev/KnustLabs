@@ -64,7 +64,7 @@ export function Installation() {
   const tabs: TabItem[] = INSTALL_TRACKS.map((t) => ({ id: t.id, label: t.label, content: <TrackPanel track={t} /> }));
   return (
     <>
-      <PageHeader title="Instalação" description="Passo a passo para instalar o Knust AI Setup." />
+      <PageHeader title="Instalação" description="Instale no Claude Code ou no Codex." />
       <p className="kp-install-dl">
         Ainda não tem o pacote? <Link to="/conta/downloads">Baixe em Downloads</Link>.
       </p>

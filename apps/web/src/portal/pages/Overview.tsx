@@ -276,7 +276,7 @@ export function OverviewView({
     <>
       <div className="kp-ov-hero">
         <ShaderBackdrop />
-        <PageHeader title={lic?.licensee ? `Olá, ${lic.licensee}` : 'Olá'} description="Resumo do seu acesso e da sua conta." />
+        <PageHeader title={lic?.licensee ? `Olá, ${lic.licensee}` : 'Olá'} description="Seu acesso, licença, cópias e pagamentos." />
       </div>
 
       <div className="kp-ov-dash">
@@ -294,7 +294,7 @@ export function OverviewView({
               {subEnd && (ent.cancelAtPeriodEnd ? `, encerra em ${subEnd}.` : `, renova em ${subEnd}.`)}
             </p>
           )}
-          {ent && !ent.active && <p>Nenhum acesso ativo para este e-mail. Se você acabou de pagar, a confirmação pode levar alguns minutos.</p>}
+          {ent && !ent.active && <p>Nenhum acesso ativo para este e-mail. Acabou de pagar? A confirmação pode levar alguns minutos.</p>}
         </div>
         <div className="kp-ov-actions">
           {ent && !ent.active && (
@@ -315,7 +315,7 @@ export function OverviewView({
 
       <section className="kp-surface kp-surface--main kp-ov-feature" aria-labelledby="ov-assistant">
         <h2 id="ov-assistant" className="kp-ov-feature-title">Dúvidas sobre o setup?</h2>
-        <p className="kp-ov-feature-text">O Assistente responde sobre instalação, licença e uso do Knust AI Setup, a qualquer hora.</p>
+        <p className="kp-ov-feature-text">Tire dúvidas sobre instalação, licença e uso do Knust AI Setup.</p>
         <Link to="/conta/assistente" viewTransition className="kp-ov-glow ix-press">
           Abrir o Assistente
         </Link>

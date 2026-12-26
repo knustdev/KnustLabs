@@ -16,12 +16,12 @@ describe('LabsHome markup', () => {
   it('has a single h1 with the headline', () => {
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);
     const h1 = /<h1[^>]*>(.*?)<\/h1>/.exec(html)![1]!.replace(/<[^>]+>/g, '');
-    expect(h1).toBe('Tecnologia inteligente. Operações extraordinárias.');
+    expect(h1).toBe('Sua rotina, no automático.');
   });
 
   it('renders the two CTAs with the right targets', () => {
-    expect(html).toMatch(/<a href="#servicos"[^>]*>Explorar soluções<\/a>/);
-    expect(html).toMatch(/<a [^>]*href="\/contato"[^>]*>Iniciar um projeto<\/a>/);
+    expect(html).toMatch(/<a href="#servicos"[^>]*>Ver serviços<\/a>/);
+    expect(html).toMatch(/<a [^>]*href="\/contato"[^>]*>Falar do projeto<\/a>/);
   });
 
   it('renders the 7 problems with their solutions', () => {
@@ -32,19 +32,19 @@ describe('LabsHome markup', () => {
       expect(html).toContain(p.problem);
       expect(html).toContain(p.solution);
     }
-    expect(html).toContain('Sua operação pode funcionar melhor.');
+    expect(html).toContain('Onde a rotina trava.');
   });
 
   it('renders the automation demo with the fictional-data label and 6 steps', () => {
-    expect(html).toContain('Demonstração ilustrativa — os dados exibidos são fictícios e não representam resultados de clientes.');
+    expect(html).toContain('Demonstração ilustrativa: dados fictícios, não são resultados de clientes.');
     expect(html.match(/class="lb-flow-step"/g)).toHaveLength(FLOW_STEPS.length);
     expect(FLOW_STEPS).toHaveLength(6);
-    expect(html).toContain('Como uma automação pode funcionar.');
+    expect(html).toContain('Um documento, do recebimento ao destino.');
     expect(html).toContain('aria-current="step"');
   });
 
   it('renders the 5 process steps, padded in the UI', () => {
-    expect(html).toContain('Da necessidade à solução em uso.');
+    expect(html).toContain('Do diagnóstico à entrega.');
     expect(html.match(/class="lb-tl-item"/g)).toHaveLength(PROCESS.length);
     for (const p of PROCESS) {
       expect(html).toContain(p.title);
@@ -69,7 +69,7 @@ describe('LabsHome markup', () => {
   });
 
   it('renders the 7 differentials with icons', () => {
-    expect(html).toContain('Compromissos concretos, sem promessa vaga.');
+    expect(html).toContain('O que vale em todo projeto.');
     expect(DIFFERENTIALS).toHaveLength(7);
     for (const d of DIFFERENTIALS) expect(html).toContain(d.title);
   });
@@ -83,7 +83,7 @@ describe('LabsHome markup', () => {
   });
 
   it('renders the final CTA to /contato with the exact headline', () => {
-    expect(html).toContain('Vamos construir sua próxima solução?');
+    expect(html).toContain('Qual rotina você quer resolver?');
     expect(html).toMatch(/<a [^>]*href="\/contato"[^>]*>Começar um projeto<\/a>/);
   });
 

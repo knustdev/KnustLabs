@@ -23,7 +23,7 @@ describe('home catalog sections', () => {
   const home = render('/');
 
   it('renders the 5 service cards linking to their pages', () => {
-    expect(home).toContain('Serviços para cada etapa da sua operação.');
+    expect(home).toContain('O que fazemos, por tipo de problema.');
     expect(SERVICES).toHaveLength(5);
     for (const s of SERVICES) {
       expect(home).toContain(`href="/servicos/${s.slug}"`);
@@ -33,7 +33,7 @@ describe('home catalog sections', () => {
   });
 
   it('renders the project cards with status badge, problem and link', () => {
-    expect(home).toContain('Soluções desenvolvidas para desafios reais.');
+    expect(home).toContain('Produtos e projetos.');
     expect(home.match(/class="lb-status"/g)).toHaveLength(PROJECTS.length);
     expect(home.match(/>Conhecer projeto</g)).toHaveLength(PROJECTS.length);
     for (const p of PROJECTS) {
@@ -41,7 +41,7 @@ describe('home catalog sections', () => {
       expect(home).toContain(PROJECT_STATUS_LABELS[p.status]);
       expect(home).toContain(p.problem);
     }
-    expect(home).toContain('indica a natureza real');
+    expect(home).toContain('O selo diz se é produto próprio');
   });
 
   it('keeps project art decorative and uses no inline style', () => {
