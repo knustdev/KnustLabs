@@ -37,6 +37,13 @@ describe('showcase content', () => {
     expect(SHOWCASES.notascan!.steps.at(-1)!.caption).toMatch(/módulos fiscais estão em construção/);
   });
 
+  it('never shows the same picture on two steps', () => {
+    for (const suffix of ['', '-mobile']) {
+      const seen = Object.values(SHOWCASES).flatMap((c) => c.steps.map((s) => readFileSync(file(c.slug, s.id + suffix)).toString('base64')));
+      expect(new Set(seen).size).toBe(seen.length);
+    }
+  });
+
   it('claims made-up data only where records exist', () => {
     for (const [slug, c] of Object.entries(SHOWCASES)) {
       expect(c.badge).toBe(slug === 'knust-ai-setup' ? 'Tela real' : 'Tela real, dados fictícios');

@@ -88,7 +88,7 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     }
   }, 30000);
 
-  const inner = ['/servicos/automatizacao-de-processos', '/servicos/desenvolvimento-web', '/servicos/integracoes-e-apis', '/projetos/notascan', '/projetos/xtconta', '/projetos/knust-ai-setup', '/contato'];
+  const inner = ['/servicos/automatizacao-de-processos', '/servicos/agentes-de-ia', '/servicos/desenvolvimento-de-software', '/projetos/conciliadorzero', '/servicos/desenvolvimento-web', '/servicos/integracoes-e-apis', '/projetos/notascan', '/projetos/xtconta', '/projetos/knust-ai-setup', '/contato'];
   test.each(
     inner.flatMap((path) => [[path, 390, 844], [path, 844, 390], [path, 768, 900], [path, 1440, 900]] as const),
   )('%s fits %i x %i with one backdrop canvas, 44px targets and no CSP violation', async (path, width, height) => {
@@ -601,7 +601,7 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
   test.each([
     [390, 844, /upload-mobile-/],
     [1440, 900, /upload-(?!mobile)/],
-  ])('a project page asks for its first screen once, ahead of the app, at %i x %i', async (width, height, name) => {
+  ])('project and service pages ask for their first screen once, ahead of the app, at %i x %i', async (width, height, name) => {
     const context = await browser!.newContext({ viewport: { width, height } });
     try {
       const page = await context.newPage();
@@ -610,8 +610,90 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
       await page.goto(`${origin}/projetos/xtconta`, { waitUntil: 'networkidle' });
       expect(await page.locator('head link[rel="preload"][as="image"]').getAttribute('href')).toMatch(name);
       expect(shots).toHaveLength(1);
+      shots.length = 0;
+      await page.goto(`${origin}/servicos/desenvolvimento-de-software`, { waitUntil: 'networkidle' });
+      expect(await page.locator('head link[rel="preload"][as="image"]').getAttribute('href')).toMatch(name);
+      expect(await page.locator('.lb-tour img').getAttribute('loading')).toBe('eager');
+      expect(shots).toHaveLength(1);
       await page.goto(`${origin}/contato`, { waitUntil: 'networkidle' });
       expect(await page.locator('head link[rel="preload"][as="image"]').count()).toBe(0);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
+  test('project tabs on the home answer to arrows, Home and End', async () => {
+    const { context, page } = await openHome({ width: 1440, height: 900 }, 'no-preference');
+    try {
+      const tabs = page.locator('#projetos [role="tab"]');
+      const total = await tabs.count();
+      const state = () => tabs.evaluateAll((els) => [
+        els.findIndex((el) => el.getAttribute('aria-selected') === 'true'),
+        els.indexOf(document.activeElement as HTMLElement),
+      ]);
+      await tabs.first().focus();
+      for (const [key, index] of [['ArrowRight', 1], ['End', total - 1], ['ArrowRight', 0], ['ArrowLeft', total - 1], ['Home', 0]] as const) {
+        await page.keyboard.press(key);
+        await expect.poll(state).toEqual([index, index]);
+      }
+      expect(await page.locator('#projetos [role="tabpanel"]:visible').count()).toBe(1);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
+  test.each([
+    [390, 844],
+    [844, 390],
+  ])('a tap on a step below the screen brings the screen back at %i x %i', async (width, height) => {
+    const { context, page } = await openTour({ viewport: { width, height }, hasTouch: true });
+    try {
+      const last = page.locator('.lb-tour-step').last();
+      await last.evaluate((el) => el.scrollIntoView({ block: 'end' }));
+      await last.tap();
+      // Visible part of the screen: all of it, or as much as the viewport holds.
+      const shown = () => page.locator('.lb-tour-stage').evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return (Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / Math.min(r.height, innerHeight);
+      });
+      await expect.poll(shown).toBeGreaterThan(0.95);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
+  test('the tour window keeps a readable width on a short desktop screen', async () => {
+    const { context, page } = await openTour({ viewport: { width: 1280, height: 540 } });
+    try {
+      expect((await page.locator('.lb-tour-window').boundingBox())!.width).toBeGreaterThanOrEqual(511);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
+  test('the hero backdrop stays short on a tall project page', async () => {
+    const { context, page } = await openTour({ viewport: { width: 1920, height: 1080 } });
+    try {
+      expect((await page.locator('.lb-page-hero .lb-backdrop').boundingBox())!.height).toBeLessThanOrEqual(576);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
+  test('the screen size buttons fit a 320px phone', async () => {
+    const context = await browser!.newContext({ viewport: { width: 320, height: 640 }, hasTouch: true });
+    try {
+      const page = await context.newPage();
+      await page.goto(`${origin}/servicos/desenvolvimento-web`, { waitUntil: 'networkidle' });
+      const boxes = await page.locator('.lb-seg-btn').evaluateAll((els) => els.map((el) => {
+        const r = el.getBoundingClientRect();
+        const p = el.closest<HTMLElement>('.lb-web')!.getBoundingClientRect();
+        return { inside: r.left >= p.left - 0.5 && r.right <= p.right + 0.5, top: r.top, height: r.height, clipped: el.scrollWidth > el.clientWidth };
+      }));
+      expect(boxes.map((b) => [b.inside, b.clipped, b.height >= 44])).toEqual([[true, false, true], [true, false, true]]);
+      expect(boxes[0]!.top).toBe(boxes[1]!.top);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     } finally {
       await context.close();
     }

@@ -27,7 +27,7 @@ export function ProjectTour({ tour, embedded = false, lazy = embedded }: { tour:
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [visible, setVisible] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const motionPaused = useMotionPaused();
   const advancing = isAdvancing({ ...state, held: hovered || focused }, motionPaused) && visible;
   const step = tour.steps[state.index]!;
@@ -40,13 +40,14 @@ export function ProjectTour({ tour, embedded = false, lazy = embedded }: { tour:
     let onScreen = false;
     const sync = () => setVisible(onScreen && !document.hidden);
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        onScreen = entry!.isIntersecting;
+      (entries) => {
+        // A batch can hold several crossings; only the last one is current.
+        onScreen = entries.at(-1)!.isIntersecting;
         sync();
       },
       { threshold: 0.25 },
     );
-    observer.observe(root.current!);
+    observer.observe(stage.current!);
     document.addEventListener('visibilitychange', sync);
     return () => {
       observer.disconnect();
@@ -73,6 +74,15 @@ export function ProjectTour({ tour, embedded = false, lazy = embedded }: { tour:
     if (!state.paused) dispatch({ type: 'toggle' });
   };
 
+  /** The step list sits below the screen on phones: bring the screen back when it is out of view. */
+  const show = (index: number) => {
+    choose(index);
+    // Motion follows the page's own pause control only (see lib/alwaysMotion.test.ts).
+    const smooth = !motionPaused;
+    // 'nearest' leaves the page alone while the screen is fully visible.
+    stage.current!.scrollIntoView({ block: 'nearest', behavior: smooth ? 'smooth' : 'auto' });
+  };
+
   const toggle = () => {
     // Resuming from the button must work while the pointer or the focus is still on it.
     if (state.paused) {
@@ -85,7 +95,6 @@ export function ProjectTour({ tour, embedded = false, lazy = embedded }: { tour:
   const first = state.index === 0;
   return (
     <div
-      ref={root}
       className="lb-tour"
       data-project={tour.slug}
       data-running={advancing}
@@ -101,7 +110,7 @@ export function ProjectTour({ tour, embedded = false, lazy = embedded }: { tour:
           <span className="lb-tour-name">{tour.windowTitle}</span>
           <span className="lb-tour-badge">{tour.badge}</span>
         </div>
-        <div className="lb-tour-stage">
+        <div ref={stage} className="lb-tour-stage">
           <div key={step.id} className="lb-tour-shot" data-swapped={swapped.current}>
             <picture>
               <source media={PHONE} srcSet={step.mobileImage} width={780} height={step.mobileHeight} />
@@ -134,7 +143,7 @@ export function ProjectTour({ tour, embedded = false, lazy = embedded }: { tour:
       <ol className="lb-tour-steps" aria-label={t.steps}>
         {tour.steps.map((s, i) => (
           <li key={s.id}>
-            <button type="button" className="lb-tour-step" aria-current={i === state.index ? 'step' : undefined} onClick={() => choose(i)}>
+            <button type="button" className="lb-tour-step" aria-current={i === state.index ? 'step' : undefined} onClick={() => show(i)}>
               <span className="lb-tour-step-title">{s.title}</span>
               <span className="lb-tour-step-text">{s.caption}</span>
             </button>

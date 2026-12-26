@@ -84,7 +84,9 @@ describe('service visuals', () => {
     expect(html.match(/class="lb-tour-step"/g)).toHaveLength(3);
     expect(html).toContain(`data-project="${project}"`);
     expect(html).toContain(`href="/projetos/${project}"`);
-    expect(html).not.toContain('fetchPriority="high"');
+    // The first screen is preloaded by theme-init.js, so it is not lazy.
+    expect(html).toContain('fetchPriority="high"');
+    expect(html).not.toContain('loading="lazy"');
     expect(html.indexOf('class="lb-tour"')).toBeLessThan(html.indexOf('id="sv-problemas"'));
   });
 

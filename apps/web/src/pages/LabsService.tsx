@@ -21,7 +21,7 @@ function ServiceDemoSection({ slug }: { slug: string }) {
       <div className="lb-section-inner">
         {demo.kind === 'tour' ? (
           <>
-            <ProjectTour tour={tour!} lazy />
+            <ProjectTour tour={tour!} />
             <AppLink to={`/projetos/${demo.project}`} className="lb-band-source">{`${SERVICE_DEMO_UI.seeProject} ${demo.projectName}`}</AppLink>
           </>
         ) : (
