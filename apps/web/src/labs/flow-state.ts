@@ -29,4 +29,4 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
   }
 }
 
-export const isAdvancing = (s: FlowState, reduced: boolean) => !reduced && !s.paused && !s.held;
+export const isAdvancing = (s: FlowState, motionPaused: boolean) => !motionPaused && !s.paused && !s.held;

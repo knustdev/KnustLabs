@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { LABS_CTA, LABS_NAV } from '../content/labs';
 import { useLabsSection } from './useLabsSection';
+import { isMotionPaused } from '../lib/motion';
 
 export type MenuState = 'closed' | 'open' | 'closing';
 export type MenuEvent = 'toggle' | 'escape' | 'route' | 'blur' | 'link' | 'ended';
@@ -69,7 +70,7 @@ export function LabsHeader() {
     // Keep the exit independent of animation events, focus or route changes.
     const timeout = window.setTimeout(
       () => setMenu((s) => nextMenuState(s, 'ended')),
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220,
+      isMotionPaused() ? 0 : 220,
     );
     return () => window.clearTimeout(timeout);
   }, [menu]);

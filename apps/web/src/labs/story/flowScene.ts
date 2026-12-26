@@ -214,6 +214,11 @@ export function createFlowScene(host: HTMLElement, { quality, progress, onFail }
     setPaused(next) {
       paused = next;
       sync();
+      // A still frame must be visible: paused from the start, the reveal has not run yet.
+      if (next && elapsed < REVEAL_SECONDS) {
+        step(REVEAL_SECONDS - elapsed);
+        draw();
+      }
     },
     setPointer(clientX, clientY) {
       const box = host.getBoundingClientRect();

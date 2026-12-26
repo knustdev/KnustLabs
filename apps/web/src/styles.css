@@ -36,9 +36,7 @@
 }
 
 html { scroll-padding-top: 5rem; }
-@media (prefers-reduced-motion: no-preference) {
-  html { scroll-behavior: smooth; }
-}
+html { scroll-behavior: smooth; }
 
 body { background: var(--k-bg); color: var(--k-text); font-family: var(--k-font-sans); -webkit-font-smoothing: antialiased; }
 :focus:not(:focus-visible) { outline: none; }
@@ -71,32 +69,26 @@ body { background: var(--k-bg); color: var(--k-text); font-family: var(--k-font-
 .k-btn:hover:not(:disabled)::before { opacity: 1; }
 .k-btn:hover:not(:disabled) { box-shadow: var(--k-shadow-md); }
 .k-btn:focus-visible { outline: 2px solid var(--k-focus); outline-offset: 3px; }
-@media (prefers-reduced-motion: no-preference) {
-  .k-spinner { animation: k-spin 800ms linear infinite; }
-}
+.k-spinner { animation: k-spin 800ms linear infinite; }
 @keyframes k-spin { to { transform: rotate(360deg); } }
 
 /* Modal: native dialog, fade+scale in/out. */
 .modal { z-index: var(--k-z-modal); }
 .modal::backdrop { background: var(--k-overlay); backdrop-filter: blur(8px); }
-@media (prefers-reduced-motion: no-preference) {
-  .modal[open] { animation: modal-in var(--k-duration-slow) var(--k-ease) both; }
-  .modal[open]::backdrop { animation: modal-fade-in var(--k-duration-slow) var(--k-ease) both; }
-  .modal.closing { animation: modal-out var(--k-duration-slow) var(--k-ease) both; }
-  .modal.closing::backdrop { animation: modal-fade-out var(--k-duration-slow) var(--k-ease) both; }
-}
+.modal[open] { animation: modal-in var(--k-duration-slow) var(--k-ease) both; }
+.modal[open]::backdrop { animation: modal-fade-in var(--k-duration-slow) var(--k-ease) both; }
+.modal.closing { animation: modal-out var(--k-duration-slow) var(--k-ease) both; }
+.modal.closing::backdrop { animation: modal-fade-out var(--k-duration-slow) var(--k-ease) both; }
 @keyframes modal-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes modal-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.96); } }
 @keyframes modal-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes modal-fade-out { from { opacity: 1; } to { opacity: 0; } }
 
-/* Entrance: opt-in per element, disabled under reduced motion. */
-@media (prefers-reduced-motion: no-preference) {
-  .rise { animation: rise 640ms var(--k-ease) both; }
-  .rise-2 { animation-delay: 80ms; }
-  .rise-3 { animation-delay: 160ms; }
-  .rise-4 { animation-delay: 240ms; }
-}
+/* Entrance: opt-in per element, stopped while motion is paused. */
+.rise { animation: rise 640ms var(--k-ease) both; }
+.rise-2 { animation-delay: 80ms; }
+.rise-3 { animation-delay: 160ms; }
+.rise-4 { animation-delay: 240ms; }
 @keyframes rise {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: none; }
@@ -117,23 +109,19 @@ body { background: var(--k-bg); color: var(--k-text); font-family: var(--k-font-
 }
 
 /* Reveal: hidden only with JS and motion allowed. */
-@media (prefers-reduced-motion: no-preference) {
-  html.js .reveal {
-    opacity: 0;
-    transform: translateY(16px);
-    transition: opacity var(--k-duration-slow) var(--k-ease), transform var(--k-duration-slow) var(--k-ease);
-  }
-  html.js .reveal.is-visible { opacity: 1; transform: none; }
+html.js .reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity var(--k-duration-slow) var(--k-ease), transform var(--k-duration-slow) var(--k-ease);
 }
+html.js .reveal.is-visible { opacity: 1; transform: none; }
 
 /* Parallax: view-timeline drift, only where supported and motion allowed. */
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .parallax-y {
-      animation: parallax-y linear both;
-      animation-timeline: view();
-      animation-range: cover;
-    }
+  .parallax-y {
+    animation: parallax-y linear both;
+    animation-timeline: view();
+    animation-range: cover;
   }
 }
 @keyframes parallax-y {
@@ -308,9 +296,7 @@ body {
 .k-rail:hover { border-left-color: var(--k-hud); }
 
 /* Status chip text swap. */
-@media (prefers-reduced-motion: no-preference) {
-  .k-chip-text { animation: chip-swap 240ms var(--k-ease) both; }
-}
+.k-chip-text { animation: chip-swap 240ms var(--k-ease) both; }
 @keyframes chip-swap {
   from { opacity: 0; transform: translateY(3px); }
   to { opacity: 1; transform: none; }

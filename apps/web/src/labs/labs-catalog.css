@@ -124,7 +124,7 @@ a.lb-chip:hover { border-color: var(--lb-coral); }
   .lb-card:hover { border-color: var(--lb-wine-500); box-shadow: var(--shadow-2); }
   .lb-card[data-glow]:hover::before { opacity: 1; }
 }
-/* Brilho que segue o ponteiro: --gx/--gy vêm de useCursorGlow. Fica atrás do conteúdo do cartão. */
+/* Brilho que segue o ponteiro: --gx/--gy vêm de usePointerGlow. Fica atrás do conteúdo do cartão. */
 .lb-card[data-glow] { position: relative; isolation: isolate; }
 .lb-card[data-glow]::before {
   content: '';

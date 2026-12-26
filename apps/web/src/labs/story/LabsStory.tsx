@@ -1,6 +1,7 @@
 import { LABS_CHAPTERS } from '../../content/labs';
 import { useCallback, useEffect, useState } from 'react';
-import { prefersReducedMotion, webglAvailable } from '../../lib/env';
+import { webglAvailable } from '../../lib/env';
+import { isMotionPaused } from '../../lib/motion';
 import { LabsHero } from '../LabsHero';
 import { FlowStage } from './FlowStage';
 import { LabsOpening } from './LabsOpening';
@@ -16,7 +17,7 @@ const STORY_ANCHORS: StoryAnchorIds = [
   'lb-chapter-resultado',
 ];
 
-/** Home story: hero and chapters scroll over a stage. The stage is sticky only with motion allowed. */
+/** Home story: hero and chapters scroll over a stage. The stage is sticky. */
 export function LabsStory() {
   const { step, progressRef } = useStoryProgress(STORY_ANCHORS);
   const [opening, setOpening] = useState(
@@ -24,7 +25,7 @@ export function LabsStory() {
       typeof window !== 'undefined' &&
       !window.location.hash &&
       shouldShowOpening({
-        reducedMotion: prefersReducedMotion(),
+        paused: isMotionPaused(),
         webgl: webglAvailable(),
         seen: hasSeenOpening(),
         hash: '',

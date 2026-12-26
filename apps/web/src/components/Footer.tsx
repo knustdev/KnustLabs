@@ -2,6 +2,7 @@ import { FOOTER_LINKS, NAV } from '../content/landing';
 import { Link } from 'react-router-dom';
 import { buttonClasses } from './Button';
 import { Container } from './Container';
+import { MotionToggle } from './MotionToggle';
 import { Wordmark } from './Wordmark';
 import { Heading, TextLink } from './Typography';
 import './site-shell.css';
@@ -45,6 +46,7 @@ export function Footer() {
         <div className="site-footer-bottom">
           <span>© {new Date().getFullYear()} Knust Labs</span>
           <span>Knust AI Setup</span>
+          <MotionToggle />
           <span>
             Modelo 3D: Human Base Meshes, Blender Studio (Dan Ulrich),{' '}
             <TextLink href="https://creativecommons.org/publicdomain/zero/1.0/deed.pt-br">CC0</TextLink>, modificado

@@ -67,7 +67,8 @@ Meta: 4.5:1 para texto normal, 3:1 para texto grande e componentes de UI. Valore
 - Duração: 160 a 240 ms.
 - Usos permitidos: feedback de foco e hover (régua), mudança de estado, reveal único.
 - Proibido: parallax, animação decorativa em loop.
-- `prefers-reduced-motion: reduce` zera transições e animações.
+- Movimento sempre ativo, mesmo com movimento reduzido no sistema (decisão do dono, issue #15). Não consultar `prefers-reduced-motion`; `lib/alwaysMotion.test.ts` falha se aparecer fora dos arquivos congelados.
+- Pausa do visitante: `MotionToggle` grava `html[data-motion="paused"]` e a escolha no `localStorage` (`lib/motion.ts`). Pausado, nenhum texto some. Animação por script assina `subscribeMotion`.
 
 ## 6. Índices e rótulos
 

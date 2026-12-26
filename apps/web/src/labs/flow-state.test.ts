@@ -28,7 +28,7 @@ describe('flowReducer', () => {
     expect(s).toMatchObject({ index: 3, paused: true });
   });
 
-  it('never advances under reduced motion', () => {
+  it('never advances while site motion is paused', () => {
     expect(isAdvancing(FLOW_INITIAL, true)).toBe(false);
   });
 });

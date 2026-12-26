@@ -97,12 +97,49 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     }
   });
 
-  test('reduced motion never mounts the WebGL canvas', async () => {
-    const { context, page } = await openHome({ width: 1440, height: 900 }, 'reduce');
+  test.each(['reduce', 'no-preference'] as const)('motion runs with the system setting on %s', async (setting) => {
+    const { context, page } = await openHome({ width: 1440, height: 900 }, setting, 'load');
     try {
-      await page.waitForTimeout(2000);
-      expect(await count(page, '.lb-story-stage canvas')).toBe(0);
-      expect(await page.locator('.lb-poster').isVisible()).toBe(true);
+      await page.locator('.lb-opening').waitFor();
+      await page.keyboard.press('Shift');
+      await page.waitForSelector('.lb-story-stage[data-running="true"] canvas', { timeout: 15000 });
+      const reveal = page.locator('#servicos [data-reveal]').first();
+      expect(await reveal.evaluate((el) => getComputedStyle(el).opacity)).toBe('0');
+      expect(await reveal.evaluate((el) => getComputedStyle(el).transitionDuration)).not.toMatch(/^0s/);
+      await reveal.scrollIntoViewIfNeeded();
+      // Software WebGL can stretch the 560ms transition well past the default poll window.
+      await expect.poll(() => reveal.evaluate((el) => getComputedStyle(el).opacity), { timeout: 10000 }).toBe('1');
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('pausing keeps every text visible and survives a reload', async () => {
+    const { context, page } = await openHome({ width: 1440, height: 900 }, 'reduce');
+    const hidden = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('[data-reveal], [data-enter]')].filter((el) => getComputedStyle(el).opacity !== '1').length,
+      );
+    try {
+      await page.keyboard.press('Shift');
+      await page.locator('.lb-footer').getByRole('button', { name: 'Pausar animação' }).click();
+      expect(await hidden()).toBe(0);
+      const paused = () => page.evaluate(() => [document.documentElement.dataset.motion, getComputedStyle(document.querySelector('.lb-nav-ind')!, '::before').transitionDuration]);
+      expect(await paused()).toEqual(['paused', '0.001s']);
+      await page.reload({ waitUntil: 'networkidle' });
+      expect(await count(page, '.lb-opening')).toBe(0);
+      expect(await hidden()).toBe(0);
+      // A visit that starts paused still shows the flow as a still frame, not an empty stage.
+      await page.waitForSelector('.lb-story-stage[data-running="true"] canvas', { timeout: 15000 });
+      const canvas = page.locator('.lb-story-stage canvas');
+      // Page clip, so the same area can be captured with the canvas hidden.
+      const clip = (await canvas.boundingBox())!;
+      const drawn = await page.screenshot({ clip });
+      await canvas.evaluate((el) => ((el as HTMLElement).style.visibility = 'hidden'));
+      expect(drawn.equals(await page.screenshot({ clip }))).toBe(false);
+      await canvas.evaluate((el) => ((el as HTMLElement).style.visibility = ''));
+      await page.locator('.lb-footer').getByRole('button', { name: 'Retomar animação' }).click();
+      expect(await page.evaluate(() => document.documentElement.dataset.motion)).toBeUndefined();
     } finally {
       await context.close();
     }

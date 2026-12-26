@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { chooseQuality } from '../../hologram/quality';
-import { deviceMemoryGB, prefersReducedMotion, saveDataOn, webglAvailable } from '../../lib/env';
+import { MotionToggle } from '../../components/MotionToggle';
+import { deviceMemoryGB, saveDataOn, webglAvailable } from '../../lib/env';
+import { isMotionPaused, subscribeMotion } from '../../lib/motion';
 import { FlowPoster } from './FlowPoster';
 import type { FlowScene } from './flowScene';
 
@@ -14,20 +16,17 @@ function whenIdle(cb: () => void): () => void {
 }
 
 /**
- * Story stage. The poster always renders first; the WebGL flow loads after idle and first viewport hit, and only
- * with motion allowed. The pause control sits outside the aria-hidden stage.
+ * Story stage. The poster always renders first; the WebGL flow loads after idle and first viewport hit.
+ * The site-wide pause control sits outside the aria-hidden stage.
  */
 export function FlowStage({ progressRef }: { progressRef: { readonly current: number } }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<FlowScene | undefined>(undefined);
-  const pausedRef = useRef(false);
   const [running, setRunning] = useState(false);
-  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     let cancelIdle: (() => void) | undefined;
     let io: IntersectionObserver | undefined;
     let epoch = 0;
@@ -55,7 +54,7 @@ export function FlowStage({ progressRef }: { progressRef: { readonly current: nu
             saveData: saveDataOn(),
           });
           sceneRef.current = createFlowScene(host, { quality, progress: progressRef, onFail: stop });
-          sceneRef.current.setPaused(pausedRef.current);
+          sceneRef.current.setPaused(isMotionPaused());
           setRunning(true);
         })
         .catch(() => {
@@ -64,7 +63,7 @@ export function FlowStage({ progressRef }: { progressRef: { readonly current: nu
     };
 
     const start = (): void => {
-      if (prefersReducedMotion() || !webglAvailable()) return;
+      if (!webglAvailable()) return;
       const id = ++epoch;
       cancelIdle = whenIdle(() => {
         if (id !== epoch) return;
@@ -79,11 +78,6 @@ export function FlowStage({ progressRef }: { progressRef: { readonly current: nu
       });
     };
 
-    const onReduce = (): void => {
-      stop();
-      start();
-    };
-
     // The stage ignores pointer events, so the cursor is tracked on the whole story.
     const story = host.closest('.lb-story');
     const fine = window.matchMedia('(pointer: fine)');
@@ -96,22 +90,16 @@ export function FlowStage({ progressRef }: { progressRef: { readonly current: nu
 
     story?.addEventListener('pointermove', onMove, { passive: true });
     story?.addEventListener('pointerleave', onLeave, { passive: true });
-    reduced.addEventListener('change', onReduce);
+    const offMotion = subscribeMotion(() => sceneRef.current?.setPaused(isMotionPaused()));
     start();
 
     return () => {
       story?.removeEventListener('pointermove', onMove);
       story?.removeEventListener('pointerleave', onLeave);
-      reduced.removeEventListener('change', onReduce);
+      offMotion();
       stop();
     };
   }, [progressRef]);
-
-  const toggle = (): void => {
-    pausedRef.current = !pausedRef.current;
-    sceneRef.current?.setPaused(pausedRef.current);
-    setPaused(pausedRef.current);
-  };
 
   return (
     <>
@@ -120,9 +108,7 @@ export function FlowStage({ progressRef }: { progressRef: { readonly current: nu
       </div>
       {running && (
         <div className="lb-story-controls">
-          <button type="button" className="lb-story-toggle" onClick={toggle}>
-            {paused ? 'Retomar animação' : 'Pausar animação'}
-          </button>
+          <MotionToggle className="lb-story-toggle" />
         </div>
       )}
     </>

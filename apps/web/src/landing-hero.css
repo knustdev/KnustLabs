@@ -142,12 +142,7 @@ html[data-scene='dark'] .lp2-hero .lp2-hero-em { display: block; background: non
   .lp2-hcard { inline-size: 14rem; }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .lp .lp2-hero-cta a.k-btn.ui-btn, .lp2-hcard, .lp2-hcard-arrow { transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .lp .lp2-hero-cta a.k-btn.ui-btn:hover, .lp2-hcard:hover { transform: none; }
-}
+.lp .lp2-hero-cta a.k-btn.ui-btn, .lp2-hcard, .lp2-hcard-arrow { transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
 
 /* ---- Demo: ExploreSetup left, hologram visor right (no painted box) ---- */
 .lp2-demo-split { display: grid; gap: var(--space-6); align-items: center; min-width: 0; }

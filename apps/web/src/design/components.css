@@ -1,5 +1,5 @@
 /* Primitives (CP2): 'Instrumento de calibracao'. Light only. Wine (--signal) only on primary CTA, active, focus ring and key value.
-   Motion 160-240ms (tokens), zeroed under prefers-reduced-motion. Selectors are doubled where they must win over legacy styles.css rules. */
+   Motion 160-240ms (tokens), cut while site motion is paused. Selectors are doubled where they must win over legacy styles.css rules. */
 
 /* ---- Grid ---- */
 .ui-container { width: 100%; max-width: var(--grid-max); margin-inline: auto; padding-inline: var(--grid-margin); }
@@ -103,9 +103,7 @@
 .ui-skel-bar { display: block; height: 0.875rem; border-radius: var(--radius-1); background: var(--surface-2); }
 .ui-skel-bar:last-child:not(:only-child) { width: 60%; }
 .ui-skel--block .ui-skel-bar { height: 6rem; border-radius: var(--radius-2); }
-@media (prefers-reduced-motion: no-preference) {
-  .ui-skel-bar { animation: ui-skel 1200ms var(--ease) infinite alternate; }
-}
+.ui-skel-bar { animation: ui-skel 1200ms var(--ease) infinite alternate; }
 @keyframes ui-skel { from { opacity: 1; } to { opacity: 0.45; } }
 
 /* ---- Disclosure (accordion) ---- */
@@ -148,18 +146,13 @@
 .ui-modal-close { flex: none; padding: var(--space-1); border: 0; border-radius: var(--radius-2); background: none; color: var(--muted); cursor: pointer; transition: color var(--duration-fast) var(--ease); }
 .ui-modal-close:hover { color: var(--ink); }
 .ui-modal-close:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
-@media (prefers-reduced-motion: no-preference) {
-  .modal.ui-modal[open] { animation: ui-modal-in var(--duration-base) var(--ease) both; }
-  .modal.ui-modal[open]::backdrop { animation: modal-fade-in var(--duration-base) var(--ease) both; }
-  .modal.ui-modal.closing { animation: ui-modal-out var(--duration-base) var(--ease) both; }
-  .modal.ui-modal.closing::backdrop { animation: modal-fade-out var(--duration-base) var(--ease) both; }
-}
+.modal.ui-modal[open] { animation: ui-modal-in var(--duration-base) var(--ease) both; }
+.modal.ui-modal[open]::backdrop { animation: modal-fade-in var(--duration-base) var(--ease) both; }
+.modal.ui-modal.closing { animation: ui-modal-out var(--duration-base) var(--ease) both; }
+.modal.ui-modal.closing::backdrop { animation: modal-fade-out var(--duration-base) var(--ease) both; }
 @keyframes ui-modal-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes ui-modal-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(6px); } }
 
-@media (prefers-reduced-motion: reduce) {
-  .ui-link, .ui-input, .ui-acc-icon::before, .ui-acc-icon::after, .ui-acc-panel, .ui-tab, .ui-modal-close { transition: none; }
-}
 
 /* ---- Grid columns (generated) ---- */
 .ui-col-1 { grid-column: span 1; }

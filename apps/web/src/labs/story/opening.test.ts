@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { OPENING_MS, OPENING_SEEN_KEY, hasSeenOpening, markOpeningSeen, shouldShowOpening } from './opening';
 
-const base = { reducedMotion: false, webgl: true, seen: false, hash: '' };
+const base = { paused: false, webgl: true, seen: false, hash: '' };
 
 describe('shouldShowOpening', () => {
   it('shows on a first visit with motion, WebGL and no hash', () => {
@@ -12,8 +12,8 @@ describe('shouldShowOpening', () => {
     expect(shouldShowOpening({ ...base, seen: true })).toBe(false);
   });
 
-  it('skips with reduced motion', () => {
-    expect(shouldShowOpening({ ...base, reducedMotion: true })).toBe(false);
+  it('skips while the visitor paused motion', () => {
+    expect(shouldShowOpening({ ...base, paused: true })).toBe(false);
   });
 
   it('skips without WebGL', () => {

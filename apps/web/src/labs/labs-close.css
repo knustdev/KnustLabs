@@ -1,4 +1,4 @@
-/* Labs home: FAQ and final CTA. Tokens only. Motion: transform/opacity, off under reduced motion. */
+/* Labs home: FAQ and final CTA. Tokens only. Motion: transform/opacity, off while motion is paused. */
 .lb-faq { max-width: 52rem; }
 .lb-faq .ui-acc-trigger { font: var(--type-card); min-height: 2.75rem; }
 .lb-faq .ui-acc-trigger:focus-visible { outline-color: var(--lb-coral); }
@@ -37,8 +37,6 @@
   opacity: 0.45;
   will-change: transform, opacity;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .lb-cta-glow::before { animation: lb-cta-drift 22s ease-in-out infinite alternate; }
-}
+.lb-cta-glow::before { animation: lb-cta-drift 22s ease-in-out infinite alternate; }
 @keyframes lb-cta-drift { from { transform: translate3d(0, 0, 0); opacity: 0.35; } to { transform: translate3d(-4%, 6%, 0); opacity: 0.55; } }
 @media (min-width: 64rem) { .lb-cta-final { padding-block: var(--space-24); } }

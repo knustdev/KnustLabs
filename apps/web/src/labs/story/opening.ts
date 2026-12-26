@@ -4,15 +4,17 @@ export const OPENING_MS = 2500;
 export const OPENING_SEEN_KEY = 'knust-labs-opening-seen';
 
 export interface OpeningEnv {
-  reducedMotion: boolean;
+  /** The visitor paused motion on this site. */
+  paused: boolean;
   webgl: boolean;
   seen: boolean;
   hash: string;
 }
 
-/** Opening only on a first visit with motion and WebGL, and never on a direct section link. */
+/** Opening only on a first visit with WebGL and motion not paused, and never on a direct section link. */
 export function shouldShowOpening(env: OpeningEnv): boolean {
-  return !env.hash && shouldShowIntro(env);
+  // The frozen intro helper calls the pause flag by its older name.
+  return !env.hash && shouldShowIntro({ webgl: env.webgl, seen: env.seen, reducedMotion: env.paused });
 }
 
 type StorageSource = () => Pick<Storage, 'getItem' | 'setItem'>;

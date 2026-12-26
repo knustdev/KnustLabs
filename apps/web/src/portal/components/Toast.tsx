@@ -37,7 +37,7 @@ export function ToastProvider({ children, ttl = TTL_MS }: { children: ReactNode;
   );
   const api = useMemo(() => ({ show }), [show]);
 
-  // Entry animation is CSS-only and gated by prefers-reduced-motion: no-preference (surfaces.css).
+  // Entry animation is CSS-only (surfaces.css).
   return (
     <ToastContext.Provider value={api}>
       {children}

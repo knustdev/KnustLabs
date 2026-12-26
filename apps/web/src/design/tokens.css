@@ -145,9 +145,6 @@
   --grid-gutter: 24px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  :root { --duration-fast: 0ms; --duration-base: 0ms; }
-}
 
 /* Dark ink theme: portal (/conta), login (/entrar) and checkout (/checkout*). Scoped to the route container, so the
    landing and the legal pages keep the light base. Legacy names (--bg, --ink, --signal...) are remapped to the palette;

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { MotionToggle } from '../components/MotionToggle';
 import { FOOTER_LINKS } from '../content/landing';
 import { LABS_NAV } from '../content/labs';
 
@@ -34,6 +35,7 @@ export function LabsFooter() {
               ))}
             </ul>
           </nav>
+          <MotionToggle />
           <span className="lb-footer-copy">© {new Date().getFullYear()} Knust Labs</span>
         </div>
       </div>

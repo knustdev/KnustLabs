@@ -31,17 +31,13 @@
 .kp-toast { background: var(--surface-raised); color: var(--ink); border: 1px solid var(--border-strong); border-radius: var(--radius-3); padding: var(--space-3) var(--space-4); box-shadow: var(--shadow-1); font: var(--type-desc); }
 .kp-toast--error { border-color: var(--danger); }
 .kp-toast--error::before { content: '✕ ' / ''; color: var(--danger); font-weight: var(--weight-strong); }
-@media (prefers-reduced-motion: no-preference) {
-  .kp-toast { animation: kp-toast-in 160ms ease-out; }
-}
+.kp-toast { animation: kp-toast-in 160ms ease-out; }
 @keyframes kp-toast-in { from { opacity: 0; transform: translateY(0.5rem); } to { opacity: 1; transform: none; } }
 
 .kp-tip { position: relative; display: inline-block; }
 .kp-tip-bubble { position: absolute; left: 50%; bottom: calc(100% + 0.4rem); transform: translateX(-50%); z-index: var(--z-popover, 50); width: max-content; max-width: 16rem; padding: 0.35rem 0.6rem; border: 1px solid var(--border-strong); border-radius: var(--radius-2); background: var(--surface-raised); color: var(--ink); font: var(--type-meta); opacity: 0; visibility: hidden; pointer-events: none; }
 .kp-tip[data-open='true'] .kp-tip-bubble { opacity: 1; visibility: visible; }
-@media (prefers-reduced-motion: no-preference) {
-  .kp-tip-bubble { transition: opacity 120ms; }
-}
+.kp-tip-bubble { transition: opacity 120ms; }
 
 .kp-page-context, .kp-page-actions { margin-top: var(--space-2); }
 .kp-page-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }

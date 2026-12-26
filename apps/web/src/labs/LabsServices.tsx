@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useRef } from 'react';
 import { SERVICES, SERVICES_SECTION } from '../content/labs';
-import { useCursorGlow } from '../hooks/useCursorGlow';
+import { usePointerGlow } from '../hooks/usePointerGlow';
 import { LabsIcon } from './LabsIcons';
 import './labs-catalog.css';
 
@@ -9,7 +9,7 @@ import './labs-catalog.css';
 export function LabsServices() {
   const s = SERVICES_SECTION;
   const gridRef = useRef<HTMLUListElement>(null);
-  useCursorGlow(gridRef);
+  usePointerGlow(gridRef);
   return (
     <section id={s.id} tabIndex={-1} className="lb-section" aria-labelledby="servicos-titulo">
       <div className="lb-section-inner">

@@ -13,6 +13,7 @@ import { UnavailableCard } from '../components/UnavailableCard';
 import { usePortalData } from '../usePortalData';
 import { fromLegacy, useRemote } from '../useRemote';
 import './Settings.css';
+import { isMotionPaused } from '../../lib/motion';
 
 const SECTIONS = [
   { id: 'settings-profile', label: 'Perfil' },
@@ -52,8 +53,7 @@ function SectionNav() {
     const el = document.getElementById(id);
     if (!el) return;
     e.preventDefault();
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    el.scrollIntoView({ behavior: isMotionPaused() ? 'auto' : 'smooth', block: 'start' });
     setActive(id);
   };
 

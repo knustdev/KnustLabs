@@ -94,10 +94,8 @@ html[data-scene='dark'] .lp .lp2-tile--1 { background: linear-gradient(160deg, #
 .lp .lps-benefit-icon { display: inline-grid; place-items: center; margin-bottom: var(--space-3); color: #ff3445; }
 @media (min-width: 40rem) { .lp .lps-benefits { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lp .lps-benefits li:nth-child(even) { border-inline-start: 1px solid var(--lps-line); } }
 @media (min-width: 64rem) { .lp .lps-benefits { grid-template-columns: repeat(3, minmax(0, 1fr)); } .lp .lps-benefits li:nth-child(even) { border-inline-start: 0; } .lp .lps-benefits li:not(:nth-child(3n + 1)) { border-inline-start: 1px solid var(--lps-line); } }
-@media (prefers-reduced-motion: no-preference) {
-  .lp .lps-arc-halo { animation: lps-pulse 4s ease-in-out infinite; }
-  @keyframes lps-pulse { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
-}
+.lp .lps-arc-halo { animation: lps-pulse 4s ease-in-out infinite; }
+@keyframes lps-pulse { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
 
 /* ---- Demonstration panel (ExploreSetup stays; visor/hologram layout untouched) ---- */
 .lp #demonstracao .lp2-demo-main { padding: var(--space-3); border: 1px solid var(--lps-line); border-radius: 1.25rem; background: linear-gradient(180deg, rgb(20 20 20 / 0.9), rgb(8 8 8 / 0.95)); box-shadow: 0 30px 60px -30px rgb(229 34 50 / 0.35); }

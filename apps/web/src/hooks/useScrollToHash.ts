@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 
-/** Scrolls to the hash target, or to the top on route change. Motion follows CSS reduced-motion rules. */
+/** Scrolls to the hash target, or to the top on route change. Smoothness follows CSS (off while motion is paused). */
 export function useScrollToHash() {
   const { pathname, hash, key } = useLocation();
   useEffect(() => {

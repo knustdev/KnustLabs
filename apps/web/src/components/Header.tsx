@@ -8,6 +8,7 @@ import { Container } from './Container';
 import './commercial-redesign.css';
 import './site-shell.css';
 import '../landing-header.css';
+import { isMotionPaused } from '../lib/motion';
 
 type MenuState = 'closed' | 'open' | 'closing';
 
@@ -28,7 +29,7 @@ export function Header() {
     // Keep the exit animation independent of focus or route changes.
     const timeout = window.setTimeout(() => {
       setMenu((state) => state === 'closing' ? 'closed' : state);
-    }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220);
+    }, isMotionPaused() ? 0 : 220);
     return () => window.clearTimeout(timeout);
   }, [menu]);
 

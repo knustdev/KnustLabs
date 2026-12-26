@@ -10,6 +10,7 @@ import { PortalDataProvider, usePortalData } from './usePortalData';
 import './portal.css';
 // Depois de portal.css: as regras escuras precisam vencer na mesma especificidade.
 import './portal-dark.css';
+import { MotionToggle } from '../components/MotionToggle';
 
 const ICON_PROPS = { viewBox: '0 0 24 24', width: 18, height: 18, fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
 
@@ -138,6 +139,9 @@ function Frame() {
           <main id="portal-conteudo" ref={mainRef} tabIndex={-1} className="kp-main">
             <Outlet />
           </main>
+          <div className="kp-motion">
+            <MotionToggle />
+          </div>
         </div>
       </ToastProvider>
     </div>

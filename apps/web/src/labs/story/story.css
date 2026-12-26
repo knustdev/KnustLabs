@@ -67,10 +67,8 @@
   .lb-poster { inset: auto 0 0 0; height: 50%; opacity: 0.55; }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .lb-story-stage { position: sticky; top: 0; height: 100svh; align-self: start; }
-  .lb-hero, .lb-chapter { min-height: 100svh; }
-}
+.lb-story-stage { position: sticky; top: 0; height: 100svh; align-self: start; }
+.lb-hero, .lb-chapter { min-height: 100svh; }
 
 @media (min-width: 64rem) {
   .lb-chapter-inner { padding-block: var(--space-24); }

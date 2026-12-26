@@ -1,4 +1,4 @@
-/** Loading placeholder. One status region announces the label; bars are decorative. The pulse is off under prefers-reduced-motion (CSS). */
+/** Loading placeholder. One status region announces the label; bars are decorative. The pulse stops while site motion is paused (CSS). */
 export function Skeleton({ lines = 1, block = false, label = 'Carregando' }: { lines?: number; block?: boolean; label?: string }) {
   const count = Math.max(1, Math.floor(lines));
   return (

@@ -1,6 +1,7 @@
 import { StrictMode, lazy } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider, createBrowserRouter } from 'react-router-dom';
+import { initMotion } from './lib/motion';
 import './styles.css';
 import { Layout } from './components/Layout';
 import { Checkout } from './pages/Checkout';
@@ -74,6 +75,8 @@ const router = createBrowserRouter([
     ],
   },
 ]);
+
+initMotion();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
