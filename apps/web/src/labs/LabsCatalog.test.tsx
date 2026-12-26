@@ -66,6 +66,39 @@ describe('home catalog sections', () => {
   });
 });
 
+describe('service visuals', () => {
+  const home = render('/');
+
+  it('shows a real screen crop or an interactive demo on each home band', () => {
+    for (const name of ['automatizacao', 'agentes', 'software', 'web-desktop', 'web-phone']) expect(home).toMatch(new RegExp(`<img [^>]*${name}[^>]*loading="lazy"`));
+    expect(home).toContain('Demonstração ilustrativa');
+    for (const slug of ['conciliadorzero', 'knust-ai-setup', 'xtconta']) expect(home).toContain(`class="lb-band-source" href="/projetos/${slug}"`);
+  });
+
+  it.each([
+    ['automatizacao-de-processos', 'conciliadorzero'],
+    ['agentes-de-ia', 'knust-ai-setup'],
+    ['desenvolvimento-de-software', 'xtconta'],
+  ])('puts a three step tour of %s right after the hero', (slug, project) => {
+    const html = render(`/servicos/${slug}`);
+    expect(html.match(/class="lb-tour-step"/g)).toHaveLength(3);
+    expect(html).toContain(`data-project="${project}"`);
+    expect(html).toContain(`href="/projetos/${project}"`);
+    expect(html).not.toContain('fetchPriority="high"');
+    expect(html.indexOf('class="lb-tour"')).toBeLessThan(html.indexOf('id="sv-problemas"'));
+  });
+
+  it.each([
+    ['desenvolvimento-web', 'lb-web'],
+    ['integracoes-e-apis', 'lb-diagram'],
+  ])('puts the %s demo right after the hero', (slug, className) => {
+    const html = render(`/servicos/${slug}`);
+    expect(html).toContain(`class="${className}"`);
+    expect(html.indexOf(`class="${className}"`)).toBeLessThan(html.indexOf('id="sv-problemas"'));
+    expect(html).toContain('aria-pressed="true"');
+  });
+});
+
 describe('/servicos/:slug', () => {
   it.each(SERVICES.map((s) => [s.slug, s] as const))('renders %s', (slug, s) => {
     const html = render(`/servicos/${slug}`);

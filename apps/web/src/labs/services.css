@@ -1,0 +1,117 @@
+/* Service bands on the home and the demo on /servicos/:slug. Tokens only; motion is opacity and transform. */
+.lb-bands { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-6); grid-template-columns: minmax(0, 1fr); }
+.lb-band { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+.lb-band > * { min-width: 0; }
+.lb-band-text { display: flex; flex-direction: column; justify-content: center; }
+.lb-band-caption { font: var(--type-meta); color: var(--lb-muted); margin: 0 0 var(--space-2); }
+.lb-band-links { display: flex; flex-wrap: wrap; column-gap: var(--space-6); }
+.lb-band-links .lb-card-link { margin-top: 0; }
+.lb-band-source {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font: var(--type-label);
+  color: var(--lb-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+.lb-band-media { display: grid; align-content: center; }
+
+/* Same framed 4:3 stage for crops and captures, so nothing moves when an image arrives. */
+.lb-media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: clip;
+  border: 1px solid var(--lb-wine-500);
+  border-radius: var(--radius-3);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--lb-wine-700) 45%, var(--lb-raised)), var(--lb-bg) 70%);
+  box-shadow: var(--shadow-2);
+}
+.lb-crop img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; transition: transform 200ms var(--ease-out); }
+
+.lb-web, .lb-diagram { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-width: 0; }
+.lb-web-shot {
+  position: absolute;
+  inset: var(--space-4);
+  width: calc(100% - 2 * var(--space-4));
+  height: calc(100% - 2 * var(--space-4));
+  object-fit: contain;
+  opacity: 0;
+  transform: translateY(0.5rem);
+  visibility: hidden;
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), visibility 0s 200ms;
+}
+.lb-web-shot[data-active='true'] { opacity: 1; transform: none; visibility: visible; transition-delay: 0s; }
+
+.lb-seg { display: flex; justify-content: center; gap: var(--space-3); }
+.lb-seg-btn, .lb-diagram-node {
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-4);
+  font: var(--type-label);
+  color: var(--lb-ink);
+  background: var(--lb-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-3);
+  cursor: pointer;
+  transition: transform 100ms var(--ease-out);
+}
+.lb-seg-btn { min-width: 8rem; }
+.lb-seg-btn:active, .lb-diagram-node:active { transform: scale(0.97); }
+.lb-seg-btn[aria-pressed='true'], .lb-diagram-node[aria-pressed='true'] { background: var(--lb-wine-700); border-color: var(--lb-coral); }
+.lb-seg-btn:focus-visible, .lb-diagram-node:focus-visible, .lb-band-source:focus-visible { outline: 2px solid var(--lb-coral); outline-offset: 3px; }
+
+/* Diagram: a vertical path of buttons; each link between them lights up once the data got there. */
+.lb-diagram {
+  align-content: center;
+  padding: var(--space-6);
+  border: 1px solid var(--lb-wine-500);
+  border-radius: var(--radius-3);
+  background: var(--lb-bg);
+}
+.lb-diagram-label { font: var(--type-meta); color: var(--lb-ink); margin: 0; justify-self: start; padding: var(--space-1) var(--space-3); border: 1px solid var(--lb-coral); border-radius: var(--radius-3); }
+.lb-diagram-path { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-6); }
+.lb-diagram-path > li { position: relative; display: grid; }
+.lb-diagram-path > li + li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 50%;
+  bottom: 100%;
+  width: 2px;
+  height: var(--space-6);
+  background: var(--lb-coral);
+  opacity: 0.25;
+  transition: opacity 200ms var(--ease-out);
+}
+.lb-diagram-path > li + li[data-reached='true']::before { opacity: 1; }
+/* Monitoring watches the path from the side: dashed link. */
+.lb-diagram-path > li[data-node='monitor']::before { background: repeating-linear-gradient(var(--lb-coral) 0 4px, transparent 4px 8px); }
+.lb-diagram-detail { display: grid; }
+.lb-diagram-detail > p {
+  grid-area: 1 / 1;
+  margin: 0;
+  font: var(--type-desc);
+  color: var(--lb-ink);
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(0.25rem);
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), visibility 0s 200ms;
+}
+.lb-diagram-detail > p[data-active='true'] { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+
+/* Demo right after the hero on /servicos/:slug. */
+.lb-demo { padding-block-start: var(--space-4); }
+.lb-demo .lb-web, .lb-demo .lb-diagram { width: min(100%, 44rem); justify-self: center; }
+.lb-demo .lb-section-inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.lb-demo .lb-h3, .lb-demo .lb-card-text { margin: 0; }
+.lb-demo .lb-band-source { justify-self: center; }
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-band:hover .lb-crop img { transform: scale(1.03); }
+  .lb-seg-btn:hover, .lb-diagram-node:hover { border-color: var(--lb-coral); }
+}
+@media (min-width: 56.25rem) {
+  .lb-band { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-8); }
+  .lb-band:nth-child(even) { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .lb-band:nth-child(even) > .lb-band-media { order: -1; }
+}

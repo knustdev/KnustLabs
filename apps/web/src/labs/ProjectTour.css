@@ -38,7 +38,9 @@
   position: absolute;
   inset: 0;
   transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
-  @starting-style { opacity: 0; transform: translateY(0.5rem); }
+}
+@starting-style {
+  .lb-tour-shot[data-swapped='true'] { opacity: 0; transform: translateY(0.5rem); }
 }
 html[data-motion='paused'] .lb-tour-shot { transition: none; }
 .lb-tour-shot img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: top; }

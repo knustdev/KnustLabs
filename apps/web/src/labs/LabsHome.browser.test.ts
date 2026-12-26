@@ -88,7 +88,7 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     }
   }, 30000);
 
-  const inner = ['/servicos/automatizacao-de-processos', '/projetos/notascan', '/projetos/xtconta', '/projetos/knust-ai-setup', '/contato'];
+  const inner = ['/servicos/automatizacao-de-processos', '/servicos/desenvolvimento-web', '/servicos/integracoes-e-apis', '/projetos/notascan', '/projetos/xtconta', '/projetos/knust-ai-setup', '/contato'];
   test.each(
     inner.flatMap((path) => [[path, 390, 844], [path, 844, 390], [path, 768, 900], [path, 1440, 900]] as const),
   )('%s fits %i x %i with one backdrop canvas, 44px targets and no CSP violation', async (path, width, height) => {
@@ -564,6 +564,54 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
       const small = await page.locator('.lb-tour button').evaluateAll((els) => els.filter((el) => el.getBoundingClientRect().height < 44).length);
       expect(small).toBe(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
+  test.each([
+    [390, 844],
+    [1440, 900],
+  ])('the web toggle and the diagram answer to keyboard and touch at %i x %i', async (width, height) => {
+    const context = await browser!.newContext({ viewport: { width, height }, hasTouch: true });
+    try {
+      const page = await context.newPage();
+      await page.goto(`${origin}/servicos/desenvolvimento-web`, { waitUntil: 'networkidle' });
+      const visible = () => page.locator('.lb-web-shot').evaluateAll((els) => els.filter((el) => getComputedStyle(el).visibility === 'visible').map((el) => el.getAttribute('src')));
+      await expect.poll(visible).toEqual([expect.stringMatching(/web-desktop-/)]);
+      await page.getByRole('button', { name: 'Celular' }).press('Enter');
+      await expect.poll(visible).toEqual([expect.stringMatching(/web-phone-/)]);
+      await page.getByRole('button', { name: 'Computador' }).tap();
+      await expect.poll(visible).toEqual([expect.stringMatching(/web-desktop-/)]);
+
+      await page.goto(`${origin}/servicos/integracoes-e-apis`, { waitUntil: 'networkidle' });
+      const detail = () => page.locator('.lb-diagram-detail > p[data-active="true"]').textContent();
+      const height0 = await page.locator('.lb-diagram').evaluate((el) => el.getBoundingClientRect().height);
+      await page.getByRole('button', { name: 'API', exact: true }).press('Space');
+      expect(await detail()).toMatch(/converte para o formato/);
+      await page.getByRole('button', { name: 'Monitoramento' }).tap();
+      expect(await detail()).toMatch(/avisa a equipe/);
+      expect(await page.locator('.lb-diagram-path > li[data-reached="true"]').count()).toBe(4);
+      expect(await page.locator('.lb-diagram').evaluate((el) => el.getBoundingClientRect().height)).toBe(height0);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
+  test.each([
+    [390, 844, /upload-mobile-/],
+    [1440, 900, /upload-(?!mobile)/],
+  ])('a project page asks for its first screen once, ahead of the app, at %i x %i', async (width, height, name) => {
+    const context = await browser!.newContext({ viewport: { width, height } });
+    try {
+      const page = await context.newPage();
+      const shots: string[] = [];
+      page.on('request', (r) => /upload[^/]*\.webp$/.test(r.url()) && shots.push(r.url()));
+      await page.goto(`${origin}/projetos/xtconta`, { waitUntil: 'networkidle' });
+      expect(await page.locator('head link[rel="preload"][as="image"]').getAttribute('href')).toMatch(name);
+      expect(shots).toHaveLength(1);
+      await page.goto(`${origin}/contato`, { waitUntil: 'networkidle' });
+      expect(await page.locator('head link[rel="preload"][as="image"]').count()).toBe(0);
     } finally {
       await context.close();
     }

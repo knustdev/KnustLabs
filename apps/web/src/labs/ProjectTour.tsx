@@ -19,7 +19,7 @@ function Hotspot({ spot, width, height, variant }: { spot: Spot; width: number; 
 }
 
 /** `embedded`: inside the home stage, below the fold and under a project heading. */
-export function ProjectTour({ tour, embedded = false }: { tour: Showcase; embedded?: boolean }) {
+export function ProjectTour({ tour, embedded = false, lazy = embedded }: { tour: Showcase; embedded?: boolean; lazy?: boolean }) {
   const Heading = embedded ? 'h4' : 'h2';
   const t = SHOWCASE_UI;
   const total = tour.steps.length;
@@ -31,6 +31,9 @@ export function ProjectTour({ tour, embedded = false }: { tour: Showcase; embedd
   const motionPaused = useMotionPaused();
   const advancing = isAdvancing({ ...state, held: hovered || focused }, motionPaused) && visible;
   const step = tour.steps[state.index]!;
+  // The first screen is painted as is (it can be the LCP); only swaps fade in.
+  const swapped = useRef(false);
+  if (state.index !== 0) swapped.current = true;
 
   // Advance only while the tour is on screen in a visible tab.
   useEffect(() => {
@@ -99,7 +102,7 @@ export function ProjectTour({ tour, embedded = false }: { tour: Showcase; embedd
           <span className="lb-tour-badge">{tour.badge}</span>
         </div>
         <div className="lb-tour-stage">
-          <div key={step.id} className="lb-tour-shot">
+          <div key={step.id} className="lb-tour-shot" data-swapped={swapped.current}>
             <picture>
               <source media={PHONE} srcSet={step.mobileImage} width={780} height={step.mobileHeight} />
               <img
@@ -107,8 +110,8 @@ export function ProjectTour({ tour, embedded = false }: { tour: Showcase; embedd
                 alt={step.alt}
                 width={1440}
                 height={900}
-                loading={first && !embedded ? 'eager' : 'lazy'}
-                fetchPriority={first && !embedded ? 'high' : 'auto'}
+                loading={first && !lazy ? 'eager' : 'lazy'}
+                fetchPriority={first && !lazy ? 'high' : 'auto'}
                 decoding="async"
               />
             </picture>
