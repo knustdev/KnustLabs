@@ -11,6 +11,12 @@ describe('route code splitting', () => {
     expect(main).toContain("import('./portal/routes')");
   });
 
+  it('loads the inner Labs pages with the entry, so their text does not wait for a second request', () => {
+    for (const page of ['LabsService', 'LabsProject', 'LabsContact']) {
+      expect(main).toMatch(new RegExp(`^import \\{ ${page} \\} from './pages/${page}';`, 'm'));
+    }
+  });
+
   // A fallback below Layout would mount it before the page, and useReveal would miss [data-reveal].
 it('puts one hydrate fallback on the root route', () => {
     expect(main).toMatch(/element: <RootLayout \/>,\s*HydrateFallback: /);

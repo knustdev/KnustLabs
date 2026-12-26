@@ -179,3 +179,11 @@
 .site-link { padding-inline: var(--space-2); }
 .site-link[aria-current='location']::after { background: var(--signal); height: 2px; }
 .site-link::after { inset-inline: 0; margin-inline: auto; inline-size: 1.5rem; }
+
+/* Touch targets: 44px in both directions, header and footer. Display is left alone where a breakpoint hides the control. */
+a.site-link, .site-toggle, .site-cta.ui-btn { min-height: 2.75rem; min-width: 2.75rem; }
+a.site-link { display: inline-flex; align-items: center; }
+/* The underline follows the text, not the bottom of the taller box. */
+.site-foot a.ui-link { display: inline-flex; align-items: center; min-height: 2.75rem; min-width: 2.75rem; border: 0; background: none; text-decoration: underline; text-underline-offset: 0.25em; }
+/* Inside a sentence, the negative margin gives the area back, so the words around keep their spacing. */
+.site-foot .site-footer-bottom a.ui-link { padding-inline: 0.75rem; margin: -0.625rem -0.75rem; }

@@ -90,6 +90,22 @@ export function createFlowScene(host: HTMLElement, { quality, progress, onFail }
     canvas.remove();
     throw err;
   }
+  try {
+    return assemble(host, canvas, renderer, { quality, progress, onFail });
+  } catch (err) {
+    renderer.dispose();
+    renderer.forceContextLoss();
+    canvas.remove();
+    throw err;
+  }
+}
+
+function assemble(
+  host: HTMLElement,
+  canvas: HTMLCanvasElement,
+  renderer: WebGLRenderer,
+  { quality, progress, onFail }: FlowSceneOptions,
+): FlowScene {
   renderer.setClearColor(0x000000, 0);
   renderer.autoClear = false;
   let failed = false;

@@ -42,6 +42,9 @@ body { background: var(--k-bg); color: var(--k-text); font-family: var(--k-font-
 :focus-visible { outline: 2px solid var(--k-focus); outline-offset: 2px; }
 
 .skip-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
   position: absolute;
   left: 1rem;
   top: -4rem;

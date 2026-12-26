@@ -37,3 +37,10 @@ describe('flow shaders', () => {
     for (const src of [particleFragment, haloFragment]) expect(src.trim()).toMatch(/#include <colorspace_fragment>\s*}$/);
   });
 });
+
+describe('flow scene failure', () => {
+  it('releases the renderer when building the scene throws', () => {
+    const src = readFileSync(new URL('./flowScene.ts', import.meta.url), 'utf8');
+    expect(src).toMatch(/catch \(err\) \{\s*renderer\.dispose\(\);\s*renderer\.forceContextLoss\(\);\s*canvas\.remove\(\);/);
+  });
+});

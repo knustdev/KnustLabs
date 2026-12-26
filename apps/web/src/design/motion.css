@@ -17,9 +17,11 @@ html.js [data-reveal-group] > [data-reveal]:nth-child(n + 6) { transition-delay:
 
 /* Hash on the same page (hooks/useScrollToHash). */
 html[data-smooth] { scroll-behavior: smooth; }
-/* Scroll-linked headings (hooks/useScrollProgress writes --p); same on touch and desktop. */
-main section[data-scroll] h2 { transform: translate3d(0, calc((1 - var(--p, 1)) * 24px), 0); opacity: calc(0.35 + var(--p, 1) * 0.65); }
-html[data-motion='paused'] main section[data-scroll] h2 { transform: none; opacity: 1; }
+/* Scroll-linked headings (hooks/useScrollProgress writes --p); same on touch and desktop. Sideways and always opaque:
+   sections near the end of a page never reach --p 1, so a title must be readable and clear of the text at any value.
+   Public pages only, not the portal. */
+main section[data-scroll] h2:not(.kp-shell *) { transform: translate3d(calc((1 - var(--p, 1)) * -16px), 0, 0); }
+html[data-motion='paused'] main section[data-scroll] h2 { transform: none; }
 /* The page title travels between routes. */
 #conteudo h1 { view-transition-name: page-title; }
 

@@ -134,3 +134,7 @@
 .lb-footer-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); }
 .lb-footer-copy { font: var(--type-meta); color: var(--lb-muted); }
 .lb-footer .lb-brand { margin-inline-end: 0; }
+
+/* Touch targets: 44px in both directions, header and footer. */
+a.lb-brand, a.lb-link { display: inline-flex; align-items: center; min-height: 2.75rem; min-width: 2.75rem; }
+.lb-cta { min-height: 2.75rem; }

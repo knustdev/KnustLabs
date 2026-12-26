@@ -30,7 +30,7 @@ export function layoutTop(rectTop: number, transform: string): number {
   return rectTop - (Number.isFinite(ty) ? ty : 0);
 }
 
-export type StoryAnchorIds =readonly [string, string, string, string];
+export type StoryAnchorIds = readonly [string, string, string, string];
 
 /**
  * Tracks the story scroll. Progress goes to a ref (for shaders, no re-render); React state

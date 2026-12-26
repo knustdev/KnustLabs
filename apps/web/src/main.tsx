@@ -12,6 +12,10 @@ import { Login } from './pages/Login';
 import { LabsHome } from './pages/LabsHome';
 import { LabsLayout } from './labs/LabsLayout';
 import { LabsNotFound } from './pages/LabsNotFound';
+// In the entry chunk on purpose: as route chunks, their main text (the LCP) waited for a second request.
+import { LabsContact } from './pages/LabsContact';
+import { LabsProject } from './pages/LabsProject';
+import { LabsService } from './pages/LabsService';
 
 // Route-level lazy (not React.lazy): the router only commits once the page is loaded, so Layout's
 // reveal and hash-scroll effects always see the page content.
@@ -35,9 +39,9 @@ const router = createBrowserRouter([
         element: <LabsLayout />,
         children: [
           { path: '/', element: <LabsHome /> },
-          { path: '/servicos/:slug', lazy: () => import('./pages/LabsService').then((m) => ({ Component: m.LabsService })) },
-          { path: '/projetos/:slug', lazy: () => import('./pages/LabsProject').then((m) => ({ Component: m.LabsProject })) },
-          { path: '/contato', lazy: () => import('./pages/LabsContact').then((m) => ({ Component: m.LabsContact })) },
+          { path: '/servicos/:slug', element: <LabsService /> },
+          { path: '/projetos/:slug', element: <LabsProject /> },
+          { path: '/contato', element: <LabsContact /> },
           { path: '*', element: <LabsNotFound /> },
         ],
       },

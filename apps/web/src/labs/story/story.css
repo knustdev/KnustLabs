@@ -36,6 +36,10 @@
   100% { transform: translate3d(-100%, 0, 0); opacity: 0; }
 }
 
+/* Paused, the pass above never shows: the same phrase sits under the hero actions, where it covers nothing. */
+.lb-story-still { display: none; margin: var(--space-6) 0 0; font: var(--type-label); color: var(--lb-ink); }
+html[data-motion='paused'] .lb-story-still { display: block; }
+
 /* Pause control: its own layer above the copy, outside the aria-hidden stage. */
 .lb-story-controls {
   grid-area: 1 / 1;

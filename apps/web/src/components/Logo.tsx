@@ -28,7 +28,7 @@ export function KnustLogo({ mono = false }: { mono?: boolean }) {
     <span className="kn-logo">
       <KnustMark variant={mono ? 'mono' : 'color'} className="kn-logo-mark" />
       <span className="kn-logo-text">
-        <span className="kn-logo-name">Knust</span>
+        <span className="kn-logo-name">Knust</span>{' '}
         <span className="kn-logo-sub">Labs</span>
       </span>
     </span>

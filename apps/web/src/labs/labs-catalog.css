@@ -1,6 +1,6 @@
 /* Labs catalog: services and projects (home sections) plus the /servicos/:slug and /projetos/:slug pages. Tokens only. */
 
-/* Cards grid: 1 column, then 2, then a three tracks where a page asks for them. */
+/* Cards grid: 1 column, then 2, then three tracks where a page asks for them. */
 .lb-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
 .lb-card {
   display: flex;
@@ -238,5 +238,5 @@ a.lb-chip:hover::before { background: var(--lb-coral); }
   .lb-step:not(:last-child)::after { inset-inline-start: calc(var(--space-4) + 2.5rem); top: calc(var(--space-4) + 1.25rem); width: calc(100% - 2.5rem - var(--space-4) + var(--space-3)); height: 2px; }
   .lb-bridge > :last-child::after { content: ''; position: absolute; top: 50%; right: 100%; width: var(--space-12); height: 2px; background: linear-gradient(90deg, var(--lb-wine-500), var(--lb-coral)); }
 }
-/* Headings inside panes and panels skip the scroll-linked offset: it would overlap the text right below. */
-main section[data-scroll] .lb-pane h2, main section[data-scroll] .lb-cta-panel h2 { transform: none; opacity: 1; }
+/* Headings inside panes and panels skip the scroll-linked offset: they sit too close to their border. */
+main section[data-scroll] .lb-pane h2, main section[data-scroll] .lb-cta-panel h2 { transform: none; }

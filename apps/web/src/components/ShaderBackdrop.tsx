@@ -70,6 +70,11 @@ function link(gl: WebGLRenderingContext): WebGLProgram | null {
   return null;
 }
 
+/** Frees the GPU context now: the browser only allows a few, and waiting for garbage collection keeps them taken. */
+function release(gl: WebGLRenderingContext): void {
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+}
+
 /**
  * Without WebGL, or when shaders fail, the element keeps its CSS gradient (.lb-backdrop) and nothing else happens.
  * Text never depends on this layer: it is aria-hidden and sits behind the content.
@@ -84,7 +89,10 @@ export function ShaderBackdrop() {
     const gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' });
     if (!gl) return;
     const program = link(gl);
-    if (!program) return;
+    if (!program) {
+      release(gl);
+      return;
+    }
 
     gl.useProgram(program);
     const buffer = gl.createBuffer();
@@ -98,6 +106,7 @@ export function ShaderBackdrop() {
     host.appendChild(canvas);
 
     const started = performance.now();
+    let time = 0;
     let raf = 0;
     let inView = true;
     let disposed = false;
@@ -117,13 +126,14 @@ export function ShaderBackdrop() {
 
     const draw = (): void => {
       resize();
-      gl.uniform1f(timeLoc, (performance.now() - started) / 1000);
+      gl.uniform1f(timeLoc, time);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     };
 
     const frame = (): void => {
       raf = 0;
       if (disposed) return;
+      time = (performance.now() - started) / 1000;
       draw();
       if (running()) raf = requestAnimationFrame(frame);
     };
@@ -156,7 +166,7 @@ export function ShaderBackdrop() {
       canvas.removeEventListener('webglcontextlost', onLost);
       gl.deleteBuffer(buffer);
       gl.deleteProgram(program);
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      release(gl);
       canvas.remove();
     };
 

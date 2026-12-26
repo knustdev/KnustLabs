@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { backdropPixelRatio, shouldAnimate, ShaderBackdrop } from './ShaderBackdrop';
@@ -28,5 +29,18 @@ describe('ShaderBackdrop markup', () => {
     expect(html).toBe('<div class="lb-backdrop" aria-hidden="true"></div>');
     expect(html).not.toContain('style');
     expect(html).not.toContain('<canvas');
+  });
+});
+
+describe('ShaderBackdrop release and clock', () => {
+  const src = readFileSync(new URL('./ShaderBackdrop.tsx', import.meta.url), 'utf8');
+
+  it('releases the context when the shaders fail', () => {
+    expect(src).toMatch(/if \(!program\) \{\s*release\(gl\);\s*return;/);
+  });
+
+  it('only the animation loop advances the time, so a resize while paused keeps the frame', () => {
+    expect(src.match(/\btime = /g)).toHaveLength(2);
+    expect(src).toContain('gl.uniform1f(timeLoc, time);');
   });
 });

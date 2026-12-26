@@ -51,7 +51,7 @@ describe('/setup stage wiring', () => {
   it('never enters the gentle mode, follows the site pause and releases what it creates', () => {
     const src = read('./SetupHoloStage.tsx');
     expect(src).not.toContain('setGentle');
-    for (const release of ['subscribeMotion', 'face.dispose()', 'canvas.remove()', 'disconnect()', "removeEventListener('pointermove'"]) {
+    for (const release of ['subscribeMotion', 'face.dispose()', 'face?.dispose()', 'canvas.remove()', 'disconnect()', "removeEventListener('pointermove'"]) {
       expect(src).toContain(release);
     }
   });

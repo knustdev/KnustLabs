@@ -29,7 +29,7 @@ html[data-scene='dark'] .site-header :is(.site-link, .site-toggle, .site-menu-li
 
 /* "Ver planos" call to action (beats .k-btn.ui-btn from landing-dark.css, including its hover rule) */
 html[data-scene='dark'] .site-header .site-cta.k-btn.ui-btn {
-  min-height: 2.25rem;
+  min-height: 2.75rem;
   padding-inline: 1.125rem;
   border: 0;
   border-radius: var(--radius-2);

@@ -170,7 +170,7 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     } finally {
       await context.close();
     }
-  });
+  }, 30000);
 
   test('pausing keeps every text visible and survives a reload', async () => {
     const { context, page } = await openHome({ width: 1440, height: 900 }, 'reduce');
@@ -181,6 +181,7 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     try {
       await page.locator('.lb-footer').getByRole('button', { name: 'Pausar animação' }).click();
       expect(await hidden()).toBe(0);
+      expect(await page.locator('.lb-story-still').isVisible()).toBe(true);
       const paused = () => page.evaluate(() => [document.documentElement.dataset.motion, getComputedStyle(document.querySelector('.lb-nav-ind')!, '::before').transitionDuration]);
       expect(await paused()).toEqual(['paused', '0.001s']);
       await page.reload({ waitUntil: 'networkidle' });
@@ -221,7 +222,7 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     } finally {
       await context.close();
     }
-  });
+  }, 30000);
 
   test('losing the WebGL context falls back to the poster', async () => {
     const { context, page } = await openHome({ width: 1440, height: 900 }, 'no-preference');
@@ -237,7 +238,7 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     } finally {
       await context.close();
     }
-  });
+  }, 30000);
 
   test('the header section mark follows route and scroll', async () => {
     const { context, page } = await openHome({ width: 1440, height: 900 }, 'reduce');
@@ -306,5 +307,5 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     } finally {
       await context.close();
     }
-  });
+  }, 60000);
 });

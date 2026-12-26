@@ -141,9 +141,12 @@ export function SetupHoloStage() {
           canvas.className = 'sh-canvas';
           canvas.setAttribute('aria-hidden', 'true');
           host.appendChild(canvas);
+          let face: HoloFaceInstance | undefined;
           try {
-            teardown = boot(new HoloFace(canvas, quality, head), canvas, host);
+            face = new HoloFace(canvas, quality, head);
+            teardown = boot(face, canvas, host);
           } catch (err) {
+            face?.dispose();
             canvas.remove();
             head.dispose();
             throw err;

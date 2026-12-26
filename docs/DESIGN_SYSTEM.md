@@ -65,8 +65,9 @@ Meta: 4.5:1 para texto normal, 3:1 para texto grande e componentes de UI. Valore
 ## 5. Motion
 
 - Duração: 160 a 240 ms.
-- Usos permitidos: feedback de foco e hover (régua), mudança de estado, reveal único.
-- Proibido: parallax, animação decorativa em loop.
+- Usos permitidos: feedback de foco e hover (régua), mudança de estado, reveal, efeitos ligados à rolagem e animação decorativa em loop.
+- Todo loop e toda animação por script param na pausa global do visitante.
+- Título com efeito de rolagem só se desloca (transform), sem reduzir opacidade nem cobrir texto; o portal não tem esse efeito.
 - Movimento sempre ativo, mesmo com movimento reduzido no sistema (decisão do dono, issue #15). Não consultar `prefers-reduced-motion`; `lib/alwaysMotion.test.ts` falha se aparecer fora dos arquivos congelados.
 - Pausa do visitante: `MotionToggle` grava `html[data-motion="paused"]` e a escolha no `localStorage` (`lib/motion.ts`). Pausado, nenhum texto some. Animação por script assina `subscribeMotion`.
 
