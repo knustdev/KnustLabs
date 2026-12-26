@@ -35,3 +35,13 @@ describe('labs section container', () => {
     expect(read('../labs/labs-hero.css')).toContain('.lb-section-inner { max-width: calc(var(--grid-max) - 2 * var(--grid-margin)); margin-inline: auto; }');
   });
 });
+
+describe('portal shell background', () => {
+  const css = read('../portal/portal-flow.css');
+
+  it('paints the glow on a fixed layer of its own instead of a fixed background', () => {
+    expect(css).not.toMatch(/\.kp-shell\s*\{[^}]*\bfixed,/);
+    expect(css).toMatch(/\.kp-shell\s*\{[^}]*isolation:\s*isolate;/);
+    expect(css).toMatch(/\.kp-shell::before\s*\{[^}]*position:\s*fixed;[^}]*z-index:\s*-1;[^}]*radial-gradient/);
+  });
+});

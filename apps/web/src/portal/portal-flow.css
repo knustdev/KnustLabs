@@ -2,7 +2,10 @@
    Motion is short and runs by default; the pause control (design/motion.css) shortens it without hiding anything. */
 
 /* Shell. */
-.kp-shell { background: radial-gradient(60rem 30rem at 100% 0, color-mix(in srgb, var(--lb-wine-700) 28%, transparent), transparent 70%) fixed, var(--lb-bg); }
+/* The glow has its own fixed layer: a fixed background attachment repaints the whole page on every scroll frame.
+   isolation keeps that layer above the shell color and behind the content. */
+.kp-shell { position: relative; isolation: isolate; background: var(--lb-bg); }
+.kp-shell::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(60rem 30rem at 100% 0, color-mix(in srgb, var(--lb-wine-700) 28%, transparent), transparent 70%); }
 .kp-shell .kp-sidebar { background: var(--lb-surface); }
 .kp-shell .kp-link[aria-current='page'] { box-shadow: inset 3px 0 0 var(--lb-coral); }
 .kp-shell .kp-nav-group { color: var(--lb-muted); }
