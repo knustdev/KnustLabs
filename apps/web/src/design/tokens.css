@@ -195,9 +195,9 @@ html:has(.checkout-page) {
   color: var(--ink);
 }
 
-/* Knust Labs home (/), Setup landing (/setup), login, checkout and legal pages: dark scope with the Labs palette (--lb-*). Scoped to the route
+/* Knust Labs home (/), Setup landing (/setup), customer area (/conta), login, checkout and legal pages: dark scope with the Labs palette (--lb-*). Scoped to the route
    container, so every other scope keeps its current values. Legacy names are remapped as the ink block above does. */
-html:has(.labs-home, .lp, .auth-page, .checkout-page, .legal-page) {
+html:has(.labs-home, .lp, .auth-page, .checkout-page, .legal-page, .kp-shell) {
   --lb-bg: #080708;
   --lb-surface: #100C0E;
   --lb-raised: #191417;
@@ -246,4 +246,10 @@ html:has(.labs-home, .lp, .auth-page, .checkout-page, .legal-page) {
   color-scheme: dark;
   background: var(--lb-bg);
   color: var(--lb-ink);
+}
+
+/* Customer area: the names the portal stylesheets already consume follow the Labs surfaces. */
+html:has(.kp-shell) {
+  --surface-raised: var(--lb-raised);
+  --ink-900: var(--lb-bg);
 }

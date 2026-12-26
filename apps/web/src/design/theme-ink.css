@@ -70,3 +70,10 @@
 /* One decorative backdrop on login and checkout results, under a scrim; the content sits on opaque panels. */
 .auth-page { position: relative; isolation: isolate; overflow: clip; }
 .auth-page > .lb-backdrop::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--lb-bg) 55%, transparent), var(--lb-bg)); }
+
+/* Customer area: header chrome and shared primitives follow the Labs surfaces and coral focus. */
+:is(html:has(.kp-shell)) {
+  .ui-card { background: var(--lb-surface); border-color: var(--lb-line); }
+  .ui-input { background: var(--lb-bg); }
+  .ui-input:focus-visible { border-color: var(--lb-ink); box-shadow: inset 0 -2px 0 var(--lb-coral); }
+}

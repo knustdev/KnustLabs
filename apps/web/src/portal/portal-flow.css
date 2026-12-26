@@ -1,0 +1,69 @@
+/* Customer area (/conta) in the flow language of the home (#15). Colors: --lb-* (design/tokens.css). Tokens only.
+   Motion is short and runs by default; the pause control (design/motion.css) shortens it without hiding anything. */
+
+/* Shell. */
+.kp-shell { background: radial-gradient(60rem 30rem at 100% 0, color-mix(in srgb, var(--lb-wine-700) 28%, transparent), transparent 70%) fixed, var(--lb-bg); }
+.kp-shell .kp-sidebar { background: var(--lb-surface); }
+.kp-shell .kp-link[aria-current='page'] { box-shadow: inset 3px 0 0 var(--lb-coral); }
+.kp-shell .kp-nav-group { color: var(--lb-muted); }
+.kp-shell .kp-main { padding-bottom: var(--space-16); }
+.kp-shell .kp-motion { padding-bottom: var(--space-24); color: var(--lb-muted); }
+
+/* Page titles: serif with the wine-to-coral wire under them. */
+.kp-shell .kp-page-header::after { content: ''; display: block; width: 4rem; height: 2px; margin-top: var(--space-4); background: linear-gradient(90deg, var(--lb-wine-500), var(--lb-coral)); }
+
+/* Cards: small windows with a lit top edge, as on the home. */
+.kp-shell :is(.kp-surface--main, .kp-surface--status, .kp-card) {
+  border-radius: var(--radius-3);
+  background: linear-gradient(90deg, var(--lb-wine-500), var(--lb-coral) 70%, transparent) top / 100% 2px no-repeat, var(--lb-surface);
+}
+.kp-shell .kp-state { border-radius: var(--radius-3); }
+.kp-shell .kp-surface--secondary, .kp-shell .kp-surface--technical { background: var(--lb-raised); }
+.kp-shell .kp-surface--instruction { border-left-color: var(--lb-coral); }
+
+/* Overview only: shader backdrop behind the greeting, under a scrim that keeps AA contrast. */
+.kp-ov-hero { position: relative; isolation: isolate; overflow: clip; margin-bottom: var(--space-6); padding: var(--space-8) var(--space-6); border: 1px solid var(--lb-line); border-radius: var(--radius-4); }
+.kp-ov-hero .lb-backdrop { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: radial-gradient(closest-side at 80% 0, color-mix(in srgb, var(--lb-wine-500) 55%, transparent), transparent), var(--lb-surface); }
+.kp-ov-hero .lb-backdrop canvas { display: block; width: 100%; height: 100%; }
+.kp-ov-hero .lb-backdrop::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--lb-bg) 62%, transparent); }
+.kp-shell .kp-ov-hero .kp-page-header { margin: 0; overflow-wrap: anywhere; }
+.kp-shell .kp-ov-hero .kp-page-desc { color: var(--lb-ink); }
+
+/* Icons in wine rings, like the nodes of the home. */
+.kp-shell .kp-ov-card-head .kp-ov-icon { box-sizing: content-box; padding: var(--space-2); border: 1px solid var(--lb-wine-500); border-radius: 50%; background: var(--lb-bg); color: var(--lb-coral); }
+
+/* Usage meter. */
+.kp-shell progress { appearance: none; width: 100%; height: 0.5rem; border: 0; border-radius: var(--radius-pill); overflow: hidden; background: var(--lb-raised); }
+.kp-shell progress::-webkit-progress-bar { background: var(--lb-raised); }
+.kp-shell progress::-webkit-progress-value { background: linear-gradient(90deg, var(--lb-wine-500), var(--lb-coral)); }
+.kp-shell progress::-moz-progress-bar { background: var(--lb-coral); }
+
+/* Targets of 44px or more. */
+.kp-shell .skip-link, .kp-shell :is(.ui-btn, .ui-tab, .kp-pill, .ac-chip, .ac-retry, .kp-copy-btn, .kp-license-copy, .kp-tut-input, .kp-tut-clear, .kp-tut-done-btn, .kp-video-btn, .kp-install-check, .kp-support-search input, .kp-video-rate select) { min-height: 2.75rem; }
+.kp-shell :is(.kp-assist, .kp-iconbtn, .kp-collapse, .ac-send, .ad-close, .kp-pill) { min-width: 2.75rem; min-height: 2.75rem; }
+.kp-shell .kp-collapse { width: 2.75rem; }
+.kp-shell :is(.kp-link, .kp-logout) { min-height: 2.75rem; }
+.kp-shell .kp-crumb a { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; min-width: 2.75rem; }
+.kp-shell .kp-pill { justify-content: center; }
+.kp-shell .kp-install-check { display: flex; align-items: center; gap: var(--space-2); }
+.kp-shell .kp-main :is(a:not([class]), a.underline, .kp-ov-text-link, .kp-billing-link, .kp-tut-link, .kp-tut-back, .kp-tut-next), .kp-shell .kp-settings-nav a {
+  display: inline-flex; align-items: center; min-height: 2.75rem; min-width: 2.75rem;
+}
+.kp-shell .kp-main :is(.kp-ov-text-link, .kp-tut-link, .kp-tut-back) { text-underline-offset: 0.3em; }
+
+/* Focus: coral, visible on every surface. */
+.kp-shell :is(a, button, input, select, textarea, summary, [role='tab'], [tabindex='0']):focus-visible { outline: 2px solid var(--lb-coral); outline-offset: 2px; }
+
+/* Short entrance for each page block. */
+.kp-shell .kp-main > * { animation: kp-rise var(--duration-slow) var(--ease-out) backwards; }
+@keyframes kp-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.kp-shell :is(.kp-surface--main, .kp-card) { transition: border-color var(--duration-fast) var(--ease); }
+@media (hover: hover) and (pointer: fine) {
+  .kp-shell :is(.kp-surface--main, .kp-card):hover { border-color: var(--lb-wine-500); }
+}
+.kp-shell .kp-crumbs, .kp-shell .kp-crumb { align-items: center; }
+/* Links inside running text: the box grows with padding, so the line spacing stays. */
+.kp-shell .kp-main :is(p, li p, .kp-callout-body) a:is(:not([class]), .underline, .kp-tut-link) { display: inline; min-height: 0; padding-block: 0.85rem; }
+/* Help center cards are links as a whole: only their title is underlined. */
+.kp-shell .kp-main a.kp-support-cat { text-decoration: none; }
+.kp-shell .kp-support-cat-title { text-decoration: underline; text-decoration-color: var(--lb-coral); text-underline-offset: 0.3em; }

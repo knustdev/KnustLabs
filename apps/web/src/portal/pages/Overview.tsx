@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../../components/Button';
+import { ShaderBackdrop } from '../../components/ShaderBackdrop';
 import { fetchDownloads, fetchLicense, fetchPayments, formatDate, planName, type DownloadCopy, type Entitlement, type LicenseInfo, type PaymentItem } from '../../lib/account';
 import { AssistantDock } from '../assistant/AssistantDock';
 import { EmptyState } from '../../components/EmptyState';
@@ -273,7 +274,10 @@ export function OverviewView({
 
   return (
     <>
-      <PageHeader title={lic?.licensee ? `Olá, ${lic.licensee}` : 'Olá'} description="Resumo do seu acesso e da sua conta." />
+      <div className="kp-ov-hero">
+        <ShaderBackdrop />
+        <PageHeader title={lic?.licensee ? `Olá, ${lic.licensee}` : 'Olá'} description="Resumo do seu acesso e da sua conta." />
+      </div>
 
       <div className="kp-ov-dash">
       <div className="kp-ov-col">
