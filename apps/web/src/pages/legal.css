@@ -1,0 +1,24 @@
+/* Legal pages in the Labs language. Long text on a solid panel, no shader behind it. */
+.legal-page .legal-toc { display: flex; flex-wrap: wrap; gap: var(--space-2); align-content: start; }
+.legal-page .legal-toc-title { inline-size: 100%; color: var(--lb-coral); }
+.legal-page .legal-toc-link { display: flex; align-items: center; min-height: 2.75rem; padding-inline: var(--space-4); border: 1px solid var(--lb-line); border-radius: var(--radius-pill); background: var(--lb-surface); color: var(--lb-muted); transition: color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease-out); }
+.legal-page .legal-toc-link:hover { color: var(--lb-ink); border-color: var(--lb-wine-500); }
+.legal-page .legal-toc-link.active { color: var(--lb-ink); border-color: var(--lb-wine-500); background: var(--lb-raised); }
+.legal-page .legal-toc-link:focus-visible { outline: 2px solid var(--lb-coral); outline-offset: 2px; }
+
+.legal-doc { position: relative; inline-size: 100%; max-width: 48rem; min-width: 0; overflow: clip; padding: var(--space-8) var(--space-6); background: var(--lb-surface); border: 1px solid var(--lb-line); border-radius: var(--radius-4); overflow-wrap: anywhere; }
+.legal-doc::before { content: ''; position: absolute; inset-inline: 0; top: 0; height: 2px; background: linear-gradient(90deg, var(--lb-wine-500), var(--lb-coral) 70%, transparent); }
+.legal-doc > .ui-h { font: var(--type-page); letter-spacing: var(--type-page-tracking); }
+.legal-doc section { padding-top: var(--space-8); border-top: 1px solid var(--lb-line); }
+.legal-doc section .ui-h { font: var(--type-card); }
+.legal-doc li::marker { color: var(--lb-coral); }
+
+@media (min-width: 56rem) {
+  .legal-page .legal-toc { display: grid; }
+  .legal-page .legal-toc-link { border-radius: var(--radius-2); }
+  .legal-page .legal-toc-link.active { box-shadow: inset 3px 0 0 var(--lb-coral); }
+  .legal-doc { padding: var(--space-12); }
+}
+@media (hover: hover) and (pointer: fine) { .legal-page .legal-toc-link:hover { transform: translateX(2px); } }
+/* Long text: headings stay put instead of following the scroll, so they never cross the paragraph below. */
+.legal-page .legal-doc section h2 { transform: none; opacity: 1; }

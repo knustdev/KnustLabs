@@ -44,3 +44,29 @@
   .site-menu-link:hover, .site-menu-link[aria-current='location'] { color: var(--offwhite); }
   .site-toggle[aria-expanded='true'] { border-color: var(--border-strong); }
 }
+
+/* Login, checkout and legal pages: the Labs language on the shared shell and primitives. Comes after the block above,
+   so the header and footer follow the Labs surfaces here while the portal keeps the ink ones. */
+:is(html:has(.auth-page), html:has(.checkout-page), html:has(.legal-page)) {
+  .site-header { background: color-mix(in srgb, var(--lb-bg) 90%, transparent); border-bottom-color: var(--lb-line); }
+  .site-header[data-solid='true'] { background: var(--lb-bg); }
+  .site-link { color: var(--lb-muted); }
+  .site-link:hover, .site-link[aria-current] { color: var(--lb-ink); }
+  .site-footer, .site-foot { background: var(--lb-surface); border-top-color: var(--lb-line); }
+  .ui-card { background: var(--lb-surface); border-color: var(--lb-line); }
+  .ui-input { background: var(--lb-bg); }
+  .ui-input:focus-visible { border-color: var(--lb-ink); box-shadow: inset 0 -2px 0 var(--lb-coral); }
+  .ui-notice { background: var(--lb-raised); border-color: var(--lb-line); }
+  .ui-btn { min-height: 2.75rem; }
+  .ui-btn.bg-accent { border: 1px solid transparent; }
+  .ui-eyebrow { color: var(--lb-coral); }
+  .ui-eyebrow::before { background: var(--lb-coral); }
+  /* Links inside the page get a 44px box; the underline follows the text instead of the box edge. */
+  main .ui-link { display: inline-flex; align-items: center; min-height: 2.75rem; border: 0; background: none; text-decoration: underline; text-decoration-color: var(--lb-coral); text-underline-offset: 0.3em; }
+  main .ui-link:hover { text-decoration-thickness: 2px; }
+  main .ui-link:focus-visible { outline: 2px solid var(--lb-coral); outline-offset: 2px; }
+}
+
+/* One decorative backdrop on login and checkout results, under a scrim; the content sits on opaque panels. */
+.auth-page { position: relative; isolation: isolate; overflow: clip; }
+.auth-page > .lb-backdrop::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--lb-bg) 55%, transparent), var(--lb-bg)); }

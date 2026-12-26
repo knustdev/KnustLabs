@@ -195,9 +195,9 @@ html:has(.checkout-page) {
   color: var(--ink);
 }
 
-/* Knust Labs home (/) and Setup landing (/setup): dark scope with the Labs palette (--lb-*). Scoped to the route
+/* Knust Labs home (/), Setup landing (/setup), login, checkout and legal pages: dark scope with the Labs palette (--lb-*). Scoped to the route
    container, so every other scope keeps its current values. Legacy names are remapped as the ink block above does. */
-html:has(.labs-home, .lp) {
+html:has(.labs-home, .lp, .auth-page, .checkout-page, .legal-page) {
   --lb-bg: #080708;
   --lb-surface: #100C0E;
   --lb-raised: #191417;

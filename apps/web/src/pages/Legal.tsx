@@ -2,6 +2,7 @@ import { Container } from '../components/Container';
 import { NavLink } from 'react-router-dom';
 import { Heading, TextLink } from '../components/Typography';
 import { PRIVACY } from '../content/privacy';
+import './legal.css';
 
 const DOCS = {
   termos: { title: 'Termos de uso', doc: 'Os termos de uso' },
@@ -13,7 +14,7 @@ const DOCS = {
 export function Legal({ kind }: { kind: keyof typeof DOCS }) {
   const { title, doc } = DOCS[kind];
   return (
-    <div className="site-page">
+    <div className="site-page legal-page">
       <Container>
         <div className="legal-layout">
           <nav aria-label="Documentos legais" className="legal-toc">
@@ -22,7 +23,7 @@ export function Legal({ kind }: { kind: keyof typeof DOCS }) {
               <NavLink viewTransition key={k} to={`/${k}`} className="legal-toc-link">{DOCS[k].title}</NavLink>
             ))}
           </nav>
-          <article className="site-prose">
+          <article className="site-prose legal-doc" data-enter="1">
             <Heading level={1}>{title}</Heading>
             {kind === 'privacidade' ? (
               <>
