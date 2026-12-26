@@ -4,7 +4,14 @@ import { isMotionPaused, subscribeMotion } from '../lib/motion';
 
 /** Decorative WebGL backdrop for the Labs sections. Raw WebGL, one full-screen quad, no three. */
 
-const MAX_PIXEL_RATIO = 1.5;
+const MAX_PIXEL_RATIO = 1;
+// A little under a thirtieth of a second, so a 60 Hz display draws every other frame despite timer jitter.
+const FRAME_MS = 1000 / 30 - 2;
+
+/** The drift is slow: thirty draws a second look the same as sixty at half the cost. */
+export function frameDue(now: number, last: number): boolean {
+  return now - last >= FRAME_MS;
+}
 
 /** Caps the device pixel ratio: the backdrop is soft, so retina density only costs GPU time. */
 export function backdropPixelRatio(dpr: number): number {
@@ -107,6 +114,7 @@ export function ShaderBackdrop() {
 
     const started = performance.now();
     let time = 0;
+    let drawnAt = -Infinity;
     let raf = 0;
     let inView = true;
     let disposed = false;
@@ -133,8 +141,12 @@ export function ShaderBackdrop() {
     const frame = (): void => {
       raf = 0;
       if (disposed) return;
-      time = (performance.now() - started) / 1000;
-      draw();
+      const now = performance.now();
+      if (frameDue(now, drawnAt)) {
+        drawnAt = now;
+        time = (now - started) / 1000;
+        draw();
+      }
       if (running()) raf = requestAnimationFrame(frame);
     };
 

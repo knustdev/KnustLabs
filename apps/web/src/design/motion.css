@@ -20,7 +20,7 @@ html[data-smooth] { scroll-behavior: smooth; }
 /* Scroll-linked headings (hooks/useScrollProgress writes --p); same on touch and desktop. Sideways and always opaque:
    sections near the end of a page never reach --p 1, so a title must be readable and clear of the text at any value.
    Public pages only, not the portal. */
-main section[data-scroll] h2:not(.kp-shell *) { transform: translate3d(calc((1 - var(--p, 1)) * -16px), 0, 0); }
+main section[data-scroll] h2:not(.kp-shell *):not(.labs-home *) { transform: translate3d(calc((1 - var(--p, 1)) * -16px), 0, 0); }
 html[data-motion='paused'] main section[data-scroll] h2 { transform: none; }
 /* The page title travels between routes. */
 #conteudo h1 { view-transition-name: page-title; }

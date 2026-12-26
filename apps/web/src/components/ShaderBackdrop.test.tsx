@@ -1,16 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { backdropPixelRatio, shouldAnimate, ShaderBackdrop } from './ShaderBackdrop';
+import { backdropPixelRatio, frameDue, shouldAnimate, ShaderBackdrop } from './ShaderBackdrop';
 
-describe('backdropPixelRatio', () => {
-  it('caps the device pixel ratio at 1.5 and never goes below 1', () => {
-    expect(backdropPixelRatio(1)).toBe(1);
-    expect(backdropPixelRatio(1.25)).toBe(1.25);
-    expect(backdropPixelRatio(2)).toBe(1.5);
-    expect(backdropPixelRatio(3)).toBe(1.5);
-    expect(backdropPixelRatio(0)).toBe(1);
-    expect(backdropPixelRatio(Number.NaN)).toBe(1);
+describe('backdrop cost', () => {
+  it('always draws at device pixel ratio 1: the backdrop is soft, so density only costs time', () => {
+    for (const dpr of [0, 1, 1.25, 2, 3, Number.NaN]) expect(backdropPixelRatio(dpr)).toBe(1);
+  });
+
+  it('draws at most about 30 times a second', () => {
+    expect(frameDue(1000, 1000 - 16.7)).toBe(false);
+    expect(frameDue(1000, 1000 - 33.4)).toBe(true);
+    expect(frameDue(1000, -Infinity)).toBe(true);
   });
 });
 

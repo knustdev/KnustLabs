@@ -73,7 +73,11 @@ export function drawAgentScreen(ctx: CanvasRenderingContext2D, state: AgentsStat
     const top = y + (compact ? 22 : 34);
     text(agent.name, left, top, 34 * u, palette.ink, 700);
     const status = agent.done ? AGENT_SCREEN.done : AGENT_SCREEN.working;
-    text(status, x + cardW - 24 * u, top, 23 * u, agent.done ? palette.coral : palette.muted, 600, 'right');
+    const statusColor = agent.done ? palette.coral : palette.muted;
+    // Compact: beside the name, because the travelling task crosses the right hand column of the cards.
+    ctx.font = `700 ${34 * u}px ${SCREEN_FONT}`;
+    if (compact) text(status, left + ctx.measureText(agent.name).width + 10, top, 23 * u, statusColor, 600);
+    else text(status, x + cardW - 24 * u, top, 23 * u, statusColor, 600, 'right');
     text(agent.task, left, y + (compact ? 51 : 76), compact ? 22 : 27, palette.coral, 600);
     if (compact) {
       text(agent.steps[Math.min(agent.step, agent.steps.length - 1)]!, left, y + 77, 20, palette.muted);
@@ -93,17 +97,18 @@ export function drawAgentScreen(ctx: CanvasRenderingContext2D, state: AgentsStat
   if (compact) text(AGENT_SCREEN.label, w / 2, h - 21, 19, palette.muted, 500, 'center');
 
   // The delivered task travelling to the next agent.
-  ctx.font = `600 ${22 * u}px ${SCREEN_FONT}`;
+  const chipSize = (compact ? 20 : 22) * u;
+  ctx.font = `600 ${chipSize}px ${SCREEN_FONT}`;
   for (const hand of state.handoffs) {
     const a = at(hand.from);
     const b = at(hand.to);
     const k = hand.k * hand.k * (3 - 2 * hand.k);
-    const chipW = ctx.measureText(hand.task).width + 48 * u;
+    const chipW = ctx.measureText(hand.task).width + (compact ? 28 : 48) * u;
     const cx = a.x + (b.x - a.x) * k + cardW - chipW / 2 - 24 * u;
     const cy = a.y + (b.y - a.y) * k + (compact ? 51 : 76) - Math.sin(Math.PI * k) * 28 * u;
     ctx.globalAlpha = Math.min(1, hand.k * 6, (1 - hand.k) * 6);
     box(cx - chipW / 2, cy - 21 * u, chipW, 42 * u, palette.wine, 21 * u);
-    text(hand.task, cx, cy, 22 * u, palette.ink, 600, 'center');
+    text(hand.task, cx, cy, chipSize, palette.ink, 600, 'center');
     ctx.globalAlpha = 1;
   }
 }

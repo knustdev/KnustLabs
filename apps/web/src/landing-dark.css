@@ -45,3 +45,4 @@ html[data-scene='dark'] :is(.lp2-num, .lp2-step-n, .lp2-stats dd, .site-foot-cla
 html[data-scene='dark'] .lp2-check { color: var(--signal-bright); }
 html[data-scene='dark'] .ui-input, html[data-scene='dark'] .ui-link { color: var(--ink); }
 html[data-scene='dark'] .lp :is(a, button):focus-visible { outline-color: var(--signal-bright); }
+html[data-scene='dark'] body::before { display: none; }
