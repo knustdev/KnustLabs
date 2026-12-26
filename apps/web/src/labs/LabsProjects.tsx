@@ -11,7 +11,7 @@ export function LabsProjects() {
       <div className="lb-section-inner">
         <p className="lb-eyebrow">{s.eyebrow}</p>
         <h2 id="projetos-titulo" className="lb-h2">{s.title}</h2>
-        <ul className="lb-cards lb-cards-5" data-reveal-group>
+        <ul className="lb-cards lb-screens" data-reveal-group>
           {PROJECTS.map((p) => (
             <li key={p.slug} className="lb-card lb-project" data-reveal>
               <LabsProjectArt slug={p.slug} />

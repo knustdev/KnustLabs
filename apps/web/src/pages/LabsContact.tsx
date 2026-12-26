@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { AppLink } from '../components/AppLink';
+import { ShaderBackdrop } from '../components/ShaderBackdrop';
 import '../labs/zod-csp';
 import { LEAD_SERVICES } from '@knust/validation/leads';
 import { Field } from '../components/Field';
@@ -8,6 +9,7 @@ import { CONTACT_PAGE as t, DETAIL_FIELDS, findService } from '../content/labs';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { createKeyTracker, errorsFor, initialValues, isService, submitLead, validateLead, type LeadErrors, type LeadFormValues } from '../labs/lead-form';
 import '../labs/labs-contact.css';
+import '../labs/labs-close.css';
 
 const fieldId = (name: string) => `lead-${name}`;
 const optional = (label: string) => `${label} ${t.optional}`;
@@ -98,7 +100,8 @@ export function LabsContact() {
 
   if (sentId) {
     return (
-      <section className="lb-page-hero">
+      <section className="lb-page-hero lb-contact-page">
+        <ShaderBackdrop />
         <div className="lb-section-inner lb-contact">
           <h1 id="lead-done" tabIndex={-1} className="lb-page-title">{t.done.heading}</h1>
           <p className="lb-lede">{t.done.protocol}: <strong className="lb-contact-id">{sentId}</strong></p>
@@ -113,11 +116,14 @@ export function LabsContact() {
 
   const details = values.service ? DETAIL_FIELDS[values.service] : [];
   return (
-    <section className="lb-page-hero">
-      <div className="lb-section-inner lb-contact">
-        <p className="lb-eyebrow">{t.eyebrow}</p>
-        <h1 className="lb-page-title">{t.heading}</h1>
-        <p className="lb-lede">{t.lede}</p>
+    <section className="lb-page-hero lb-contact-page">
+      <ShaderBackdrop />
+      <div className="lb-section-inner lb-contact lb-contact-split">
+        <div className="lb-contact-intro">
+          <p className="lb-eyebrow" data-enter>{t.eyebrow}</p>
+          <h1 className="lb-page-title" data-enter="2">{t.heading}</h1>
+          <p className="lb-lede" data-enter="3">{t.lede}</p>
+        </div>
         <form className="lb-contact-form" noValidate onSubmit={onSubmit}>
           {failure && <p id="lead-failure" role="alert" tabIndex={-1} className="lb-contact-failure">{failure}</p>}
           <fieldset className="lb-contact-fields" disabled={sending}>

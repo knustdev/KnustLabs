@@ -15,7 +15,7 @@ export function LabsServices() {
       <div className="lb-section-inner">
         <p className="lb-eyebrow">{s.eyebrow}</p>
         <h2 id="servicos-titulo" className="lb-h2">{s.title}</h2>
-        <ul ref={gridRef} className="lb-cards lb-cards-5" data-reveal-group>
+        <ul ref={gridRef} className="lb-lanes" data-reveal-group>
           {SERVICES.map((v) => (
             <li key={v.slug} className="lb-card" data-reveal data-glow>
               <LabsIcon name={v.slug} />

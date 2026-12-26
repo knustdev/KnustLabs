@@ -8,12 +8,14 @@ export function LabsDifferentials() {
   const s = DIFFERENTIALS_SECTION;
   return (
     <section id={s.id} tabIndex={-1} className="lb-section" aria-labelledby="diferenciais-titulo">
-      <div className="lb-section-inner">
-        <p className="lb-eyebrow">{s.eyebrow}</p>
-        <h2 id="diferenciais-titulo" className="lb-h2">{s.title}</h2>
-        <ul className="lb-problems" data-reveal-group>
+      <div className="lb-section-inner lb-aside">
+        <div className="lb-aside-head">
+          <p className="lb-eyebrow">{s.eyebrow}</p>
+          <h2 id="diferenciais-titulo" className="lb-h2">{s.title}</h2>
+        </div>
+        <ul className="lb-diffs" data-reveal-group>
           {DIFFERENTIALS.map((d) => (
-            <li key={d.slug} className="lb-problem" data-reveal>
+            <li key={d.slug} className="lb-diff" data-reveal>
               <LabsIcon name={d.slug} />
               <h3>{d.title}</h3>
               <p>{d.description}</p>
@@ -29,9 +31,11 @@ export function LabsFaq() {
   const s = FAQ_SECTION;
   return (
     <section id={s.id} tabIndex={-1} className="lb-section" aria-labelledby="perguntas-titulo">
-      <div className="lb-section-inner lb-faq">
-        <p className="lb-eyebrow">{s.eyebrow}</p>
-        <h2 id="perguntas-titulo" className="lb-h2">{s.title}</h2>
+      <div className="lb-section-inner lb-aside lb-faq">
+        <div className="lb-aside-head">
+          <p className="lb-eyebrow">{s.eyebrow}</p>
+          <h2 id="perguntas-titulo" className="lb-h2">{s.title}</h2>
+        </div>
         <Disclosure items={LABS_FAQ.map((f) => ({ id: f.id, title: f.question, content: <p>{f.answer}</p> }))} />
       </div>
     </section>

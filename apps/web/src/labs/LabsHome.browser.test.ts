@@ -88,6 +88,28 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     }
   }, 30000);
 
+  const inner = ['/servicos/automatizacao-de-processos', '/projetos/notascan', '/contato'];
+  test.each(
+    inner.flatMap((path) => [[path, 390, 844], [path, 844, 390], [path, 768, 900], [path, 1440, 900]] as const),
+  )('%s fits %i x %i with one backdrop canvas, 44px targets and no CSP violation', async (path, width, height) => {
+    const { context, page } = await openHome({ width, height }, 'no-preference');
+    try {
+      await page.goto(`${origin}${path}`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('main .lb-backdrop canvas', { timeout: 15000 });
+      expect(await page.locator('main canvas').count()).toBe(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      const small = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('main a.lb-btn, main a.lb-chip, main .lb-contact a.ui-link, main .lb-contact-consent label, main button, main select, main input:not([type="checkbox"]):not([name="website"])')]
+          .filter((el) => el.getBoundingClientRect().height < 44)
+          .map((el) => el.outerHTML.slice(0, 80)),
+      );
+      expect(small).toEqual([]);
+      expect(await cspViolations(page)).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
   const stage = '.lb-story-stage[data-running="true"]';
 
   test.each([

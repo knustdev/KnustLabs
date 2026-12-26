@@ -1,6 +1,6 @@
 /* Labs catalog: services and projects (home sections) plus the /servicos/:slug and /projetos/:slug pages. Tokens only. */
 
-/* Cards grid: 1 column, then 2, then a balanced 6-column track (3 + 2 centered in two rows). */
+/* Cards grid: 1 column, then 2, then a three tracks where a page asks for them. */
 .lb-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
 .lb-card {
   display: flex;
@@ -105,16 +105,11 @@ a.lb-chip:hover { border-color: var(--lb-coral); }
 
 @media (min-width: 40rem) {
   .lb-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .lb-cards-5 > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 @media (min-width: 64rem) {
   .lb-steps { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .lb-step { flex-direction: column; align-items: flex-start; }
   .lb-cards-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .lb-cards-5 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .lb-cards-5 > * { grid-column: span 2; }
-  .lb-cards-5 > :nth-child(n + 4) { grid-column: span 3; }
-  .lb-cards-5 > :last-child:nth-child(odd) { grid-column: span 3; }
   .lb-split { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-12); }
   .lb-project-hero { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); align-items: center; gap: var(--space-12); }
   .lb-page-hero { padding-block: var(--space-24) var(--space-12); }
@@ -137,3 +132,111 @@ a.lb-chip:hover { border-color: var(--lb-coral); }
   transition: opacity var(--duration-base) var(--ease);
   background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), color-mix(in srgb, var(--lb-coral) 16%, transparent), transparent 60%);
 }
+
+/* ---- Flow language of the home story: coral/wine trails ending in nodes, screens and panes. ---- */
+.lb-section-inner .lb-eyebrow { display: flex; align-items: center; gap: var(--space-3); }
+.lb-section-inner .lb-eyebrow::before {
+  content: '';
+  flex: none;
+  width: var(--space-12);
+  height: 0.5rem;
+  background:
+    radial-gradient(circle closest-side, var(--lb-coral) 90%, transparent) right center / 0.5rem 0.5rem no-repeat,
+    linear-gradient(90deg, transparent, var(--lb-wine-500)) left center / 100% 2px no-repeat;
+}
+
+/* Services: one lane per service (node, promise, what goes through it). The top trail draws in with the reveal. */
+.lb-lanes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
+.lb-lanes > .lb-card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: start; overflow: clip; }
+.lb-lanes .lb-card-title { font: var(--type-section); letter-spacing: var(--type-section-tracking); }
+.lb-lanes .lb-card-list { justify-self: stretch; }
+.lb-lanes .lb-card-list > li { padding: var(--space-2) var(--space-3) var(--space-2) var(--space-8); background: var(--lb-bg); border: 1px solid var(--lb-line); border-radius: var(--radius-2); }
+.lb-lanes .lb-card-list > li::before { inset-inline-start: var(--space-3); top: calc(50% - 0.25rem); width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--lb-wine-500); }
+.lb-lanes > .lb-card::after, .lb-screens > .lb-card::after, .lb-cta-panel::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--lb-wine-500), var(--lb-coral) 70%, transparent);
+  transform-origin: left;
+}
+html.js [data-reveal]:not(.is-in)::after { transform: scaleX(0); }
+.lb-lanes > .lb-card::after, .lb-screens > .lb-card::after, .lb-cta-panel::after { transition: transform var(--duration-reveal) var(--ease-out) var(--duration-base); }
+.lb-card .lb-icon, .lb-page-hero .lb-icon {
+  box-sizing: content-box;
+  padding: var(--space-3);
+  border: 1px solid var(--lb-wine-500);
+  border-radius: 50%;
+  background: var(--lb-bg);
+}
+
+/* Projects: notebook screens; the first one leads. */
+.lb-screens > .lb-card { position: relative; overflow: clip; }
+.lb-art-trail { stroke: var(--lb-coral); stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 2 8; animation: lb-trail 1.6s linear infinite; }
+.lb-art-base { fill: var(--lb-raised); stroke: var(--lb-wine-500); stroke-width: 1; }
+@keyframes lb-trail { to { stroke-dashoffset: -20; } }
+
+/* Inner pages: one shader backdrop per page, under a scrim that keeps AA contrast and fades into the page. */
+.lb-page-hero { position: relative; isolation: isolate; overflow: clip; }
+.lb-page-hero .lb-backdrop::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--lb-bg) 62%, transparent), var(--lb-bg)); }
+.lb-page-hero .lb-lede { color: var(--lb-ink); }
+.lb-project-hero .lb-art { max-width: 32rem; margin: 0 auto; }
+
+.lb-cards-3 > .lb-card { position: relative; padding-top: var(--space-12); }
+.lb-cards-3 > .lb-card::before {
+  content: '';
+  position: absolute;
+  inset-inline: var(--space-6);
+  top: var(--space-6);
+  height: 0.5rem;
+  background:
+    radial-gradient(circle closest-side, var(--lb-coral) 90%, transparent) left center / 0.5rem 0.5rem no-repeat,
+    linear-gradient(90deg, var(--lb-wine-500), transparent) left center / 100% 2px no-repeat;
+}
+
+/* Panes: small windows, like the notebook screens of the story. */
+.lb-pane { position: relative; padding: var(--space-12) var(--space-6) var(--space-6); background: var(--lb-surface); border: 1px solid var(--lb-line); border-radius: var(--radius-3); }
+.lb-pane::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: var(--space-8);
+  border-bottom: 1px solid var(--lb-line);
+  background:
+    radial-gradient(circle closest-side, var(--lb-coral) 90%, transparent) var(--space-4) center / 0.5rem 0.5rem no-repeat,
+    radial-gradient(circle closest-side, var(--lb-wine-500) 90%, transparent) var(--space-8) center / 0.5rem 0.5rem no-repeat,
+    var(--lb-raised);
+}
+.lb-pane > .lb-card-text:last-child { margin-bottom: 0; }
+.lb-pane .lb-h2 { font: var(--type-section); letter-spacing: var(--type-section-tracking); margin-bottom: var(--space-4); }
+
+/* Process: nodes on a wire, vertical on small screens, horizontal on wide ones. */
+.lb-step { position: relative; }
+.lb-step-num { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 1px solid var(--lb-wine-500); border-radius: 50%; background: var(--lb-bg); }
+.lb-step:not(:last-child)::after { content: ''; position: absolute; inset-inline-start: calc(var(--space-4) + 1.25rem); top: 100%; width: 2px; height: var(--space-3); background: var(--lb-wine-500); }
+
+.lb-cta-panel { position: relative; overflow: clip; background: linear-gradient(120deg, color-mix(in srgb, var(--lb-wine-700) 70%, var(--lb-surface)), var(--lb-surface) 75%); border-color: var(--lb-wine-500); }
+.lb-chip::before { content: ''; width: 0.5rem; height: 0.5rem; margin-inline-end: var(--space-2); border-radius: 50%; background: var(--lb-wine-500); }
+a.lb-chip:hover::before { background: var(--lb-coral); }
+
+@media (min-width: 40rem) {
+  .lb-screens > :first-child { grid-column: 1 / -1; }
+  .lb-lanes .lb-card-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 64rem) {
+  .lb-lanes > .lb-card { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: auto auto 1fr; column-gap: var(--space-8); padding: var(--space-8); }
+  .lb-lanes .lb-icon { grid-row: 1 / span 3; grid-column: 1; margin: 0; }
+  .lb-lanes .lb-card-title, .lb-lanes .lb-card-text, .lb-lanes .lb-card-link { grid-column: 2; }
+  .lb-lanes .lb-card-link { margin-top: 0; align-self: end; }
+  .lb-lanes .lb-card-list { grid-column: 3; grid-row: 1 / span 3; grid-template-columns: minmax(0, 1fr); align-self: center; margin: 0; }
+  .lb-screens > :first-child { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr; column-gap: var(--space-12); padding: var(--space-8); }
+  .lb-screens > :first-child > * { grid-column: 2; }
+  .lb-screens > :first-child > .lb-art { grid-column: 1; grid-row: 1 / -1; align-self: center; max-height: 18rem; margin: 0; }
+  .lb-screens > :first-child > .lb-card-link { align-self: end; justify-self: start; }
+  .lb-step:not(:last-child)::after { inset-inline-start: calc(var(--space-4) + 2.5rem); top: calc(var(--space-4) + 1.25rem); width: calc(100% - 2.5rem - var(--space-4) + var(--space-3)); height: 2px; }
+  .lb-bridge > :last-child::after { content: ''; position: absolute; top: 50%; right: 100%; width: var(--space-12); height: 2px; background: linear-gradient(90deg, var(--lb-wine-500), var(--lb-coral)); }
+}
+/* Headings inside panes and panels skip the scroll-linked offset: it would overlap the text right below. */
+main section[data-scroll] .lb-pane h2, main section[data-scroll] .lb-cta-panel h2 { transform: none; opacity: 1; }
