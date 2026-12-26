@@ -6,7 +6,7 @@ export const PRIVACY_EMAIL = 'knust.dev@gmail.com';
 
 export const PRIVACY: { title: string; updated: string; sections: PrivacySection[] } = {
   title: 'Política de privacidade',
-  updated: 'Última atualização: 22 de dezembro de 2026',
+  updated: 'Última atualização: 26 de dezembro de 2026',
   sections: [
     {
       title: '1. Quem somos',
@@ -101,14 +101,24 @@ export const PRIVACY: { title: string; updated: string; sections: PrivacySection
       ],
     },
     {
-      title: '12. Atualizações desta Política',
+      title: '12. Contato comercial iniciado pela Knust Labs',
+      body: [
+        'A Knust Labs também pode procurar empresas para apresentar serviços de tecnologia relacionados à atividade delas.',
+        'Para isso, usamos o nome da empresa, cidade, segmento, site e canais comerciais publicados pela própria empresa. As fontes são os sites das empresas e fontes públicas.',
+        'A base legal é o legítimo interesse (LGPD, art. 7º, IX). O contato é feito por e-mail ou pelo formulário do site da empresa, com revisão humana de cada mensagem.',
+        'Os dados são mantidos por até 12 meses após o último contato. Quem pede para não ser contatado entra numa lista de bloqueio, mantida somente com o dado necessário para respeitar o pedido.',
+        `Você pode saber a origem dos dados, acessá-los, corrigi-los, pedir a exclusão ou se opor ao contato pelo e-mail ${PRIVACY_EMAIL}, ou respondendo à mensagem. Também é possível procurar a ANPD.`,
+      ],
+    },
+    {
+      title: '13. Atualizações desta Política',
       body: [
         'Esta Política poderá ser atualizada para refletir mudanças operacionais, tecnológicas ou legais.',
         'A versão vigente será disponibilizada nesta página, acompanhada da respectiva data de atualização.',
       ],
     },
     {
-      title: '13. Contato',
+      title: '14. Contato',
       body: [
         'Para dúvidas, solicitações ou questões relacionadas à privacidade e à proteção de dados pessoais, entre em contato:',
         `Knust Labs. E-mail: ${PRIVACY_EMAIL}.`,
