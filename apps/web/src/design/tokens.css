@@ -152,8 +152,9 @@
 }
 
 
-/* Light home: white and wine on the Knust Labs home only (.lb-home). Wins over the dark Labs scope below by specificity. */
-html:has(.labs-home .lb-home) {
+/* Light Labs: white and wine on every page of the Labs shell (LabsLayout). Wins over the dark Labs scope below by
+   specificity. /setup, /entrar, /checkout, the legal pages and the customer area never match. */
+html:has(.labs-home > main) {
   --lb-bg: #FFFFFF;
   --lb-surface: #FBF8F8;
   --lb-raised: #F5EFF0;
@@ -163,6 +164,8 @@ html:has(.labs-home .lb-home) {
   --lb-ink: #1A1214;
   --lb-muted: #665B5E;
   --lb-line: #E6DCDE;
+  --border-strong: #8C7B80; /* contorno de controle: 3:1 no branco */
+  --lb-glow: #F3E2E6; /* realce atrás de painéis */
   --lb-on-wine: #FFFFFF;
   --on-accent: var(--lb-on-wine);
   --k-accent-text: var(--lb-on-wine);
@@ -236,6 +239,7 @@ html:has(.labs-home, .lp, .auth-page, .checkout-page, .legal-page, .kp-shell) {
   --lb-ink: #F5F1F2;
   --lb-muted: #A59A9E;
   --lb-line: var(--border);
+  --lb-glow: var(--lb-wine-700);
   --lb-on-wine: var(--lb-ink);
 
   --bg: var(--lb-bg);

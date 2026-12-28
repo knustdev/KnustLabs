@@ -110,6 +110,52 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     }
   }, 30000);
 
+  test.each(['/', '/contato', '/servicos/agentes-de-ia', '/servicos/desenvolvimento-web', '/projetos/notascan', '/nao-existe'])(
+    '%s is light, with readable text and visible field edges',
+    async (path) => {
+      const { context, page } = await openHome({ width: 1440, height: 900 }, 'no-preference');
+      try {
+        await page.goto(`${origin}${path}`, { waitUntil: 'networkidle' });
+        const result = await page.evaluate(() => {
+          type Rgba = [number, number, number, number];
+          const parse = (value: string): Rgba => {
+            const n = value.match(/[\d.]+/g)!.map(Number);
+            // color(srgb r g b / a), as color-mix() computes, uses 0 to 1.
+            const k = value.startsWith('color(') ? 255 : 1;
+            return [n[0]! * k, n[1]! * k, n[2]! * k, n[3] ?? 1];
+          };
+          const over = (top: Rgba, under: Rgba): Rgba => [0, 1, 2].map((i) => top[i]! * top[3] + under[i]! * (1 - top[3])).concat(1) as Rgba;
+          const lum = (c: Rgba) => {
+            const [r, g, b] = c.slice(0, 3).map((v) => (v! / 255 <= 0.03928 ? v! / 255 / 12.92 : ((v! / 255 + 0.055) / 1.055) ** 2.4));
+            return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+          };
+          const ratio = (a: Rgba, b: Rgba) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+          const root = getComputedStyle(document.documentElement);
+          const page = parse(root.backgroundColor);
+          /** Solid colors only, composited from the page down to the element. */
+          const behind = (el: Element | null): Rgba => (el && el !== document.documentElement ? over(parse(getComputedStyle(el).backgroundColor), behind(el.parentElement)) : page);
+          const low: string[] = [];
+          for (const el of document.querySelectorAll<HTMLElement>('body *')) {
+            if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())) continue;
+            if (!el.checkVisibility({ visibilityProperty: true }) || el.closest('[aria-hidden="true"], [inert], option, .lb-hp')) continue;
+            const got = ratio(over(parse(getComputedStyle(el).color), behind(el)), behind(el));
+            if (got < 4.5) low.push(`${got.toFixed(2)} ${el.outerHTML.slice(0, 80)}`);
+          }
+          const edges = [...document.querySelectorAll<HTMLElement>('main .ui-input')].map((el) => ratio(parse(getComputedStyle(el).borderTopColor), behind(el.parentElement)));
+          return { light: lum(page), low, edges, theme: document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content };
+        });
+        expect(result.light).toBeGreaterThan(0.9);
+        expect(result.low).toEqual([]);
+        for (const edge of result.edges) expect(edge).toBeGreaterThanOrEqual(3);
+        expect(result.theme.toLowerCase()).toMatch(/^#(fff|ffffff)$/);
+        expect(await cspViolations(page)).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    },
+    60000,
+  );
+
   test.each([
     [390, 844],
     [844, 390],

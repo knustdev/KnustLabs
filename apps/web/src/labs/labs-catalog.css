@@ -233,7 +233,7 @@ html.js [data-reveal]:not(.is-in)::after { transform: scaleX(0); }
 .lb-step-num { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 1px solid var(--lb-wine-500); border-radius: 50%; background: var(--lb-bg); }
 .lb-step:not(:last-child)::after { content: ''; position: absolute; inset-inline-start: calc(var(--space-4) + 1.25rem); top: 100%; width: 2px; height: var(--space-3); background: var(--lb-wine-500); }
 
-.lb-cta-panel { position: relative; overflow: clip; background: linear-gradient(120deg, color-mix(in srgb, var(--lb-wine-700) 70%, var(--lb-surface)), var(--lb-surface) 75%); border-color: var(--lb-wine-500); }
+.lb-cta-panel { position: relative; overflow: clip; background: linear-gradient(120deg, color-mix(in srgb, var(--lb-glow) 70%, var(--lb-surface)), var(--lb-surface) 75%); border-color: var(--lb-wine-500); }
 .lb-chip::before { content: ''; width: 0.5rem; height: 0.5rem; margin-inline-end: var(--space-2); border-radius: 50%; background: var(--lb-wine-500); }
 a.lb-chip:hover::before { background: var(--lb-coral); }
 

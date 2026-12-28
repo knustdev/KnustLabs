@@ -18,6 +18,16 @@ export function LabsLayout() {
     const target = legacySetupTarget(hash);
     if (target) navigate(target, { replace: true });
   }, [hash, navigate]);
+  // The browser chrome follows the light pages; the other routes keep the value from index.html.
+  useEffect(() => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!meta) return;
+    const before = meta.content;
+    meta.content = getComputedStyle(document.documentElement).getPropertyValue('--lb-bg').trim();
+    return () => {
+      meta.content = before;
+    };
+  }, []);
   return (
     <div className="labs-home">
       <SkipLink target="conteudo" />
