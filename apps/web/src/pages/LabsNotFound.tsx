@@ -12,7 +12,7 @@ export function LabsNotFound() {
         <h1 id="nao-encontrada-titulo" className="lb-h2">Página não encontrada</h1>
         <p className="lb-lede">O endereço não existe ou foi movido.</p>
         <div className="lb-actions">
-          <AppLink to="/" className="lb-btn lb-btn-light">Voltar ao início</AppLink>
+          <AppLink to="/" className="lb-btn lb-btn-primary">Voltar ao início</AppLink>
         </div>
       </div>
     </section>
