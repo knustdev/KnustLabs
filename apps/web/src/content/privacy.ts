@@ -6,7 +6,7 @@ export const PRIVACY_EMAIL = 'knust.dev@gmail.com';
 
 export const PRIVACY: { title: string; updated: string; sections: PrivacySection[] } = {
   title: 'Política de privacidade',
-  updated: 'Última atualização: 26 de dezembro de 2026',
+  updated: 'Última atualização: 28 de dezembro de 2026',
   sections: [
     {
       title: '1. Quem somos',
@@ -96,7 +96,10 @@ export const PRIVACY: { title: string; updated: string; sections: PrivacySection
     {
       title: '11. Cookies e tecnologias semelhantes',
       body: [
-        'O site poderá utilizar cookies e tecnologias semelhantes necessários ao funcionamento e à segurança da plataforma. Usamos o armazenamento do navegador para manter a sessão de login e preferências de uso da área do cliente.',
+        'O site poderá utilizar cookies e tecnologias semelhantes necessários ao funcionamento e à segurança da plataforma. Hoje usamos o armazenamento do navegador em duas categorias:',
+        ['Essencial: manter a sessão de login enquanto a aba está aberta.', 'Preferências: pausa das animações, ajustes e listas da área do cliente, ponto em que você parou nos vídeos e a sua escolha no aviso de cookies.'],
+        'Não usamos ferramentas de análise, publicidade ou rastreamento.',
+        'No aviso de cookies você pode aceitar ou recusar itens opcionais, que hoje não existem. A escolha pode ser mudada a qualquer momento em "Preferências de cookies", no rodapé das páginas.',
         'Caso sejam implementadas ferramentas adicionais de análise, publicidade ou rastreamento, suas finalidades e condições de utilização deverão ser informadas ao titular, com os mecanismos de escolha e consentimento aplicáveis.',
       ],
     },

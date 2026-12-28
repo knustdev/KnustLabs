@@ -13,6 +13,8 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
   let fixtureDir: string | undefined;
   let server: PreviewServer | undefined;
   let browser: Browser | undefined;
+  /** A context that still has to answer the cookie banner; `browser.newContext` answers it beforehand. */
+  let firstVisit: Browser['newContext'];
   let origin = '';
   let csp = '';
 
@@ -43,6 +45,13 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
       headless: true,
       args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     });
+    // The other tests are not about cookies: seed a choice so the banner never intercepts their clicks.
+    firstVisit = browser.newContext.bind(browser);
+    browser.newContext = async (options) => {
+      const context = await firstVisit(options);
+      await context.addInitScript("localStorage.setItem('knust-cookie-consent', 'rejected')");
+      return context;
+    };
   }, 60000);
 
   afterAll(async () => {
@@ -944,6 +953,79 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
       expect(boxes.map((b) => [b.inside, b.clipped, b.height >= 44])).toEqual([[true, false, true], [true, false, true]]);
       expect(boxes[0]!.top).toBe(boxes[1]!.top);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
+  const banner = '.cookie-banner';
+  const stored = (page: Page) => page.evaluate(() => localStorage.getItem('knust-cookie-consent'));
+
+  test.each([
+    [390, 844],
+    [1440, 900],
+  ])('cookie banner: light, equal choices, persists and reopens from the footer at %i x %i', async (width, height) => {
+    const context = await firstVisit({ viewport: { width, height } });
+    try {
+      const page = await context.newPage();
+      await page.goto(`${origin}/`, { waitUntil: 'networkidle' });
+      await page.locator(banner).waitFor();
+      expect(await page.locator(banner).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(255, 255, 255)');
+      const looks = await page.locator(`${banner} button`).evaluateAll((els) => els.map((el) => {
+        const { backgroundColor, color, borderTopColor } = getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        return [backgroundColor, color, borderTopColor, Math.round(r.width), Math.round(r.height), r.height >= 44].join();
+      }));
+      expect(looks).toHaveLength(2);
+      expect(looks[0]).toBe(looks[1]);
+      expect(looks[0]).toContain('true');
+      await page.getByRole('button', { name: 'Recusar' }).click();
+      expect(await page.locator(banner).count()).toBe(0);
+      expect(await stored(page)).toBe('rejected');
+      await page.reload({ waitUntil: 'networkidle' });
+      expect(await page.locator(banner).count()).toBe(0);
+      const reopen = page.getByRole('button', { name: 'Preferências de cookies' });
+      await reopen.focus();
+      await reopen.press('Enter');
+      expect(await page.evaluate(() => document.activeElement?.className)).toBe('cookie-banner');
+      await page.keyboard.press('Tab');
+      await page.getByRole('button', { name: 'Aceitar' }).press('Enter');
+      expect(await stored(page)).toBe('accepted');
+      expect(await reopen.evaluate((el) => el === document.activeElement)).toBe(true);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
+  test('cookie banner leaves the form button and the footer reachable on a phone', async () => {
+    const context = await firstVisit({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    try {
+      const page = await context.newPage();
+      await page.goto(`${origin}/contato`, { waitUntil: 'networkidle' });
+      const top = () => page.locator(banner).evaluate((el) => el.getBoundingClientRect().top);
+      const submit = page.locator('main button[type="submit"]');
+      await submit.focus();
+      await expect.poll(async () => (await submit.boundingBox())!.y + (await submit.boundingBox())!.height - (await top())).toBeLessThanOrEqual(0);
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await expect.poll(async () => {
+        const box = (await page.locator('.lb-footer-inner').boundingBox())!;
+        return box.y + box.height - (await top());
+      }).toBeLessThanOrEqual(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
+  test('cookie banner is light on the dark login page and works with storage blocked', async () => {
+    const context = await firstVisit({ viewport: { width: 390, height: 844 } });
+    try {
+      await context.addInitScript("Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } })");
+      const page = await context.newPage();
+      await page.goto(`${origin}/entrar`, { waitUntil: 'networkidle' });
+      expect(await page.locator(banner).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(255, 255, 255)');
+      await page.getByRole('button', { name: 'Aceitar' }).click();
+      expect(await page.locator(banner).count()).toBe(0);
     } finally {
       await context.close();
     }

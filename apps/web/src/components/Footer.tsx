@@ -2,6 +2,7 @@ import { FOOTER_LINKS, NAV } from '../content/landing';
 import { AppLink } from './AppLink';
 import { buttonClasses } from './Button';
 import { Container } from './Container';
+import { CookiePreferencesButton } from './CookieBanner';
 import { MotionToggle } from './MotionToggle';
 import { Wordmark } from './Wordmark';
 import { Heading, TextLink } from './Typography';
@@ -47,6 +48,7 @@ export function Footer() {
           <span>© {new Date().getFullYear()} Knust Labs</span>
           <span>Knust AI Setup</span>
           <MotionToggle />
+          <CookiePreferencesButton />
           <span>
             Modelo 3D: Human Base Meshes, Blender Studio (Dan Ulrich),{' '}
             <TextLink href="https://creativecommons.org/publicdomain/zero/1.0/deed.pt-br">CC0</TextLink>, modificado
