@@ -17,14 +17,13 @@ import {
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { sceneOf } from '../story/storyProgress';
-import { fitDistance, LID_OPEN, lidAngle, OPEN_SECONDS, screenGlow } from './notebookMotion';
+import { fitDistance, INTRO_END, LID_OPEN, lidAngle, screenAt, screenGlow, SOLVE_SECONDS } from './notebookMotion';
 import { drawStoryScreen, SCREEN_FONT, SCREEN_SIZE, storyScreenState, type ScreenPalette } from './storyScreen';
 
 export interface NotebookScene {
   setPaused(paused: boolean): void;
-  /** Story position from the page scroll: it picks the screen and the pose of the notebook. */
-  setStory(pos: number): void;
+  /** The active slide of the home carousel: its screen plays from chaos to solved and the notebook turns with it. */
+  setSlide(slide: number): void;
   dispose(): void;
 }
 
@@ -41,15 +40,10 @@ const MODEL_URL = '/models/notebook.glb';
 const FOV = 24;
 /** Camera height above the notebook, in radians. */
 const ELEVATION = 0.3;
-/** Turn of the notebook at rest in each scene, towards the copy; smaller when it sits under the copy. */
+/** Turn of the notebook at rest (opening, then each slide), towards the copy; smaller when it sits under the copy. */
 const POSES = { wide: [-0.38, -0.2, -0.3, -0.2, -0.12], narrow: [-0.22, -0.12, -0.18, -0.12, -0.08] };
-/** Seconds between frames once nothing but the screen is changing. */
-const IDLE_SECONDS = 0.1;
-/** Seconds between repaints of the screen: while the story moves, and while only time does. */
-const PAINT_MOVING = 0.033;
-const PAINT_IDLE = 0.09;
-/** Screen time of the still frame shown while motion is paused. */
-const STILL_SECONDS = 5;
+/** Seconds between repaints of the screen. */
+const PAINT_SECONDS = 0.033;
 
 /** Soft dark pool under the base: reads as contact with a surface on the light (white) home page. */
 function contactShadow(): CanvasTexture {
@@ -64,9 +58,9 @@ function contactShadow(): CanvasTexture {
 }
 
 /**
- * Appends one canvas to `host` and draws the notebook: it opens by time, then its screen follows the story. Frames
- * stop while the host is off screen, the tab is hidden, motion is paused or a chapter is at rest. The state is mirrored
- * on `host.dataset` (lid angle, frames drawn, screen content, story position) so it can be checked from outside. Resolves to undefined when aborted, and
+ * Appends one canvas to `host` and draws the notebook: it opens by time, then its screen follows the slides. Frames
+ * stop while the host is off screen, the tab is hidden, motion is paused or a slide is solved. The state is mirrored
+ * on `host.dataset` (lid angle, frames drawn, scene and its progress) so it can be checked from outside. Resolves to undefined when aborted, and
  * rejects if the context is lost during the setup; both free the renderer without waiting for a pending compile.
  */
 export async function createNotebookScene(host: HTMLElement, { onFail, signal }: NotebookSceneOptions): Promise<NotebookScene | undefined> {
@@ -93,7 +87,7 @@ export async function createNotebookScene(host: HTMLElement, { onFail, signal }:
     signal.throwIfAborted();
     const scene = await Promise.race([assemble(host, canvas, renderer, cleanups, { onFail, signal }), interrupted]);
     signal.throwIfAborted();
-    return { setPaused: scene.setPaused, setStory: scene.setStory, dispose };
+    return { setPaused: scene.setPaused, setSlide: scene.setSlide, dispose };
   } catch (err) {
     dispose();
     if (signal.aborted) return undefined;
@@ -220,11 +214,12 @@ async function assemble(
   let painted = -Infinity;
   const portrait = () => window.matchMedia('(orientation: portrait)').matches;
   let narrow = portrait();
-  /** Story position asked by the page, and the one on the notebook, easing towards it. */
-  let aimPos = 0;
-  let pos = 0;
-  const pose = () => POSES[narrow ? 'narrow' : 'wide'][sceneOf(pos)]!;
-  let restYaw = pose();
+  let slide = 0;
+  /** Clock time at which the active slide started to play. */
+  let slideStart = INTRO_END;
+  const shown = () => (paused ? { scene: slide + 1, k: 1, seconds: elapsed } : screenAt(elapsed, slide, slideStart));
+  const pose = () => POSES[narrow ? 'narrow' : 'wide'][elapsed < slideStart && !paused ? 0 : slide + 1]!;
+  let restYaw = POSES[narrow ? 'narrow' : 'wide'][0]!;
   /** Where the pointer or the finger is turning the notebook, and where it is now. */
   const aim = { yaw: 0, pitch: 0 };
   const tilt = { yaw: 0, pitch: 0 };
@@ -232,26 +227,22 @@ async function assemble(
   let onScreen = !('IntersectionObserver' in window);
   let ready = false;
   let raf = 0;
-  let timer = 0;
   let last = 0;
   let frames = 0;
   let dragFrom: { x: number; yaw: number } | undefined;
   let stopped = false;
 
-  /** Paused shows each scene solved, whatever the scroll. */
-  const shown = () => (paused ? sceneOf(aimPos) + 0.999 : pos);
-
   const paint = (): void => {
-    const time = Math.max(0, elapsed - OPEN_SECONDS);
     painted = elapsed;
-    const state = storyScreenState(shown(), time);
-    drawStoryScreen(ctx, state, palette);
+    const { scene, k, seconds } = shown();
+    drawStoryScreen(ctx, storyScreenState(scene, k, seconds), palette);
     texture.needsUpdate = true;
-    host.dataset.screen = `${state.scene}:${state.newest}`;
+    host.dataset.scene = String(scene);
+    host.dataset.k = k.toFixed(2);
   };
 
   const draw = (): void => {
-    if (elapsed - painted >= (pos !== aimPos ? PAINT_MOVING : PAINT_IDLE)) paint();
+    if (elapsed - painted >= PAINT_SECONDS) paint();
     const angle = lidAngle(elapsed);
     lid.rotation.x = (-angle * Math.PI) / 180;
     screenMaterial.color.setScalar(screenGlow(elapsed));
@@ -275,33 +266,25 @@ async function assemble(
     renderer.render(stage, camera);
     host.dataset.lid = angle.toFixed(1);
     host.dataset.yaw = tilt.yaw.toFixed(3);
-    host.dataset.story = pos.toFixed(2);
     host.dataset.frames = String(++frames);
   };
 
   const running = () => ready && !stopped && !paused && onScreen && !document.hidden && !failed;
   const busy = () =>
-    elapsed < OPEN_SECONDS ||
+    elapsed < slideStart + SOLVE_SECONDS ||
     !!dragFrom ||
-    pos !== aimPos ||
     Math.abs(pose() - restYaw) > 0.002 ||
     Math.abs(aim.yaw - tilt.yaw) > 0.002 ||
     Math.abs(aim.pitch - tilt.pitch) > 0.002;
 
   const halt = (): void => {
     cancelAnimationFrame(raf);
-    clearTimeout(timer);
-    raf = timer = 0;
+    raf = 0;
   };
   /** The only place a frame is asked for: whatever was pending is cancelled first, so there is one loop at most. */
-  const schedule = (idle = false): void => {
+  const schedule = (): void => {
     halt();
-    if (!idle) raf = requestAnimationFrame(step);
-    else
-      timer = window.setTimeout(() => {
-        timer = 0;
-        schedule();
-      }, IDLE_SECONDS * 1000);
+    raf = requestAnimationFrame(step);
   };
   const step = (now: number): void => {
     raf = 0;
@@ -313,18 +296,13 @@ async function assemble(
     const k = 1 - Math.exp(-dt * 6);
     tilt.yaw += (aim.yaw - tilt.yaw) * k;
     tilt.pitch += (aim.pitch - tilt.pitch) * k;
-    pos += (aimPos - pos) * (1 - Math.exp(-dt * 10));
-    if (Math.abs(aimPos - pos) < 0.002) pos = aimPos;
     restYaw += (pose() - restYaw) * k;
     draw();
-    // Every display frame while something moves; about ten a second while the hero screen changes by itself.
-    if (busy() || sceneOf(pos) === 0) schedule(!busy());
-    else {
-      // A chapter at rest: paint it as it ends and ask for no more frames until something wakes the loop.
-      painted = -Infinity;
-      draw();
-      last = 0;
-    }
+    if (busy()) return schedule();
+    // A solved slide at rest: paint it as it ends and ask for no more frames until something wakes the loop.
+    painted = -Infinity;
+    draw();
+    last = 0;
   };
   const update = (): void => {
     halt();
@@ -332,7 +310,7 @@ async function assemble(
     last = 0;
     schedule();
   };
-  /** Covers both the idle timer and a loop asleep on a resting chapter. */
+  /** Restarts a loop asleep on a solved slide. */
   const wake = (): void => {
     if (!raf && running()) schedule();
   };
@@ -420,10 +398,10 @@ async function assemble(
     setPaused(next: boolean): void {
       paused = next;
       if (paused) {
-        // Paused shows the finished picture: lid open, the current scene solved.
-        elapsed = Math.max(elapsed, OPEN_SECONDS + STILL_SECONDS);
+        // Paused shows the finished picture: lid open, the current slide solved.
+        elapsed = Math.max(elapsed, INTRO_END + SOLVE_SECONDS);
+        slideStart = Math.min(slideStart, elapsed - SOLVE_SECONDS);
         aim.yaw = aim.pitch = tilt.yaw = tilt.pitch = 0;
-        pos = aimPos;
         restYaw = pose();
         dragFrom = undefined;
         painted = -Infinity;
@@ -431,16 +409,15 @@ async function assemble(
       }
       update();
     },
-    setStory(next: number): void {
-      const scene = sceneOf(aimPos);
-      aimPos = next;
+    setSlide(next: number): void {
+      if (next === slide) return;
+      slide = next;
+      // A slide picked during the opening cuts the pending pile short.
+      slideStart = paused ? elapsed - SOLVE_SECONDS : elapsed;
+      painted = -Infinity;
       if (!paused) return wake();
-      pos = next;
       restYaw = pose();
-      if (ready && sceneOf(next) !== scene) {
-        painted = -Infinity;
-        draw();
-      }
+      if (ready) draw();
     },
   };
 }

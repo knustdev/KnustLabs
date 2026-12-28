@@ -172,8 +172,8 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
       // On portrait the box sits under the buttons: it only runs once on screen.
       await page.locator('.lb-nb-stage').scrollIntoViewIfNeeded();
       await expect.poll(() => lid(page), { timeout: 20000 }).toBe(110);
-      const screen = (await data(page)).screen;
-      await expect.poll(async () => (await data(page)).screen, { timeout: 15000 }).not.toBe(screen);
+      // The pending pile gives way to the first slide, which ends solved.
+      await expect.poll(async () => (await data(page)).scene, { timeout: 15000 }).not.toBe('0');
       for (const y of [200, 0, 400]) {
         await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
         await page.waitForTimeout(200);
@@ -184,42 +184,113 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     }
   }, 60000);
 
+  const active = (page: Page) => page.locator('.lb-track').getAttribute('data-index');
+  /** Scrolls the carousel into view without leaving a mouse over it or a keyboard focus in it. */
+  const toCarousel = (page: Page) => page.locator('.lb-slides').scrollIntoViewIfNeeded();
+
   test.each([
     [390, 844],
     [1440, 900],
-  ])('each chapter keeps the notebook on screen and rests without frames at %i x %i', async (width, height) => {
+  ])('the slides drive the notebook, which rests without frames once solved, at %i x %i', async (width, height) => {
     const { context, page } = await openHome({ width, height }, 'no-preference');
     try {
       await page.waitForSelector(stage, { timeout: 15000 });
-      // The scene only draws on screen: on portrait the box starts below the buttons.
       await page.locator('.lb-nb-stage').scrollIntoViewIfNeeded();
       await expect.poll(() => lid(page), { timeout: 20000 }).toBe(110);
-      const read = (scene: number, k: number) =>
-        page.evaluate(([index, at]) => {
-          const r = document.querySelector(`.lb-scene[data-scene="${index}"]`)!.getBoundingClientRect();
-          window.scrollTo({ top: window.scrollY + r.top - window.innerHeight * 0.75 + at! * r.height, behavior: 'instant' });
-        }, [scene, k]);
-      for (const scene of [1, 2, 3, 4]) {
-        await read(scene, 0.5);
-        await expect.poll(async () => Math.floor(Number((await data(page)).story)), { timeout: 15000 }).toBe(scene);
-        const box = (await page.locator('.lb-nb-stage').boundingBox())!;
-        expect(box.y).toBeGreaterThanOrEqual(0);
-        expect(box.y + box.height).toBeLessThanOrEqual(height + 1);
+      for (const slide of [1, 2, 3, 0]) {
+        await page.locator('.lb-dot').nth(slide).click();
+        await page.locator('.lb-nb-stage').scrollIntoViewIfNeeded();
+        expect(await active(page)).toBe(String(slide));
+        await expect.poll(async () => (await data(page)).scene, { timeout: 15000 }).toBe(String(slide + 1));
+        expect(await page.locator('.lb-slide:not([inert])').getAttribute('aria-label')).toBe(`${slide + 1} de 4`);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
       }
-      // A chapter at rest draws nothing.
-      await read(1, 0.99);
+      const small = await page.locator('.lb-carousel button').evaluateAll((els) =>
+        els.map((el) => el.getBoundingClientRect()).filter((r) => r.width < 44 || r.height < 44).length,
+      );
+      expect(small).toBe(0);
+      await expect.poll(async () => (await data(page)).k, { timeout: 20000 }).toBe('1.00');
+      await page.locator('.lb-carousel-pause').click();
       await expect.poll(() => drawnWhileWaiting(page), { timeout: 30000 }).toBe(0);
-      // Paused, scrolling still changes what the screen shows.
-      await page.locator('.lb-nb-toggle').click();
-      const screen = (await data(page)).screen;
-      await read(3, 0.5);
-      await expect.poll(async () => (await data(page)).screen, { timeout: 15000 }).not.toBe(screen);
       expect(await cspViolations(page)).toEqual([]);
     } finally {
       await context.close();
     }
   }, 90000);
+
+  test('headline, notebook and carousel fit a 1440 x 900 screen', async () => {
+    const { context, page } = await openHome({ width: 1440, height: 900 }, 'no-preference');
+    try {
+      const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
+      const bar = await box('.lb-carousel-bar');
+      expect(bar.y + bar.height).toBeLessThanOrEqual(900);
+      expect((await box('.lb-story h1')).y).toBeGreaterThanOrEqual(0);
+      expect((await box('.lb-nb-stage')).height).toBeGreaterThanOrEqual(300);
+    } finally {
+      await context.close();
+    }
+  }, 60000);
+
+  test('slides advance alone, and hover, keyboard focus, a hidden tab and the pause button hold them', async () => {
+    const { context, page } = await openHome({ width: 1440, height: 900 }, 'no-preference');
+    const still = async () => {
+      const before = await active(page);
+      await page.waitForTimeout(7000);
+      expect(await active(page)).toBe(before);
+    };
+    try {
+      await toCarousel(page);
+      await expect.poll(() => active(page), { timeout: 12000 }).toBe('1');
+      await page.locator('.lb-slides').hover();
+      await still();
+      await page.mouse.move(0, 0);
+      await page.locator('.lb-dot').first().focus();
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('End');
+      expect(await active(page)).toBe('3');
+      await page.keyboard.press('ArrowRight');
+      expect(await active(page)).toBe('0');
+      await still();
+      await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+      const setHidden = (hidden: boolean) =>
+        page.evaluate((value) => {
+          Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
+          document.dispatchEvent(new Event('visibilitychange'));
+        }, hidden);
+      await setHidden(true);
+      await still();
+      await setHidden(false);
+      await page.locator('.lb-carousel-pause').click();
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+      await still();
+    } finally {
+      await context.close();
+    }
+  }, 90000);
+
+  test('a finger drag moves one slide on a phone', async () => {
+    const { context, page } = await openHome({ width: 390, height: 844 }, 'no-preference');
+    try {
+      await toCarousel(page);
+      const drag = async (from: number, to: number) => {
+        const slides = page.locator('.lb-slides');
+        const init = { pointerType: 'touch', isPrimary: true, pointerId: 7, clientY: 10 };
+        await slides.dispatchEvent('pointerdown', { ...init, clientX: from });
+        await slides.dispatchEvent('pointermove', { ...init, clientX: to });
+        await slides.dispatchEvent('pointerup', { ...init, clientX: to });
+      };
+      await drag(300, 100);
+      expect(await active(page)).toBe('1');
+      await drag(100, 300);
+      expect(await active(page)).toBe('0');
+      await drag(200, 190);
+      expect(await active(page)).toBe('0');
+      expect(await cspViolations(page)).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  }, 60000);
 
   test('the hours calculator answers without any CSP violation', async () => {
     const { context, page } = await openHome({ width: 390, height: 844 }, 'no-preference');
@@ -237,24 +308,27 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     }
   }, 60000);
 
-  test('frames stop off screen and on a hidden tab', async () => {
+  test('no frames are drawn off screen or on a hidden tab', async () => {
     const { context, page } = await openHome({ width: 1440, height: 900 }, 'no-preference');
     try {
       await page.waitForSelector(stage, { timeout: 15000 });
       await expect.poll(() => lid(page), { timeout: 20000 }).toBe(110);
+      // Changes the slide from script, so neither the page scroll nor the focus moves.
+      const next = () => page.evaluate(() => document.querySelector<HTMLElement>('[data-carousel-next]')!.click());
       await page.evaluate(() => document.getElementById('perguntas')!.scrollIntoView({ behavior: 'instant' }));
+      await next();
       expect(await drawnWhileWaiting(page)).toBe(0);
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-      const back = await frames(page);
-      await expect.poll(() => frames(page), { timeout: 10000 }).toBeGreaterThan(back);
       const setHidden = (hidden: boolean) =>
         page.evaluate((value) => {
           Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
           document.dispatchEvent(new Event('visibilitychange'));
         }, hidden);
       await setHidden(true);
+      await next();
       expect(await drawnWhileWaiting(page)).toBe(0);
       await setHidden(false);
+      await next();
       const shown = await frames(page);
       await expect.poll(() => frames(page), { timeout: 10000 }).toBeGreaterThan(shown);
     } finally {
@@ -321,7 +395,7 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
         )
         .toBe(true);
       expect(await lid(page)).toBe(110);
-      expect((await data(page)).screen).not.toBe('');
+      expect((await data(page)).scene).toBe('1');
       expect(await drawnWhileWaiting(page)).toBe(0);
       const canvas = page.locator('.lb-nb-stage canvas');
       // Page clip, so the same area can be captured with the canvas hidden.

@@ -37,6 +37,9 @@ export const STORY_CHAPTERS = [
 
 export const STORY_LABELS = { before: 'Hoje', after: 'Depois' } as const;
 
+/** Names read by assistive technology on the carousel and its arrows. */
+export const STORY_CAROUSEL = { label: 'Da tarefa manual ao automático', previous: 'Slide anterior', next: 'Próximo slide' } as const;
+
 export const STORY_TURN = {
   title: 'Agora roda sozinho.',
   text: 'A tarefa repetida sai da sua mesa. As exceções continuam com a sua equipe.',

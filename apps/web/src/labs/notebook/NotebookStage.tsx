@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { MotionToggle } from '../../components/MotionToggle';
 import { webglAvailable } from '../../lib/env';
 import { isMotionPaused, subscribeMotion } from '../../lib/motion';
-import type { StoryStore } from '../story/storyProgress';
 import type { NotebookScene } from './notebookScene';
 import './notebook.css';
 
 export interface NotebookStageProps {
-  /** Story position from the Labs home scroll: the scene follows it. */
-  story?: StoryStore;
+  /** Active slide of the home carousel: the screen follows it. */
+  slide?: number;
 }
 
 /** A scene that is not drawing by then never will for this visitor: show the still image instead of an empty box. */
@@ -36,9 +34,16 @@ const transitionsDone = (): Promise<unknown> =>
  * The hero notebook. The box is reserved by CSS; the WebGL scene loads after idle. The still image is only requested
  * when the scene cannot run.
  */
-export function NotebookStage({ story }: NotebookStageProps) {
+export function NotebookStage({ slide = 0 }: NotebookStageProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<'loading' | 'running' | 'failed'>('loading');
+  const sceneRef = useRef<NotebookScene | undefined>(undefined);
+  const slideRef = useRef(slide);
+
+  useEffect(() => {
+    slideRef.current = slide;
+    sceneRef.current?.setSlide(slide);
+  }, [slide]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -54,11 +59,10 @@ export function NotebookStage({ story }: NotebookStageProps) {
       if (abort.signal.aborted) return;
       abort.abort();
       scene?.dispose();
-      scene = undefined;
+      scene = sceneRef.current = undefined;
       setStatus('failed');
     };
     const offMotion = subscribeMotion(() => scene?.setPaused(isMotionPaused()));
-    const offStory = story?.subscribe(() => scene?.setStory(story.get()));
     const cancelIdle = whenIdle(() => {
       timeout = window.setTimeout(fail, LOAD_TIMEOUT_MS);
       transitionsDone()
@@ -70,8 +74,8 @@ export function NotebookStage({ story }: NotebookStageProps) {
           window.clearTimeout(timeout);
           if (!created) return;
           if (abort.signal.aborted) return created.dispose();
-          scene = created;
-          if (story) scene.setStory(story.get());
+          scene = sceneRef.current = created;
+          scene.setSlide(slideRef.current);
           scene.setPaused(isMotionPaused());
           setStatus('running');
         })
@@ -82,10 +86,10 @@ export function NotebookStage({ story }: NotebookStageProps) {
       cancelIdle();
       window.clearTimeout(timeout);
       offMotion();
-      offStory?.();
+      sceneRef.current = undefined;
       scene?.dispose();
     };
-  }, [story]);
+  }, []);
 
   return (
     <div className="lb-nb">
@@ -94,7 +98,6 @@ export function NotebookStage({ story }: NotebookStageProps) {
           <img className="lb-nb-still" src="/models/notebook-still.webp" alt="" width={1200} height={900} />
         )}
       </div>
-      <div className="lb-nb-bar">{status === 'running' && <MotionToggle className="lb-nb-toggle" />}</div>
     </div>
   );
 }

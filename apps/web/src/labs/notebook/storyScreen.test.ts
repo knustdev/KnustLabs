@@ -18,9 +18,10 @@ function recorder() {
   return { ctx, texts };
 }
 
+const at = (pos: number, seconds = 0) => storyScreenState(Math.floor(pos), pos - Math.floor(pos), seconds);
 const draw = (pos: number, seconds = 5) => {
   const { ctx, texts } = recorder();
-  drawStoryScreen(ctx, storyScreenState(pos, seconds), palette);
+  drawStoryScreen(ctx, at(pos, seconds), palette);
   return texts;
 };
 
@@ -28,15 +29,15 @@ const { pending, invoices, bank, chat, done } = STORY_SCREEN;
 
 describe('storyScreenState', () => {
   it('keeps a chapter in chaos until 0.35, resolves row by row and is done at 0.8', () => {
-    expect(Math.max(...storyScreenState(1.35, 0).rows)).toBeLessThan(0.001);
-    const mid = storyScreenState(1.55, 0).rows;
+    expect(Math.max(...at(1.35).rows)).toBeLessThan(0.001);
+    const mid = at(1.55).rows;
     expect(mid[0]).toBeGreaterThan(mid[3]!);
-    expect(storyScreenState(1.8, 0).rows.map((r) => r.toFixed(3))).toEqual(['1.000', '1.000', '1.000', '1.000']);
+    expect(at(1.8).rows.map((r) => r.toFixed(3))).toEqual(['1.000', '1.000', '1.000', '1.000']);
   });
 
   it('changes the hero with time and never a chapter', () => {
-    expect(storyScreenState(0, 1).newest).not.toBe(storyScreenState(0, 3).newest);
-    for (const pos of [1.5, 2.5, 3.5, 4.5]) expect(storyScreenState(pos, 1)).toEqual(storyScreenState(pos, 30));
+    expect(at(0, 1).newest).not.toBe(at(0, 3).newest);
+    for (const pos of [1.5, 2.5, 3.5, 4.5]) expect(at(pos, 1)).toEqual(at(pos, 30));
   });
 });
 

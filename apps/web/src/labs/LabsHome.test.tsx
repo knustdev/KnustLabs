@@ -29,10 +29,21 @@ describe('LabsHome markup', () => {
     expect(html).not.toContain('Começar um projeto');
   });
 
+  it('puts the three chapters and the turn in a labelled carousel, only the first one readable', () => {
+    expect(html).toMatch(/<section class="lb-carousel" aria-roledescription="carrossel" aria-label="Da tarefa manual ao automático"/);
+    const slides = [...html.matchAll(/<div class="lb-slide" role="group" id="historia-([a-z]+)" aria-roledescription="slide" aria-label="(\d) de 4"( inert="")?/g)];
+    expect(slides.map((m) => [m[1], m[2], Boolean(m[3])])).toEqual([['notas', '1', false], ['extrato', '2', true], ['whatsapp', '3', true], ['virada', '4', true]]);
+    expect(html).toMatch(/aria-label="Slide anterior"/);
+    expect(html).toMatch(/aria-label="Próximo slide"/);
+    expect(html.match(/class="lb-dot"/g)).toHaveLength(4);
+    expect(html).toContain('Pausar animação');
+    expect(html).not.toContain('data-reveal="" class="lb-slide');
+  });
+
   it('shows today and after as two separate blocks in each chapter', () => {
     expect(html.match(/class="lb-before"/g)).toHaveLength(3);
     expect(html.match(/class="lb-after"/g)).toHaveLength(3);
-    expect(html.match(/class="lb-scene-copy" data-reveal/g)).toHaveLength(4);
+    
   });
 
   it('renders the yearly hours calculator empty', () => {
@@ -115,9 +126,8 @@ describe('LabsHome markup', () => {
     expect(html).not.toContain('lb-backdrop');
   });
 
-  it('keeps one notebook beside the story, with five scenes and three illustrative notes', () => {
+  it('keeps one notebook beside the headline and three illustrative notes', () => {
     expect(html.match(/class="lb-nb-stage"/g)).toHaveLength(1);
-    expect(html.match(/data-scene="/g)).toHaveLength(5);
     expect(html.match(/Exemplo ilustrativo/g)).toHaveLength(3);
   });
 

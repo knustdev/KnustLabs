@@ -1,6 +1,5 @@
 /** Draws the notebook screen for each scene of the home story. Canvas 2d only, in a logical 512x320 space. */
 import { STORY_NOTE, STORY_SCREEN } from '../../content/labsHome';
-import { sceneOf } from '../story/storyProgress';
 
 export interface ScreenPalette {
   bg: string;
@@ -35,9 +34,8 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const ease = (v: number) => v * v * (3 - 2 * v);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-export function storyScreenState(pos: number, seconds: number): StoryScreenState {
-  const scene = sceneOf(pos);
-  const k = clamp01(pos - scene);
+/** `scene` 0 is the pending pile, which changes with `seconds`; 1 to 4 follow the slides and only change with `k`. */
+export function storyScreenState(scene: number, k: number, seconds: number): StoryScreenState {
   if (scene === 0) {
     const newest = Math.floor(seconds / CARD_EVERY);
     return { scene, k, newest, rows: [ease(clamp01((seconds - newest * CARD_EVERY) / CARD_SLIDE))] };
