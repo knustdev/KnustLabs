@@ -186,18 +186,6 @@ describe('Knust Labs palette', () => {
   });
 });
 
-describe('light Labs theme', () => {
-  const light = /html:has\(\.labs-home > main\) \{([^}]*)\}/.exec(css)![1]!;
-  const value = (name: string) => new RegExp(`${name}:\\s*(#[0-9A-Fa-f]{6})`).exec(light)![1]!;
-
-  it('keeps text at 4.5:1 and control edges at 3:1 on every light surface', () => {
-    for (const bg of ['--lb-bg', '--lb-surface', '--lb-raised', '--lb-glow'].map(value)) {
-      for (const tone of ['--lb-ink', '--lb-muted', '--lb-coral']) expect(contrast(value(tone), bg), `${tone} on ${bg}`).toBeGreaterThanOrEqual(4.5);
-    }
-    for (const bg of ['--lb-bg', '--lb-surface'].map(value)) expect(contrast(value('--border-strong'), bg), bg).toBeGreaterThanOrEqual(3);
-  });
-});
-
 describe('dark scope guard (portal, login, checkout)', () => {
   // Official palette values are exempt by name: #21171B is near-black but reads 336deg at 18% saturation.
   const official = new Set([...Object.values(palette), ...Object.values(labsPalette)].map((v) => v.toLowerCase()));
@@ -294,8 +282,8 @@ describe('dark scope guard (portal, login, checkout)', () => {
   });
 });
 
-describe('Knust Labs light home (white and wine)', () => {
-  const block = /html:has\(\.labs-home \.lb-home\)\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+describe('Knust Labs light theme (white and wine)', () => {
+  const block = /html:has\(\.labs-home > main\)\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
   const light = (name: string) => new RegExp(String.raw`--${name}:\s*(#[0-9a-fA-F]{6});`).exec(block)?.[1] ?? '';
 
   it('defines the light scope with one declaration per line', () => {
@@ -308,6 +296,11 @@ describe('Knust Labs light home (white and wine)', () => {
     for (const t of ['--lb-ink', '--lb-muted', '--lb-coral']) {
       for (const bg of bgs) expect(contrast(light(t.slice(2)), bg), `${t} on ${bg}`).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  it('keeps control edges at 3:1 and text readable over the panel glow', () => {
+    for (const bg of ['lb-bg', 'lb-surface']) expect(contrast(light('border-strong'), light(bg)), bg).toBeGreaterThanOrEqual(3);
+    for (const tone of ['lb-ink', 'lb-muted', 'lb-coral']) expect(contrast(light(tone), light('lb-glow')), tone).toBeGreaterThanOrEqual(4.5);
   });
 
   it('keeps white text readable on the wine fills', () => {
