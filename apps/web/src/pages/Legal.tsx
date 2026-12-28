@@ -2,6 +2,7 @@ import { Container } from '../components/Container';
 import { NavLink } from 'react-router-dom';
 import { Heading, TextLink } from '../components/Typography';
 import { PRIVACY } from '../content/privacy';
+import '../components/site-shell.css';
 import './legal.css';
 
 const DOCS = {
@@ -14,7 +15,7 @@ const DOCS = {
 export function Legal({ kind }: { kind: keyof typeof DOCS }) {
   const { title, doc } = DOCS[kind];
   return (
-    <div className="site-page legal-page">
+    <div className="legal-page">
       <Container>
         <div className="legal-layout">
           <nav aria-label="Documentos legais" className="legal-toc">

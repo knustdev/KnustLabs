@@ -1,6 +1,5 @@
 import { useParams } from 'react-router-dom';
 import { AppLink } from '../components/AppLink';
-import { ShaderBackdrop } from '../components/ShaderBackdrop';
 import {
   PROJECT_PAGE, PROJECT_STATE_TEXT, contactHref, findProject, serviceForProject, type Project,
 } from '../content/labs';
@@ -20,7 +19,6 @@ function ProjectBody({ project }: { project: Project }) {
   return (
     <>
       <section className="lb-page-hero">
-        <ShaderBackdrop />
         <div className={tour ? 'lb-section-inner lb-project-hero lb-project-tour' : 'lb-section-inner lb-project-hero'}>
           <div>
             <p className="lb-eyebrow" data-enter>{t.eyebrow}</p>
@@ -31,7 +29,6 @@ function ProjectBody({ project }: { project: Project }) {
             <h1 className="lb-page-title" data-enter="2">{project.name}</h1>
             <p className="lb-lede" data-enter="3">{project.description}</p>
             <div className="lb-actions" data-enter="4">
-              {project.link && <AppLink to={project.link} className="lb-btn lb-btn-primary">{t.product}</AppLink>}
               <AppLink to="/#projetos" className="lb-btn lb-btn-ghost">{t.back}</AppLink>
             </div>
           </div>

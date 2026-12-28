@@ -4,29 +4,3 @@
 .lb-nb-stage { position: relative; width: 100%; aspect-ratio: 4 / 3; touch-action: pan-y; }
 .lb-nb-stage canvas,
 .lb-nb-still { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: contain; }
-
-.lb-nb-bar { display: flex; justify-content: flex-end; min-height: 2.75rem; }
-.lb-nb-toggle {
-  min-height: 2.75rem;
-  padding: var(--space-2) var(--space-4);
-  font: var(--type-meta);
-  color: var(--lb-muted);
-  background: transparent;
-  border: 1px solid var(--lb-line);
-  border-radius: var(--radius-2);
-  cursor: pointer;
-  transition: color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease);
-}
-.lb-nb-toggle:hover { color: var(--lb-ink); border-color: var(--lb-coral); }
-.lb-nb-toggle:focus-visible { outline: 2px solid var(--lb-coral); outline-offset: 3px; }
-
-@media (orientation: landscape) and (min-width: 40rem) {
-  .lb-hero .lb-hero-inner { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--space-8); align-items: center; }
-  /* Short screens: the box follows the height, so it stays in the first view. */
-  .lb-nb { max-width: max(16rem, calc((100svh - 9rem) * 4 / 3)); margin-inline: auto 0; }
-}
-
-/* Landscape phones: top aligned, so the notebook is in the first view whatever the copy measures. */
-@media (orientation: landscape) and (min-width: 40rem) and (max-height: 32rem) {
-  .lb-hero .lb-hero-inner { align-items: start; padding-block: var(--space-6); }
-}

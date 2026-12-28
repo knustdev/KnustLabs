@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { AppLink } from '../components/AppLink';
-import { LABS_CTA, LABS_NAV } from '../content/labs';
+import { LABS_CTA, LABS_HOME_CTA, LABS_NAV } from '../content/labs';
 import { useLabsSection } from './useLabsSection';
 import { isMotionPaused } from '../lib/motion';
 
@@ -46,6 +46,7 @@ export function LabsHeader() {
   const [hover, setHover] = useState<number | null>(null);
   const [focus, setFocus] = useState<number | null>(null);
   const { key, pathname } = useLocation();
+  const cta = pathname === '/' ? LABS_HOME_CTA : LABS_CTA;
   const activeIndex = navIndexOfSection(useLabsSection(SECTION_IDS, pathname));
   const target = navIndicatorTarget(hover, focus, activeIndex);
 
@@ -124,8 +125,8 @@ export function LabsHeader() {
           ))}
         </nav>
         <div className="lb-tools">
-          <AppLink to={LABS_CTA.to} className="lb-cta lb-cta-desktop">
-            {LABS_CTA.label}
+          <AppLink to={cta.to} className="lb-cta lb-cta-desktop">
+            {cta.label}
           </AppLink>
           <button
             ref={toggleRef}
@@ -160,8 +161,8 @@ export function LabsHeader() {
               </li>
             ))}
             <li>
-              <AppLink to={LABS_CTA.to} onClick={() => setMenu((s) => nextMenuState(s, 'link'))} className="lb-cta lb-cta-block">
-                {LABS_CTA.label}
+              <AppLink to={cta.to} onClick={() => setMenu((s) => nextMenuState(s, 'link'))} className="lb-cta lb-cta-block">
+                {cta.label}
               </AppLink>
             </li>
           </ul>

@@ -1,0 +1,9 @@
+/* Fixed animated background of every Labs page. The gradients are the still fallback without WebGL. Tokens only. */
+.lb-site-backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: radial-gradient(60% 50% at 85% 10%, var(--lb-backdrop-deep), transparent), radial-gradient(55% 45% at 5% 80%, var(--lb-backdrop-soft), transparent), var(--lb-bg); }
+.lb-site-backdrop canvas { display: block; width: 100%; height: 100%; }
+
+/* The page color stays on the root: a body background of its own would cover the layer. */
+html:has(.labs-home > main) body { background: transparent; }
+
+/* Full-width bands let it through; their text keeps 4.5:1 over the darkest tint. */
+.labs-home .lb-hours, .labs-home .lb-footer, .labs-home .lb-slides { background: color-mix(in srgb, var(--lb-surface) 68%, transparent); }

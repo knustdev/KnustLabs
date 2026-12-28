@@ -13,9 +13,6 @@ export type FlowAction =
 
 export const FLOW_INITIAL: FlowState = { index: 0, paused: false, held: false };
 
-/** Time on each step, ms. Keep in sync with the progress animation in labs-flow.css. */
-export const FLOW_STEP_MS = 2500;
-
 export function flowReducer(state: FlowState, action: FlowAction): FlowState {
   switch (action.type) {
     case 'tick':

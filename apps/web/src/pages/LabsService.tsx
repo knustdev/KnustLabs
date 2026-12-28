@@ -1,6 +1,5 @@
 import { useParams } from 'react-router-dom';
 import { AppLink } from '../components/AppLink';
-import { ShaderBackdrop } from '../components/ShaderBackdrop';
 import { PROCESS, SERVICES, SERVICE_PAGE, contactHref, findService, type Service } from '../content/labs';
 import { SERVICE_DEMO_UI, SERVICE_DEMOS, serviceTour } from '../content/serviceDemos';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
@@ -43,7 +42,6 @@ function ServiceBody({ service }: { service: Service }) {
   return (
     <>
       <section className="lb-page-hero">
-        <ShaderBackdrop />
         <div className="lb-section-inner">
           <p className="lb-eyebrow" data-enter>{t.eyebrow}</p>
           <LabsIcon name={service.slug} />

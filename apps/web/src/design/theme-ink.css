@@ -45,9 +45,9 @@
   .site-toggle[aria-expanded='true'] { border-color: var(--border-strong); }
 }
 
-/* Login, checkout and legal pages: the Labs language on the shared shell and primitives. Comes after the block above,
+/* Login and checkout: the Labs language on the shared shell and primitives. Comes after the block above,
    so the header and footer follow the Labs surfaces here while the portal keeps the ink ones. */
-:is(html:has(.auth-page), html:has(.checkout-page), html:has(.legal-page)) {
+:is(html:has(.auth-page), html:has(.checkout-page)) {
   .site-header { background: color-mix(in srgb, var(--lb-bg) 90%, transparent); border-bottom-color: var(--lb-line); }
   .site-header[data-solid='true'] { background: var(--lb-bg); }
   .site-link { color: var(--lb-muted); }

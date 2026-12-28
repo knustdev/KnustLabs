@@ -281,3 +281,29 @@ describe('dark scope guard (portal, login, checkout)', () => {
     expect(uiCss.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
   });
 });
+
+describe('Knust Labs light theme (white and wine)', () => {
+  const block = /html:has\(\.labs-home > main\)\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+  const light = (name: string) => new RegExp(String.raw`--${name}:\s*(#[0-9a-fA-F]{6});`).exec(block)?.[1] ?? '';
+
+  it('defines the light scope with one declaration per line', () => {
+    expect(block).not.toBe('');
+    for (const line of block.split('\n')) expect((line.match(/;/g) ?? []).length, line).toBeLessThanOrEqual(1);
+  });
+
+  it('keeps ink, muted and coral readable on the light surfaces', () => {
+    const bgs = ['--lb-bg', '--lb-surface', '--lb-raised'].map((n) => light(n.slice(2)));
+    for (const t of ['--lb-ink', '--lb-muted', '--lb-coral']) {
+      for (const bg of bgs) expect(contrast(light(t.slice(2)), bg), `${t} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('keeps control edges at 3:1 and text readable over the panel glow', () => {
+    for (const bg of ['lb-bg', 'lb-surface']) expect(contrast(light('border-strong'), light(bg)), bg).toBeGreaterThanOrEqual(3);
+    for (const tone of ['lb-ink', 'lb-muted', 'lb-coral']) expect(contrast(light(tone), light('lb-glow')), tone).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps white text readable on the wine fills', () => {
+    for (const w of ['--lb-wine-500', '--lb-wine-700']) expect(contrast(light('lb-on-wine'), light(w.slice(2))), w).toBeGreaterThanOrEqual(4.5);
+  });
+});

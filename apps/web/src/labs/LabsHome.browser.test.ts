@@ -88,15 +88,18 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     }
   }, 30000);
 
+  const legal = ['/termos', '/privacidade', '/cancelamento', '/reembolso'];
   const inner = ['/servicos/automatizacao-de-processos', '/servicos/agentes-de-ia', '/servicos/desenvolvimento-de-software', '/projetos/conciliadorzero', '/servicos/desenvolvimento-web', '/servicos/integracoes-e-apis', '/projetos/notascan', '/projetos/xtconta', '/projetos/knust-ai-setup', '/contato'];
   test.each(
     inner.flatMap((path) => [[path, 390, 844], [path, 844, 390], [path, 768, 900], [path, 1440, 900]] as const),
-  )('%s fits %i x %i with one backdrop canvas, 44px targets and no CSP violation', async (path, width, height) => {
+  )('%s fits %i x %i with one window-sized backdrop canvas, 44px targets and no CSP violation', async (path, width, height) => {
     const { context, page } = await openHome({ width, height }, 'no-preference');
     try {
       await page.goto(`${origin}${path}`, { waitUntil: 'networkidle' });
-      await page.waitForSelector('main .lb-backdrop canvas', { timeout: 15000 });
-      expect(await page.locator('main canvas').count()).toBe(1);
+      await page.waitForSelector('.lb-site-backdrop canvas', { timeout: 15000 });
+      expect(await page.locator('.lb-site-backdrop canvas').count()).toBe(1);
+      expect(await page.locator('main canvas').count()).toBe(0);
+      expect(await page.locator('.lb-site-backdrop canvas').evaluate((el) => (el as HTMLCanvasElement).width)).toBe(Math.round(width * 0.35));
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
       const small = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>('main a.lb-btn, main a.lb-chip, main .lb-contact a.ui-link, main .lb-contact-consent label, main button, main select, main input:not([type="checkbox"]):not([name="website"])')]
@@ -109,6 +112,68 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
       await context.close();
     }
   }, 30000);
+
+  test('no Labs route links to /setup, and /#faq stays on the home', async () => {
+    const { context, page } = await openHome({ width: 1440, height: 900 }, 'no-preference');
+    try {
+      for (const path of ['/#faq', ...inner, ...legal, '/nao-existe']) {
+        await page.goto(`${origin}${path}`, { waitUntil: 'networkidle' });
+        await page.waitForSelector('.labs-home > main h1');
+        expect(await page.evaluate(() => location.pathname + location.hash), path).toBe(path);
+        expect(await page.locator('.lb-header .lb-brand').count(), path).toBe(1);
+        const toSetup = await page.locator('a[href]').evaluateAll((els) => els.map((el) => new URL((el as HTMLAnchorElement).href).pathname).filter((p) => p === '/setup' || p.startsWith('/setup/')));
+        expect(toSetup, path).toEqual([]);
+      }
+    } finally {
+      await context.close();
+    }
+  }, 120000);
+
+  test.each(['/', '/contato', '/servicos/agentes-de-ia', '/servicos/desenvolvimento-web', '/projetos/notascan', '/nao-existe', ...legal])(
+    '%s is light, with readable text and visible field edges',
+    async (path) => {
+      const { context, page } = await openHome({ width: 1440, height: 900 }, 'no-preference');
+      try {
+        await page.goto(`${origin}${path}`, { waitUntil: 'networkidle' });
+        const result = await page.evaluate(() => {
+          type Rgba = [number, number, number, number];
+          const parse = (value: string): Rgba => {
+            const n = value.match(/[\d.]+/g)!.map(Number);
+            // color(srgb r g b / a), as color-mix() computes, uses 0 to 1.
+            const k = value.startsWith('color(') ? 255 : 1;
+            return [n[0]! * k, n[1]! * k, n[2]! * k, n[3] ?? 1];
+          };
+          const over = (top: Rgba, under: Rgba): Rgba => [0, 1, 2].map((i) => top[i]! * top[3] + under[i]! * (1 - top[3])).concat(1) as Rgba;
+          const lum = (c: Rgba) => {
+            const [r, g, b] = c.slice(0, 3).map((v) => (v! / 255 <= 0.03928 ? v! / 255 / 12.92 : ((v! / 255 + 0.055) / 1.055) ** 2.4));
+            return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+          };
+          const ratio = (a: Rgba, b: Rgba) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+          const root = getComputedStyle(document.documentElement);
+          const page = parse(root.backgroundColor);
+          /** Solid colors only, composited from the page down to the element. */
+          const behind = (el: Element | null): Rgba => (el && el !== document.documentElement ? over(parse(getComputedStyle(el).backgroundColor), behind(el.parentElement)) : page);
+          const low: string[] = [];
+          for (const el of document.querySelectorAll<HTMLElement>('body *')) {
+            if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())) continue;
+            if (!el.checkVisibility({ visibilityProperty: true }) || el.closest('[aria-hidden="true"], [inert], option, .lb-hp')) continue;
+            const got = ratio(over(parse(getComputedStyle(el).color), behind(el)), behind(el));
+            if (got < 4.5) low.push(`${got.toFixed(2)} ${el.outerHTML.slice(0, 80)}`);
+          }
+          const edges = [...document.querySelectorAll<HTMLElement>('main .ui-input')].map((el) => ratio(parse(getComputedStyle(el).borderTopColor), behind(el.parentElement)));
+          return { light: lum(page), low, edges, theme: document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content };
+        });
+        expect(result.light).toBeGreaterThan(0.9);
+        expect(result.low).toEqual([]);
+        for (const edge of result.edges) expect(edge).toBeGreaterThanOrEqual(3);
+        expect(result.theme.toLowerCase()).toMatch(/^#(fff|ffffff)$/);
+        expect(await cspViolations(page)).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    },
+    60000,
+  );
 
   test.each([
     [390, 844],
@@ -172,8 +237,8 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
       // On portrait the box sits under the buttons: it only runs once on screen.
       await page.locator('.lb-nb-stage').scrollIntoViewIfNeeded();
       await expect.poll(() => lid(page), { timeout: 20000 }).toBe(110);
-      const screen = (await data(page)).screen;
-      await expect.poll(async () => (await data(page)).screen, { timeout: 15000 }).not.toBe(screen);
+      // The pending pile gives way to the first slide, which ends solved.
+      await expect.poll(async () => (await data(page)).scene, { timeout: 15000 }).not.toBe('0');
       for (const y of [200, 0, 400]) {
         await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
         await page.waitForTimeout(200);
@@ -184,24 +249,151 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     }
   }, 60000);
 
-  test('frames stop off screen and on a hidden tab', async () => {
-    const { context, page } = await openHome({ width: 1440, height: 900 }, 'no-preference');
+  const active = (page: Page) => page.locator('.lb-track').getAttribute('data-index');
+  /** Scrolls the carousel into view without leaving a mouse over it or a keyboard focus in it. */
+  const toCarousel = (page: Page) => page.locator('.lb-slides').scrollIntoViewIfNeeded();
+
+  test.each([
+    [390, 844],
+    [1440, 900],
+  ])('the slides drive the notebook, which rests without frames once solved, at %i x %i', async (width, height) => {
+    const { context, page } = await openHome({ width, height }, 'no-preference');
     try {
       await page.waitForSelector(stage, { timeout: 15000 });
+      await page.locator('.lb-nb-stage').scrollIntoViewIfNeeded();
       await expect.poll(() => lid(page), { timeout: 20000 }).toBe(110);
-      await page.evaluate(() => document.getElementById('perguntas')!.scrollIntoView({ behavior: 'instant' }));
-      expect(await drawnWhileWaiting(page)).toBe(0);
-      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-      const back = await frames(page);
-      await expect.poll(() => frames(page), { timeout: 10000 }).toBeGreaterThan(back);
+      for (const slide of [1, 2, 3, 0]) {
+        await page.locator('.lb-dot').nth(slide).click();
+        await page.locator('.lb-nb-stage').scrollIntoViewIfNeeded();
+        expect(await active(page)).toBe(String(slide));
+        await expect.poll(async () => (await data(page)).scene, { timeout: 15000 }).toBe(String(slide + 1));
+        expect(await page.locator('.lb-slide:not([inert])').getAttribute('aria-label')).toBe(`${slide + 1} de 4`);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      }
+      const small = await page.locator('.lb-carousel button').evaluateAll((els) =>
+        els.map((el) => el.getBoundingClientRect()).filter((r) => r.width < 44 || r.height < 44).length,
+      );
+      expect(small).toBe(0);
+      await expect.poll(async () => (await data(page)).k, { timeout: 20000 }).toBe('1.00');
+      await page.locator('.lb-carousel-pause').click();
+      await expect.poll(() => drawnWhileWaiting(page), { timeout: 30000 }).toBe(0);
+      expect(await cspViolations(page)).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  }, 90000);
+
+  test('headline, notebook and carousel fit a 1440 x 900 screen', async () => {
+    const { context, page } = await openHome({ width: 1440, height: 900 }, 'no-preference');
+    try {
+      const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
+      const bar = await box('.lb-carousel-bar');
+      expect(bar.y + bar.height).toBeLessThanOrEqual(900);
+      expect((await box('.lb-story h1')).y).toBeGreaterThanOrEqual(0);
+      expect((await box('.lb-nb-stage')).height).toBeGreaterThanOrEqual(300);
+    } finally {
+      await context.close();
+    }
+  }, 60000);
+
+  test('slides advance alone, and hover, keyboard focus, a hidden tab and the pause button hold them', async () => {
+    const { context, page } = await openHome({ width: 1440, height: 900 }, 'no-preference');
+    const still = async () => {
+      const before = await active(page);
+      await page.waitForTimeout(7000);
+      expect(await active(page)).toBe(before);
+    };
+    try {
+      await toCarousel(page);
+      await expect.poll(() => active(page), { timeout: 12000 }).toBe('1');
+      await page.locator('.lb-slides').hover();
+      await still();
+      await page.mouse.move(0, 0);
+      await page.locator('.lb-dot').first().focus();
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('End');
+      expect(await active(page)).toBe('3');
+      await page.keyboard.press('ArrowRight');
+      expect(await active(page)).toBe('0');
+      await still();
+      await page.evaluate(() => (document.activeElement as HTMLElement).blur());
       const setHidden = (hidden: boolean) =>
         page.evaluate((value) => {
           Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
           document.dispatchEvent(new Event('visibilitychange'));
         }, hidden);
       await setHidden(true);
+      await still();
+      await setHidden(false);
+      await page.locator('.lb-carousel-pause').click();
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+      await still();
+    } finally {
+      await context.close();
+    }
+  }, 90000);
+
+  test('a finger drag moves one slide on a phone', async () => {
+    const { context, page } = await openHome({ width: 390, height: 844 }, 'no-preference');
+    try {
+      await toCarousel(page);
+      const drag = async (from: number, to: number) => {
+        const slides = page.locator('.lb-slides');
+        const init = { pointerType: 'touch', isPrimary: true, pointerId: 7, clientY: 10 };
+        await slides.dispatchEvent('pointerdown', { ...init, clientX: from });
+        await slides.dispatchEvent('pointermove', { ...init, clientX: to });
+        await slides.dispatchEvent('pointerup', { ...init, clientX: to });
+      };
+      await drag(300, 100);
+      expect(await active(page)).toBe('1');
+      await drag(100, 300);
+      expect(await active(page)).toBe('0');
+      await drag(200, 190);
+      expect(await active(page)).toBe('0');
+      expect(await cspViolations(page)).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  }, 60000);
+
+  test('the hours calculator answers without any CSP violation', async () => {
+    const { context, page } = await openHome({ width: 390, height: 844 }, 'no-preference');
+    try {
+      const field = page.getByLabel('Horas por semana em tarefa repetida');
+      const out = page.locator('#horas output');
+      await field.fill('10');
+      await expect.poll(() => out.textContent()).toContain('520');
+      await field.fill('200');
+      await expect.poll(() => out.textContent()).toBe('Informe um número maior que 0, até 168.');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      expect(await cspViolations(page)).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  }, 60000);
+
+  test('no frames are drawn off screen or on a hidden tab', async () => {
+    const { context, page } = await openHome({ width: 1440, height: 900 }, 'no-preference');
+    try {
+      await page.waitForSelector(stage, { timeout: 15000 });
+      await expect.poll(() => lid(page), { timeout: 20000 }).toBe(110);
+      // Changes the slide from script, so neither the page scroll nor the focus moves.
+      const next = () => page.evaluate(() => document.querySelector<HTMLElement>('[data-carousel-next]')!.click());
+      await page.evaluate(() => document.getElementById('perguntas')!.scrollIntoView({ behavior: 'instant' }));
+      await next();
+      expect(await drawnWhileWaiting(page)).toBe(0);
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      const setHidden = (hidden: boolean) =>
+        page.evaluate((value) => {
+          Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
+          document.dispatchEvent(new Event('visibilitychange'));
+        }, hidden);
+      await setHidden(true);
+      await next();
       expect(await drawnWhileWaiting(page)).toBe(0);
       await setHidden(false);
+      await next();
       const shown = await frames(page);
       await expect.poll(() => frames(page), { timeout: 10000 }).toBeGreaterThan(shown);
     } finally {
@@ -268,7 +460,7 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
         )
         .toBe(true);
       expect(await lid(page)).toBe(110);
-      expect((await data(page)).screen).not.toBe('');
+      expect((await data(page)).scene).toBe('1');
       expect(await drawnWhileWaiting(page)).toBe(0);
       const canvas = page.locator('.lb-nb-stage canvas');
       // Page clip, so the same area can be captured with the canvas hidden.
@@ -289,7 +481,8 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     try {
       await page.waitForSelector(stage, { timeout: 15000 });
       const box = (await page.locator('.lb-nb-stage').boundingBox())!;
-      await page.mouse.move(box.x + box.width, box.y + box.height / 2);
+      // On wide screens the box bleeds past the window: keep the pointer inside it.
+      await page.mouse.move(Math.min(box.x + box.width, 1439), box.y + box.height / 2);
       await expect.poll(async () => Number((await data(page)).yaw), { timeout: 15000 }).toBeGreaterThan(0.02);
       await page.locator('.lb-card').first().hover();
       await page.keyboard.press('Tab');
@@ -672,15 +865,28 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     }
   }, 30000);
 
-  test('the hero backdrop stays short on a tall project page', async () => {
+  test('the site backdrop stays the size of the window on a tall page, behind it, and stops when paused', async () => {
     const { context, page } = await openTour({ viewport: { width: 1920, height: 1080 } });
     try {
-      expect((await page.locator('.lb-page-hero .lb-backdrop').boundingBox())!.height).toBeLessThanOrEqual(576);
+      await page.waitForSelector('.lb-site-backdrop canvas', { timeout: 15000 });
+      const seen = await page.evaluate(() => {
+        const host = document.querySelector('.lb-site-backdrop')!;
+        const canvas = host.querySelector('canvas')!;
+        return { position: getComputedStyle(host).position, body: getComputedStyle(document.body).backgroundColor, w: canvas.width, h: canvas.height };
+      });
+      expect(seen).toEqual({ position: 'fixed', body: 'rgba(0, 0, 0, 0)', w: 672, h: 378 });
+      // Far down the page the corner of the window is still painted by the backdrop.
+      await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+      // Paused first, so the only difference between the two captures is the canvas.
+      await page.locator('.lb-footer').getByRole('button', { name: 'Pausar animação' }).click();
+      await page.waitForTimeout(500);
+      const drawn = await page.screenshot();
+      await page.locator('.lb-site-backdrop canvas').evaluate((el) => ((el as HTMLElement).style.visibility = 'hidden'));
+      expect(drawn.equals(await page.screenshot())).toBe(false);
     } finally {
       await context.close();
     }
   }, 30000);
-
   test('the screen size buttons fit a 320px phone', async () => {
     const context = await browser!.newContext({ viewport: { width: 320, height: 640 }, hasTouch: true });
     try {

@@ -18,9 +18,6 @@ export function LabsFooter() {
                   <AppLink to={n.to} className="lb-link">{n.label}</AppLink>
                 </li>
               ))}
-              <li>
-                <AppLink to="/setup" className="lb-link">Knust AI Setup</AppLink>
-              </li>
             </ul>
           </nav>
         </div>
@@ -28,7 +25,7 @@ export function LabsFooter() {
         <div className="lb-footer-row">
           <nav aria-label="Rodapé: legal">
             <ul className="lb-footer-list">
-              {FOOTER_LINKS.map((l) => (
+              {FOOTER_LINKS.filter((l) => l.to !== '/entrar').map((l) => (
                 <li key={l.to}>
                   <AppLink to={l.to} className="lb-link lb-link-quiet">{l.label}</AppLink>
                 </li>

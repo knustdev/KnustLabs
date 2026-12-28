@@ -64,7 +64,7 @@
   justify-content: center;
   font: var(--type-button);
   letter-spacing: var(--type-button-tracking);
-  color: var(--lb-ink);
+  color: var(--lb-on-wine);
   background: var(--lb-wine-500);
   border: 1px solid transparent;
   border-radius: var(--radius-2);

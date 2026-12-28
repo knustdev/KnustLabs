@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { MotionToggle } from '../../components/MotionToggle';
 import { webglAvailable } from '../../lib/env';
 import { isMotionPaused, subscribeMotion } from '../../lib/motion';
 import type { NotebookScene } from './notebookScene';
 import './notebook.css';
+
+export interface NotebookStageProps {
+  /** Active slide of the home carousel: the screen follows it. */
+  slide?: number;
+}
 
 /** A scene that is not drawing by then never will for this visitor: show the still image instead of an empty box. */
 const LOAD_TIMEOUT_MS = 8000;
@@ -30,9 +34,16 @@ const transitionsDone = (): Promise<unknown> =>
  * The hero notebook. The box is reserved by CSS; the WebGL scene loads after idle. The still image is only requested
  * when the scene cannot run.
  */
-export function NotebookStage() {
+export function NotebookStage({ slide = 0 }: NotebookStageProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<'loading' | 'running' | 'failed'>('loading');
+  const sceneRef = useRef<NotebookScene | undefined>(undefined);
+  const slideRef = useRef(slide);
+
+  useEffect(() => {
+    slideRef.current = slide;
+    sceneRef.current?.setSlide(slide);
+  }, [slide]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -48,7 +59,7 @@ export function NotebookStage() {
       if (abort.signal.aborted) return;
       abort.abort();
       scene?.dispose();
-      scene = undefined;
+      scene = sceneRef.current = undefined;
       setStatus('failed');
     };
     const offMotion = subscribeMotion(() => scene?.setPaused(isMotionPaused()));
@@ -63,7 +74,8 @@ export function NotebookStage() {
           window.clearTimeout(timeout);
           if (!created) return;
           if (abort.signal.aborted) return created.dispose();
-          scene = created;
+          scene = sceneRef.current = created;
+          scene.setSlide(slideRef.current);
           scene.setPaused(isMotionPaused());
           setStatus('running');
         })
@@ -74,6 +86,7 @@ export function NotebookStage() {
       cancelIdle();
       window.clearTimeout(timeout);
       offMotion();
+      sceneRef.current = undefined;
       scene?.dispose();
     };
   }, []);
@@ -85,7 +98,6 @@ export function NotebookStage() {
           <img className="lb-nb-still" src="/models/notebook-still.webp" alt="" width={1200} height={900} />
         )}
       </div>
-      <div className="lb-nb-bar">{status === 'running' && <MotionToggle className="lb-nb-toggle" />}</div>
     </div>
   );
 }

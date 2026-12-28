@@ -1,15 +1,7 @@
 /* Labs home: FAQ and final CTA. Tokens only. Motion: transform/opacity, off while motion is paused. */
-/* Differentials and FAQ: heading on one side, content on the other. */
+/* FAQ: heading on one side, content on the other. */
 .lb-aside { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .lb-aside > * { min-width: 0; }
-.lb-diffs { list-style: none; margin: 0; padding: 0; }
-.lb-diff { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-4); padding-bottom: var(--space-8); }
-.lb-diff:last-child { padding-bottom: 0; }
-.lb-diff .lb-icon { grid-row: 1 / span 2; box-sizing: content-box; width: 1.5rem; height: 1.5rem; padding: var(--space-3); color: var(--lb-coral); background: var(--lb-bg); border: 1px solid var(--lb-wine-500); border-radius: 50%; }
-.lb-diff h3 { font: var(--type-card); color: var(--lb-ink); margin: 0 0 var(--space-2); align-self: center; }
-.lb-diff p { grid-column: 2; font: var(--type-desc); color: var(--lb-muted); margin: 0; }
-/* The wire between nodes. */
-.lb-diff:not(:last-child)::before { content: ''; position: absolute; inset-inline-start: calc(var(--space-3) + 0.75rem); top: calc(2 * var(--space-3) + 1.5rem); bottom: 0; width: 2px; background: linear-gradient(var(--lb-wine-500), var(--lb-line)); }
 .lb-faq .ui-acc { display: grid; gap: var(--space-3); border: 0; }
 .lb-faq .ui-acc-item { padding-inline: var(--space-4); background: var(--lb-surface); border: 1px solid var(--lb-line); border-radius: var(--radius-3); }
 .lb-faq .ui-acc-item:has([aria-expanded='true']) { border-color: var(--lb-wine-500); box-shadow: inset 3px 0 0 var(--lb-coral); background: var(--lb-raised); }
@@ -34,15 +26,17 @@
 .lb-cta-inner .lb-h2 { margin-bottom: var(--space-4); }
 .lb-cta-inner .lb-lede { margin-inline: auto; color: var(--lb-ink); }
 .lb-cta-inner .lb-actions { justify-content: center; }
-.lb-btn-light { color: var(--lb-ink); background: var(--lb-wine-500); border-color: var(--lb-ink); }
+.lb-btn-light { color: var(--lb-on-wine); background: var(--lb-wine-500); border-color: var(--lb-ink); }
 .lb-btn-light:hover { background: var(--lb-surface); }
 .lb-btn-light:focus-visible { outline: 2px solid var(--lb-ink); outline-offset: 3px; }
+/* Light theme: the final CTA sits on wine, its button turns white with wine text. */
+.labs-home .lb-cta-final .lb-h2, .labs-home .lb-cta-final .lb-lede { color: var(--lb-on-wine); }
+.labs-home .lb-btn-light, .labs-home .lb-btn-light:hover { color: var(--lb-wine-700); background: var(--lb-bg); border-color: var(--lb-bg); }
+.labs-home .lb-btn-light:focus-visible { outline-color: var(--lb-on-wine); }
 
 /* Decorative WebGL backdrop (components/ShaderBackdrop). The CSS gradient is the fallback without WebGL. */
 .lb-backdrop { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: radial-gradient(closest-side at 80% 0%, color-mix(in srgb, var(--lb-wine-500) 55%, transparent), transparent), var(--lb-surface); }
 .lb-backdrop canvas { display: block; width: 100%; height: 100%; }
-/* Same cap as /contato: a project hero with the tour is very tall, and a canvas that size drops frames without a GPU. */
-.lb-page-hero .lb-backdrop { bottom: auto; height: 36rem; max-height: 100%; }
 .lb-notfound { position: relative; isolation: isolate; overflow: clip; min-height: 70svh; display: grid; align-items: center; }
 .lb-notfound-inner { position: relative; max-width: 44rem; margin-inline: auto; text-align: center; }
 .lb-notfound-inner .lb-h2 { margin-bottom: var(--space-4); }

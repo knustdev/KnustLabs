@@ -134,11 +134,6 @@ describe('/projetos/:slug', () => {
     expect(html).not.toContain('style=');
     // Technologies appear only when the content declares them.
     expect(html.includes('>Tecnologias<')).toBe(Boolean(p.technologies?.length));
-    expect(html.includes('Conhecer o produto')).toBe(Boolean(p.link));
-  });
-
-  it('links Knust AI Setup to the product page', () => {
-    expect(render('/projetos/knust-ai-setup')).toContain('href="/setup"');
   });
 
   it('shows the friendly 404 for an unknown slug', () => {

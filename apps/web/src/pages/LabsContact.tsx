@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { AppLink } from '../components/AppLink';
-import { ShaderBackdrop } from '../components/ShaderBackdrop';
 import '../labs/zod-csp';
 import { LEAD_SERVICES } from '@knust/validation/leads';
 import { Field } from '../components/Field';
@@ -101,7 +100,6 @@ export function LabsContact() {
   if (sentId) {
     return (
       <section className="lb-page-hero lb-contact-page">
-        <ShaderBackdrop />
         <div className="lb-section-inner lb-contact">
           <h1 id="lead-done" tabIndex={-1} className="lb-page-title">{t.done.heading}</h1>
           <p className="lb-lede">{t.done.protocol}: <strong className="lb-contact-id">{sentId}</strong></p>
@@ -117,7 +115,6 @@ export function LabsContact() {
   const details = values.service ? DETAIL_FIELDS[values.service] : [];
   return (
     <section className="lb-page-hero lb-contact-page">
-      <ShaderBackdrop />
       <div className="lb-section-inner lb-contact lb-contact-split">
         <div className="lb-contact-intro">
           <p className="lb-eyebrow" data-enter>{t.eyebrow}</p>

@@ -24,7 +24,7 @@
   overflow: clip;
   border: 1px solid var(--lb-wine-500);
   border-radius: var(--radius-3);
-  background: linear-gradient(150deg, color-mix(in srgb, var(--lb-wine-700) 45%, var(--lb-raised)), var(--lb-bg) 70%);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--lb-glow) 45%, var(--lb-raised)), var(--lb-bg) 70%);
   box-shadow: var(--shadow-2);
 }
 .lb-crop img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; transition: transform 200ms var(--ease-out); }
@@ -57,7 +57,7 @@
 }
 .lb-seg-btn { min-width: 8rem; }
 .lb-seg-btn:active, .lb-diagram-node:active { transform: scale(0.97); }
-.lb-seg-btn[aria-pressed='true'], .lb-diagram-node[aria-pressed='true'] { background: var(--lb-wine-700); border-color: var(--lb-coral); }
+.lb-seg-btn[aria-pressed='true'], .lb-diagram-node[aria-pressed='true'] { color: var(--lb-on-wine); background: var(--lb-wine-700); border-color: var(--lb-coral); }
 .lb-seg-btn:focus-visible, .lb-diagram-node:focus-visible, .lb-band-source:focus-visible { outline: 2px solid var(--lb-coral); outline-offset: 3px; }
 
 /* Diagram: a vertical path of buttons; each link between them lights up once the data got there. */

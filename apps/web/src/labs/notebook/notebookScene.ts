@@ -17,12 +17,13 @@ import {
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { drawAgentScreen, SCREEN_FONT, screenSize, type ScreenPalette } from './agentScreen';
-import { agentsState } from './agentsState';
-import { fitDistance, LID_OPEN, lidAngle, OPEN_SECONDS, screenGlow } from './notebookMotion';
+import { fitDistance, INTRO_END, LID_OPEN, lidAngle, notebookPixelRatio, screenAt, screenGlow, SOLVE_SECONDS, tooSlow } from './notebookMotion';
+import { drawStoryScreen, SCREEN_FONT, SCREEN_SIZE, storyScreenState, type ScreenPalette } from './storyScreen';
 
 export interface NotebookScene {
   setPaused(paused: boolean): void;
+  /** The active slide of the home carousel: its screen plays from chaos to solved and the notebook turns with it. */
+  setSlide(slide: number): void;
   dispose(): void;
 }
 
@@ -39,33 +40,29 @@ const MODEL_URL = '/models/notebook.glb';
 const FOV = 24;
 /** Camera height above the notebook, in radians. */
 const ELEVATION = 0.3;
-/** Turn of the notebook at rest, towards the copy; smaller when it sits under the copy. */
-const REST_YAW = { wide: -0.38, narrow: -0.22 };
-/** Seconds between frames once nothing but the screen is changing. */
-const IDLE_SECONDS = 0.1;
-/** Screen time of the still frame shown while motion is paused. */
-const STILL_SECONDS = 5;
+/** Turn of the notebook at rest (opening, then each slide), towards the copy; smaller when it sits under the copy. */
+const POSES = { wide: [-0.38, -0.2, -0.3, -0.2, -0.12], narrow: [-0.22, -0.12, -0.18, -0.12, -0.08] };
+/** Frame interval while only the screen is changing, a little under 1/30 s so 60 Hz draws every other frame. */
+const SCREEN_SECONDS = 0.031;
+/** On a slow device the solved slide is drawn once, after the carousel has finished moving. */
+const SETTLE_MS = 450;
 
-/** Soft pool of light with a dark core right under the base: reads as contact with a surface on a near-black page. */
+/** Soft dark pool under the base: reads as contact with a surface on the light (white) home page. */
 function contactShadow(): CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 256;
   const ctx = canvas.getContext('2d')!;
-  const blot = (radius: number, stops: readonly [number, string][]) => {
-    const g = ctx.createRadialGradient(128, 128, 0, 128, 128, radius);
-    for (const [at, color] of stops) g.addColorStop(at, color);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 256, 256);
-  };
-  blot(128, [[0, 'rgba(255, 222, 228, 0.13)'], [0.6, 'rgba(255, 222, 228, 0.06)'], [1, 'rgba(255, 222, 228, 0)']]);
-  blot(100, [[0, 'rgba(0, 0, 0, 0.95)'], [0.55, 'rgba(0, 0, 0, 0.75)'], [1, 'rgba(0, 0, 0, 0)']]);
+  const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+  for (const [at, color] of [[0, 'rgba(0,0,0,0.34)'], [0.55, 'rgba(0,0,0,0.16)'], [1, 'rgba(0,0,0,0)']] as const) g.addColorStop(at, color);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
   return new CanvasTexture(canvas);
 }
 
 /**
- * Appends one canvas to `host` and draws the notebook: it opens by time, then the agents work on its screen. Frames
- * stop while the host is off screen, the tab is hidden or motion is paused. The state is mirrored on `host.dataset`
- * (lid angle, frames drawn, screen content) so it can be checked from outside. Resolves to undefined when aborted, and
+ * Appends one canvas to `host` and draws the notebook: it opens by time, then its screen follows the slides. Frames
+ * stop while the host is off screen, the tab is hidden, motion is paused or a slide is solved. The state is mirrored
+ * on `host.dataset` (lid angle, frames drawn, scene and its progress) so it can be checked from outside. Resolves to undefined when aborted, and
  * rejects if the context is lost during the setup; both free the renderer without waiting for a pending compile.
  */
 export async function createNotebookScene(host: HTMLElement, { onFail, signal }: NotebookSceneOptions): Promise<NotebookScene | undefined> {
@@ -92,7 +89,7 @@ export async function createNotebookScene(host: HTMLElement, { onFail, signal }:
     signal.throwIfAborted();
     const scene = await Promise.race([assemble(host, canvas, renderer, cleanups, { onFail, signal }), interrupted]);
     signal.throwIfAborted();
-    return { setPaused: scene.setPaused, dispose };
+    return { setPaused: scene.setPaused, setSlide: scene.setSlide, dispose };
   } catch (err) {
     dispose();
     if (signal.aborted) return undefined;
@@ -108,7 +105,7 @@ async function assemble(
   renderer: WebGLRenderer,
   cleanups: (() => void)[],
   { onFail, signal }: NotebookSceneOptions,
-): Promise<{ setPaused(paused: boolean): void }> {
+): Promise<Omit<NotebookScene, 'dispose'>> {
   let failed = false;
   const fail = (): void => {
     if (failed) return;
@@ -154,10 +151,9 @@ async function assemble(
   if (!lid || !screen) throw new Error('notebook.glb without lid or screen');
 
   const sheet = document.createElement('canvas');
-  // The screen is at most a few hundred CSS pixels wide: always the layout with two agents and larger text.
-  const { width: sheetWidth, height: sheetHeight } = screenSize(true);
-  sheet.width = sheetWidth;
-  sheet.height = sheetHeight;
+  // The screen is at most a few hundred CSS pixels wide: a small sheet keeps its text large.
+  sheet.width = SCREEN_SIZE.width;
+  sheet.height = SCREEN_SIZE.height;
   const ctx = sheet.getContext('2d')!;
   const texture = new CanvasTexture(sheet);
   texture.colorSpace = SRGBColorSpace;
@@ -178,7 +174,7 @@ async function assemble(
   stage.environment = environment.texture;
   const key = new DirectionalLight(0xffffff, 1.6);
   key.position.set(-1, 2, 1.5);
-  const rim = new DirectionalLight(0xffc9cf, 1.2);
+  const rim = new DirectionalLight(0xfff4e6, 1.2);
   rim.position.set(1.5, 0.6, -1);
   stage.add(key, rim);
 
@@ -195,7 +191,7 @@ async function assemble(
   );
   const size = box.getSize(new Vector3());
   const shadow = new Mesh(
-    new PlaneGeometry(size.x * 1.3, size.z * 1.5),
+    new PlaneGeometry(size.x * 1.3, size.z * 1.2),
     new MeshBasicMaterial({ map: contactShadow(), transparent: true, depthWrite: false, toneMapped: false }),
   );
   shadow.rotation.x = -Math.PI / 2;
@@ -213,11 +209,18 @@ async function assemble(
     coral: token('coral'),
     ink: token('ink'),
     muted: token('muted'),
+    onWine: token('on-wine'),
   };
 
   let elapsed = 0;
-  let painted = -Infinity;
-  let restYaw = REST_YAW.wide;
+  const portrait = () => window.matchMedia('(orientation: portrait)').matches;
+  let narrow = portrait();
+  let slide = 0;
+  /** Clock time at which the active slide started to play. */
+  let slideStart = INTRO_END;
+  const shown = () => (paused ? { scene: slide + 1, k: 1, seconds: elapsed } : screenAt(elapsed, slide, slideStart));
+  const pose = () => POSES[narrow ? 'narrow' : 'wide'][elapsed < slideStart && !paused ? 0 : slide + 1]!;
+  let restYaw = POSES[narrow ? 'narrow' : 'wide'][0]!;
   /** Where the pointer or the finger is turning the notebook, and where it is now. */
   const aim = { yaw: 0, pitch: 0 };
   const tilt = { yaw: 0, pitch: 0 };
@@ -225,23 +228,27 @@ async function assemble(
   let onScreen = !('IntersectionObserver' in window);
   let ready = false;
   let raf = 0;
-  let timer = 0;
   let last = 0;
   let frames = 0;
+  /** Set once the device proves too slow to animate: from then on each slide is one finished frame. */
+  let lite = false;
+  let drawn = -Infinity;
+  const intervals: number[] = [];
+  let settleTimer = 0;
   let dragFrom: { x: number; yaw: number } | undefined;
   let stopped = false;
 
   const paint = (): void => {
-    const time = Math.max(0, elapsed - OPEN_SECONDS);
-    painted = elapsed;
-    const state = agentsState(time, 2);
-    drawAgentScreen(ctx, state, { compact: true, palette });
+    const { scene, k, seconds } = shown();
+    drawStoryScreen(ctx, storyScreenState(scene, k, seconds), palette);
     texture.needsUpdate = true;
-    host.dataset.screen = state.agents.map((a) => `${a.task}:${a.step}`).join('|');
+    host.dataset.scene = String(scene);
+    host.dataset.k = k.toFixed(2);
   };
 
   const draw = (): void => {
-    if (elapsed - painted >= IDLE_SECONDS * 0.9) paint();
+    drawn = elapsed;
+    paint();
     const angle = lidAngle(elapsed);
     lid.rotation.x = (-angle * Math.PI) / 180;
     screenMaterial.color.setScalar(screenGlow(elapsed));
@@ -269,50 +276,80 @@ async function assemble(
   };
 
   const running = () => ready && !stopped && !paused && onScreen && !document.hidden && !failed;
-  const busy = () =>
-    elapsed < OPEN_SECONDS || !!dragFrom || Math.abs(aim.yaw - tilt.yaw) > 0.002 || Math.abs(aim.pitch - tilt.pitch) > 0.002;
+  /** Something other than the screen is moving: the lid, or the notebook turning. */
+  const moving = () =>
+    elapsed < INTRO_END ||
+    !!dragFrom ||
+    Math.abs(pose() - restYaw) > 0.002 ||
+    Math.abs(aim.yaw - tilt.yaw) > 0.002 ||
+    Math.abs(aim.pitch - tilt.pitch) > 0.002;
+  const busy = () => !lite && (elapsed < slideStart + SOLVE_SECONDS || moving());
+
+  /** The finished picture of the current slide: lid open, screen solved, no turning left to do. */
+  const settle = (): void => {
+    elapsed = Math.max(elapsed, INTRO_END + SOLVE_SECONDS);
+    slideStart = Math.min(slideStart, elapsed - SOLVE_SECONDS);
+    aim.yaw = aim.pitch = tilt.yaw = tilt.pitch = 0;
+    restYaw = pose();
+    dragFrom = undefined;
+    if (ready) draw();
+  };
 
   const halt = (): void => {
     cancelAnimationFrame(raf);
-    clearTimeout(timer);
-    raf = timer = 0;
+    raf = 0;
   };
   /** The only place a frame is asked for: whatever was pending is cancelled first, so there is one loop at most. */
-  const schedule = (idle = false): void => {
+  const schedule = (): void => {
+    if (lite) return;
     halt();
-    if (!idle) raf = requestAnimationFrame(step);
-    else
-      timer = window.setTimeout(() => {
-        timer = 0;
-        schedule();
-      }, IDLE_SECONDS * 1000);
+    raf = requestAnimationFrame(step);
   };
   const step = (now: number): void => {
     raf = 0;
     if (!running()) return;
     // Clamped, so a stalled tab does not skip the opening.
-    const dt = last ? Math.min((now - last) / 1000, 0.25) : 0;
+    const interval = last ? now - last : 0;
+    const dt = Math.min(interval / 1000, 0.25);
     last = now;
+    // The frame before this one rendered, so this interval is what a render costs here.
+    if (interval && drawn === elapsed) {
+      intervals.push(interval);
+      if (intervals.length > 12) intervals.shift();
+      if (tooSlow(intervals)) {
+        lite = true;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 0.75));
+        renderer.setSize(host.clientWidth, host.clientHeight, false);
+        host.dataset.lite = 'true';
+        return settle();
+      }
+    }
     elapsed += dt;
     const k = 1 - Math.exp(-dt * 6);
     tilt.yaw += (aim.yaw - tilt.yaw) * k;
     tilt.pitch += (aim.pitch - tilt.pitch) * k;
+    restYaw += (pose() - restYaw) * k;
+    if (moving() || elapsed - drawn >= SCREEN_SECONDS) draw();
+    if (busy()) return schedule();
+    // A solved slide at rest: paint it as it ends and ask for no more frames until something wakes the loop.
     draw();
-    // Every display frame while something moves; about ten a second when only the screen changes.
-    schedule(!busy());
+    last = 0;
   };
   const update = (): void => {
     halt();
     if (!running()) return;
     last = 0;
+    // A slide may have changed while the box was off screen.
+    if (lite) return settle();
     schedule();
   };
+  /** Restarts a loop asleep on a solved slide. */
   const wake = (): void => {
-    if (timer && running()) schedule();
+    if (!raf && running()) schedule();
   };
 
   const turn = (yaw: number, pitch: number): void => {
-    if (paused) return;
+    if (paused || lite) return;
     aim.yaw = yaw;
     aim.pitch = pitch;
     wake();
@@ -348,6 +385,7 @@ async function assemble(
     () => document.removeEventListener('visibilitychange', update),
     () => {
       stopped = true;
+      clearTimeout(settleTimer);
       halt();
     },
   );
@@ -355,12 +393,14 @@ async function assemble(
   const resize = (): void => {
     const { clientWidth: width, clientHeight: height } = host;
     if (!width || !height) return;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(lite ? Math.min(window.devicePixelRatio || 1, 0.75) : notebookPixelRatio(window.devicePixelRatio, width, height));
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    restYaw = window.matchMedia('(orientation: portrait)').matches ? REST_YAW.narrow : REST_YAW.wide;
+    narrow = portrait();
+    if (paused) restYaw = pose();
     if (ready) draw();
+    wake();
   };
 
   await breathe();
@@ -391,15 +431,19 @@ async function assemble(
   return {
     setPaused(next: boolean): void {
       paused = next;
-      if (paused) {
-        // Paused shows the finished picture: lid open, agents mid task.
-        elapsed = Math.max(elapsed, OPEN_SECONDS + STILL_SECONDS);
-        aim.yaw = aim.pitch = tilt.yaw = tilt.pitch = 0;
-        dragFrom = undefined;
-        painted = -Infinity;
-        if (ready) draw();
-      }
+      // Paused shows the finished picture.
+      if (paused) settle();
       update();
+    },
+    setSlide(next: number): void {
+      if (next === slide) return;
+      slide = next;
+      // A slide picked during the opening cuts the pending pile short.
+      slideStart = paused || lite ? elapsed - SOLVE_SECONDS : elapsed;
+      clearTimeout(settleTimer);
+      if (paused) settle();
+      else if (lite) settleTimer = window.setTimeout(() => running() && settle(), SETTLE_MS);
+      else wake();
     },
   };
 }

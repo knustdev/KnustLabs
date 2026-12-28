@@ -1,0 +1,68 @@
+/* Labs home first fold (headline, notebook, carousel), then the yearly hours. Tokens only. */
+.lb-story{overflow-x:clip}
+.lb-story-inner{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-6) var(--space-8);max-width:var(--grid-max);margin-inline:auto;padding:var(--space-6) var(--grid-margin) var(--space-8)}
+.lb-story-hero{min-width:0;align-self:center}
+.lb-story h1{font:var(--type-hero);letter-spacing:var(--type-hero-tracking);margin:0;color:var(--lb-ink);text-wrap:balance}
+.lb-story-stage{min-width:0;align-self:center}
+/* The canvas is wider than its column on purpose: the model leaves air around itself. */
+.lb-story-stage .lb-nb{width:112%;max-width:none;margin-inline:-6%}
+
+/* One row, moved by transform: only the compositor works during a slide change. */
+.lb-carousel{min-width:0;outline:none}
+.lb-slides{overflow:hidden;touch-action:pan-y;border:1px solid var(--lb-line);border-radius:var(--radius-3);background:var(--lb-surface);box-shadow:var(--shadow-1)}
+.lb-track{display:flex;transform:translate3d(calc(var(--i,0) * -100% + var(--drag,0px)),0,0);transition:transform var(--duration-slow) var(--ease-out)}
+.lb-track[data-index='1']{--i:1}
+.lb-track[data-index='2']{--i:2}
+.lb-track[data-index='3']{--i:3}
+.lb-track[data-dragging]{transition:none}
+.lb-slide{flex:0 0 100%;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;gap:var(--space-3);padding:var(--space-4)}
+.lb-slide .lb-h2{margin:0}
+.lb-slide .lb-eyebrow{margin-bottom:var(--space-2)}
+.lb-slide .lb-lede{margin:0}
+.lb-before,.lb-after{padding:var(--space-3) var(--space-4);border-radius:var(--radius-3);font:var(--type-body)}
+.lb-before{color:var(--lb-muted);border:1px solid var(--lb-line);background:var(--lb-bg)}
+.lb-after{color:var(--lb-on-wine);background:var(--lb-wine-500);box-shadow:var(--shadow-2)}
+.lb-before p,.lb-after p{margin:0}
+.lb-before .lb-block-label,.lb-after .lb-block-label{font:var(--type-label);letter-spacing:var(--tracking-wide);text-transform:uppercase}
+.lb-scene-note{margin:var(--space-2) 0 0;font:var(--type-meta);color:var(--lb-muted)}
+.lb-home .lb-btn-big{font:var(--type-card);min-height:3.5rem;padding-inline:var(--space-8)}
+
+.lb-carousel-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var(--space-2);margin-top:var(--space-2)}
+.lb-arrow,.lb-dot,.lb-carousel-pause{min-width:2.75rem;min-height:2.75rem;cursor:pointer;background:transparent;border:1px solid transparent;border-radius:var(--radius-2);color:var(--lb-ink)}
+.lb-arrow{display:grid;place-items:center;border-color:var(--border-strong)}
+.lb-arrow:active{transform:scale(0.97)}
+.lb-dots{display:flex}
+.lb-dot{display:grid;place-items:center;padding:0}
+.lb-dot::before{content:'';width:0.75rem;height:0.75rem;border-radius:var(--radius-pill);border:2px solid var(--lb-wine-500);transition:transform var(--duration-fast) var(--ease-out)}
+.lb-dot[aria-current]::before{background:var(--lb-wine-500);transform:scale(1.25)}
+.lb-carousel-pause{padding-inline:var(--space-3);font:var(--type-meta);color:var(--lb-muted)}
+.lb-arrow:focus-visible,.lb-dot:focus-visible,.lb-carousel-pause:focus-visible{outline:2px solid var(--lb-coral);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){ .lb-arrow:hover{border-color:var(--lb-coral)} .lb-carousel-pause:hover{color:var(--lb-ink);border-color:var(--lb-line)} }
+
+/* Yearly hours. */
+.lb-hours{background:var(--lb-surface);border-block:1px solid var(--lb-line)}
+.lb-hours-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-8);align-items:center}
+.lb-home .lb-hours .lb-h2,.lb-home .lb-cta-final .lb-h2{font:var(--type-chapter)}
+.lb-hours .lb-h2{margin-bottom:var(--space-6)}
+.lb-hours .ui-input{max-width:14rem;min-height:3.5rem;font:var(--type-section);border-color:var(--border-strong)}
+.lb-hours output{display:block;overflow-wrap:anywhere}
+.lb-hours-total{margin:0;font:var(--type-section);color:var(--lb-ink)}
+.lb-hours-number{display:block;font:var(--type-number);color:var(--lb-wine-500)}
+.lb-hours-hint{margin:var(--space-2) 0 0;color:var(--lb-muted)}
+@media (min-width:64rem){ .lb-hours-grid{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--space-16)} }
+
+/* Side by side: copy and notebook on top, the carousel across. Sized so the three fit one desktop screen. */
+@media (orientation:landscape) and (min-width:40rem){
+ .lb-story-inner{grid-template-columns:minmax(0,5fr) minmax(0,6fr);row-gap:var(--space-3);padding-block:var(--space-3)}
+ .lb-carousel{grid-column:1/-1}
+ .lb-story h1{font:var(--type-chapter)}
+ .lb-story-hero .lb-lede{margin-top:var(--space-4)}
+ .lb-story-hero .lb-actions{margin-top:var(--space-6)}
+ .lb-story-stage .lb-nb{width:min(112%,max(22rem,(100svh - 24rem) * 4 / 3));margin-inline:auto}
+}
+@media (min-width:56.25rem){
+ .lb-slide{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:var(--space-4);padding:var(--space-4) var(--space-6)}
+ .lb-slide-head{align-self:center}
+ .lb-slide .lb-lede,.lb-slide-cta{align-self:center}
+ .lb-slide-cta{justify-self:start}
+}
