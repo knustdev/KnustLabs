@@ -887,6 +887,50 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
       await context.close();
     }
   }, 30000);
+  test('the site backdrop freezes while paused and moves again when resumed', async () => {
+    const { context, page } = await openTour({ viewport: { width: 1440, height: 900 } });
+    try {
+      await page.waitForSelector('.lb-site-backdrop canvas', { timeout: 15000 });
+      const toggle = page.locator('.lb-footer').getByRole('button', { name: /(Pausar|Retomar) animação/ });
+      // Everything over the backdrop is made invisible for the capture: only the canvas can differ.
+      const content = (opacity: string) =>
+        page.evaluate((value) => {
+          const host = document.querySelector('.lb-site-backdrop')!;
+          for (const el of host.parentElement!.children) if (el !== host) (el as HTMLElement).style.opacity = value;
+        }, opacity);
+      const capture = async () => {
+        await content('0');
+        await page.waitForTimeout(800);
+        const shot = await page.screenshot();
+        await content('');
+        return shot;
+      };
+      await toggle.click();
+      const paused = await capture();
+      expect((await capture()).equals(paused)).toBe(true);
+      await toggle.click();
+      expect((await capture()).equals(paused)).toBe(false);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
+  test('without WebGL the backdrop keeps its CSS gradient and adds no canvas', async () => {
+    const context = await browser!.newContext({ viewport: { width: 1440, height: 900 } });
+    try {
+      await context.addInitScript(() => {
+        HTMLCanvasElement.prototype.getContext = () => null;
+      });
+      const page = await context.newPage();
+      await page.goto(`${origin}/contato`, { waitUntil: 'networkidle' });
+      const host = page.locator('.lb-site-backdrop');
+      expect(await host.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('radial-gradient');
+      expect(await host.locator('canvas').count()).toBe(0);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
   test('the screen size buttons fit a 320px phone', async () => {
     const context = await browser!.newContext({ viewport: { width: 320, height: 640 }, hasTouch: true });
     try {

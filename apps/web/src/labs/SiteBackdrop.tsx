@@ -68,5 +68,5 @@ void main() {
 
 /** The one animated background of the Labs pages: a window-sized layer, whatever the height of the page. */
 export function SiteBackdrop() {
-  return <ShaderBackdrop className="lb-site-backdrop" fragment={FRAGMENT} scale={0.5} colors={COLORS} />;
+  return <ShaderBackdrop className="lb-site-backdrop" fragment={FRAGMENT} scale={0.5} maxWidth={960} colors={COLORS} />;
 }
