@@ -6,7 +6,7 @@ import { Settings } from './Settings';
 const portal = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 vi.mock('../usePortalData', () => ({ usePortalData: () => portal.current }));
 
-const logged = { token: 't', status: 'ready', entitlement: null, logout: () => undefined };
+const logged = { token: 't', status: 'ready', entitlement: null, logout: () => undefined, user: { status: 'loading', retry: () => undefined } };
 const render = () =>
   renderToStaticMarkup(
     <MemoryRouter>
@@ -32,6 +32,11 @@ describe('Settings', () => {
     expect(h).toContain('E-mail');
     expect(h).toContain('Carregando…');
     expect(h).not.toContain('@');
+  });
+
+  it('shows the e-mail the portal already loaded, without a second request', () => {
+    portal.current = { ...logged, user: { status: 'ready', data: { email: 'cliente@exemplo.test' }, retry: () => undefined } };
+    expect(render()).toContain('cliente@exemplo.test');
   });
 
   it('shows plan and mode from the entitlement', () => {

@@ -21,7 +21,7 @@
 .kp-sidebar-foot { border-top-color: var(--line); }
 .kp-collapse { background: var(--surface-raised); border-color: var(--border-strong); color: var(--ink); }
 @media (hover: hover) and (pointer: fine) {
-  .kp-link:not([aria-current='page']):hover, .kp-logout:hover { background: var(--surface-raised); color: var(--ink); }
+  .kp-link:not([aria-current='page']):hover, .kp-logout:hover, .kp-profile:hover { background: var(--surface-raised); color: var(--ink); }
   .kp-link[aria-current='page']:hover { background: var(--accent-hover); }
 }
 

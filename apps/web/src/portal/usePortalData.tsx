@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fetchEntitlement, type Entitlement, type RemoteResult } from '../lib/account';
-import { logRemoteError } from './useRemote';
-import { clearSession, getSession, parseAuthError, parseAuthHash, saveSession } from '../lib/auth';
+import { fromLegacy, logRemoteError, useRemote, type RemoteState } from './useRemote';
+import { clearSession, fetchAuthUser, getSession, parseAuthError, parseAuthHash, saveSession } from '../lib/auth';
 
 export type PortalStatus = 'loading' | 'ready' | 'unavailable';
 
@@ -15,6 +15,16 @@ export interface PortalData {
   /** Refaz a consulta da entitlement (botão "Tentar novamente" nas falhas). */
   retry: () => void;
   logout: () => void;
+  /** Conta autenticada (e-mail): uma consulta por sessão do portal, usada pela sidebar e por Configurações. */
+  user: RemoteState<{ email: string }>;
+}
+
+type PortalBase = Omit<PortalData, 'user'>;
+
+/** Só monta com token, para o useRemote nunca consultar sem sessão. */
+function WithUser({ base, children }: { base: PortalBase; children: ReactNode }) {
+  const user = useRemote(fromLegacy(fetchAuthUser), base.token);
+  return <PortalContext.Provider value={{ ...base, user }}>{children}</PortalContext.Provider>;
 }
 
 type EntitlementFailure = NonNullable<PortalData['entitlementError']>;
@@ -85,7 +95,7 @@ export function PortalDataProvider({ children }: { children: ReactNode }) {
     };
   }, [navigate, attempt]);
 
-  const value = useMemo<PortalData | null>(
+  const value = useMemo<PortalBase | null>(
     () =>
       token
         ? {
@@ -103,7 +113,7 @@ export function PortalDataProvider({ children }: { children: ReactNode }) {
     [token, status, entitlement, entitlementError, retry, navigate],
   );
 
-  return value ? <PortalContext.Provider value={value}>{children}</PortalContext.Provider> : null;
+  return value ? <WithUser base={value}>{children}</WithUser> : null;
 }
 
 export function usePortalData(): PortalData {
