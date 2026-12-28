@@ -79,7 +79,7 @@
 .ad { position: fixed; right: var(--space-4); bottom: calc(var(--space-4) + var(--cookie-h, 0px)); z-index: var(--z-modal, 50); display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-3); font-family: var(--font-ui); }
 .ad-fab { min-height: 2.75rem; padding: 0 var(--space-6); border: 0; border-radius: var(--radius-pill); background: var(--accent-fill); color: var(--on-accent); font: var(--type-button); box-shadow: var(--shadow-1); cursor: pointer; }
 .ad-fab:hover { background: var(--accent-hover); }
-.ad-panel { width: min(24rem, calc(100vw - 2rem)); max-height: calc(100dvh - 7rem); overflow-y: auto; padding: var(--space-4); background: var(--bg); border: 1px solid var(--kp-line); border-radius: var(--radius-4); box-shadow: var(--shadow-2); }
+.ad-panel { width: min(24rem, calc(100vw - 2rem)); max-height: calc(100dvh - 7rem - var(--cookie-h, 0px)); overflow-y: auto; padding: var(--space-4); background: var(--bg); border: 1px solid var(--kp-line); border-radius: var(--radius-4); box-shadow: var(--shadow-2); }
 .ad-panel[hidden] { display: none; }
 .ad-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); font-size: var(--text-14); font-weight: var(--weight-medium); }
 .ad-close { width: 2.25rem; height: 2.25rem; border: 1px solid var(--kp-line); border-radius: var(--radius-pill); background: var(--bg); color: var(--kp-text); font-size: var(--text-18); cursor: pointer; }

@@ -49,7 +49,7 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     firstVisit = browser.newContext.bind(browser);
     browser.newContext = async (options) => {
       const context = await firstVisit(options);
-      await context.addInitScript("localStorage.setItem('knust-cookie-consent', 'rejected')");
+      await context.addInitScript("localStorage.setItem('knust-cookie-consent-v1', 'rejected')");
       return context;
     };
   }, 60000);
@@ -959,7 +959,7 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
   }, 30000);
 
   const banner = '.cookie-banner';
-  const stored = (page: Page) => page.evaluate(() => localStorage.getItem('knust-cookie-consent'));
+  const stored = (page: Page) => page.evaluate(() => localStorage.getItem('knust-cookie-consent-v1'));
 
   test.each([
     [390, 844],
@@ -1026,6 +1026,67 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
       expect(await page.locator(banner).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(255, 255, 255)');
       await page.getByRole('button', { name: 'Aceitar' }).click();
       expect(await page.locator(banner).count()).toBe(0);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
+  // Signed-in portal with the API answered by fixtures: no real account or backend.
+  async function openPortalPage(width: number, height: number, path: string) {
+    const context = await firstVisit({ viewport: { width, height }, hasTouch: width < 900 });
+    context.setDefaultTimeout(5000);
+    await context.addInitScript("sessionStorage.setItem('knust.session', JSON.stringify({ token: 'fake-token', expiresAt: Date.now() + 3600000 }))");
+    await context.route('**/me/**', (route) => route.fulfill({
+      json: route.request().url().endsWith('/me/entitlement')
+        ? { active: true, kind: 'lifetime', planId: 'vitalicio', currentPeriodEnd: null, cancelAtPeriodEnd: false }
+        : { items: [] },
+    }));
+    const page = await context.newPage();
+    await page.goto(`${origin}${path}`, { waitUntil: 'networkidle' });
+    await page.locator(banner).waitFor();
+    return { context, page };
+  }
+  const bannerTop = (page: Page) => page.locator(banner).evaluate((el) => el.getBoundingClientRect().top);
+  const bottomOf = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => el.getBoundingClientRect().bottom);
+
+  test.each([
+    [390, 844],
+    [390, 667],
+  ])('cookie banner leaves the portal drawer, toasts and assistant usable at %i x %i', async (width, height) => {
+    const { context, page } = await openPortalPage(width, height, '/conta/instalacao');
+    try {
+      const top = await bannerTop(page);
+      await page.locator('.kp-menu-btn').tap();
+      await expect.poll(async () => (await bottomOf(page, '.kp-sidebar')) - top).toBeLessThanOrEqual(0.5);
+      const logout = page.locator('.kp-sidebar .kp-logout');
+      await logout.scrollIntoViewIfNeeded();
+      // A trial tap fails if anything covers the button.
+      await logout.tap({ trial: true, timeout: 5000 });
+      await page.keyboard.press('Escape');
+      await expect.poll(() => page.locator('.kp-sidebar').evaluate((el) => getComputedStyle(el).visibility)).toBe('hidden');
+
+      await page.locator('.ad-fab').tap();
+      await expect.poll(async () => (await bottomOf(page, '.ad-fab')) - top).toBeLessThanOrEqual(0.5);
+      const panel = await page.locator('.ad-panel').evaluate((el) => el.getBoundingClientRect().toJSON() as DOMRect);
+      expect(panel.top).toBeGreaterThanOrEqual(0);
+      expect(panel.bottom).toBeLessThanOrEqual(top);
+      await page.locator('.ad-close').tap();
+
+      await page.locator('main .kp-copy-btn').first().tap();
+      await page.locator('.ui-toast').waitFor();
+      await expect.poll(async () => (await bottomOf(page, '.ui-toast')) - top).toBeLessThanOrEqual(0.5);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
+  test('cookie banner does not cover the sticky payment bar of the checkout', async () => {
+    const context = await firstVisit({ viewport: { width: 1440, height: 900 } });
+    try {
+      const page = await context.newPage();
+      await page.goto(`${origin}/checkout`, { waitUntil: 'networkidle' });
+      const height = await page.locator(banner).evaluate((el) => el.getBoundingClientRect().height);
+      expect(await page.locator('.co-pay-bar').evaluate((el) => parseFloat(getComputedStyle(el).bottom))).toBeGreaterThanOrEqual(height);
     } finally {
       await context.close();
     }

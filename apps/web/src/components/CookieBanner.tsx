@@ -64,7 +64,7 @@ export function CookieBanner() {
           <h2 id="cookie-title" className="cookie-title">Cookies neste site</h2>
           <p>
             Hoje usamos só o armazenamento do navegador essencial (login) e de preferências. Não há análise de
-            visitas nem rastreamento. Sua escolha vale para itens opcionais que venham a existir.{' '}
+            visitas nem rastreamento. Se criarmos itens opcionais, perguntaremos de novo.{' '}
             <AppLink to="/privacidade" className="cookie-link">Política de privacidade</AppLink>
           </p>
         </div>

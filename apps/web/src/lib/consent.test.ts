@@ -30,7 +30,7 @@ describe('consent', () => {
 
   it('ignores an unknown stored value', async () => {
     const { readConsent } = await import('./consent');
-    expect(readConsent(fake({ 'knust-cookie-consent': 'yes' }))).toBeNull();
+    expect(readConsent(fake({ 'knust-cookie-consent-v1': 'yes' }))).toBeNull();
   });
 
   it('survives blocked storage, keeping the choice in memory', async () => {
@@ -39,5 +39,23 @@ describe('consent', () => {
     expect(optionalCookiesAllowed(blocked)).toBe(false);
     saveConsent('rejected', blocked);
     expect(readConsent(blocked)).toBe('rejected');
+  });
+
+  it('prefers the new choice over an old stored one when writing fails', async () => {
+    const { optionalCookiesAllowed, readConsent, saveConsent } = await import('./consent');
+    const full = () => ({
+      getItem: () => 'accepted',
+      setItem: () => {
+        throw new Error('QuotaExceededError');
+      },
+    });
+    saveConsent('rejected', full);
+    expect(readConsent(full)).toBe('rejected');
+    expect(optionalCookiesAllowed(full)).toBe(false);
+  });
+
+  it('versions the key, so a new set of optional items can ask again', async () => {
+    const { CONSENT_KEY } = await import('./consent');
+    expect(CONSENT_KEY).toBe('knust-cookie-consent-v1');
   });
 });

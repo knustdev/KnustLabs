@@ -132,7 +132,7 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Header in Chromium', () 
     if (!target) throw new Error('No page target opened in Edge');
     page = connect(target.webSocketDebuggerUrl);
     // These tests are about the header: mark the /setup intro as already seen so it never competes for the frame.
-    await page.send('Page.addScriptToEvaluateOnNewDocument', { source: "sessionStorage.setItem('knust-intro-seen', '1'); localStorage.setItem('knust-cookie-consent', 'rejected')" });
+    await page.send('Page.addScriptToEvaluateOnNewDocument', { source: "sessionStorage.setItem('knust-intro-seen', '1'); localStorage.setItem('knust-cookie-consent-v1', 'rejected')" });
   }, 30000);
 
   afterAll(async () => {
