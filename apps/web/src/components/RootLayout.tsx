@@ -1,6 +1,7 @@
 import { Outlet, ScrollRestoration, useLocation, type Location } from 'react-router-dom';
 import { useScrollProgress } from '../hooks/useScrollProgress';
 import { useScrollToHash } from '../hooks/useScrollToHash';
+import { CookieBanner } from './CookieBanner';
 
 function RouteEffects() {
   useScrollToHash();
@@ -18,6 +19,7 @@ export function RootLayout() {
   return (
     <>
       <Outlet />
+      <CookieBanner />
       {/* Before ScrollRestoration: its layout effect must see data-smooth already set. */}
       <RouteEffects />
       <ScrollRestoration getKey={scrollKey} />

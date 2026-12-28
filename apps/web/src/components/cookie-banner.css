@@ -1,0 +1,32 @@
+/* Always light (wine on white), on every theme: only the fixed --light-* tokens. */
+.cookie-banner {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  /* Under the header, so its menus stay on top. */
+  z-index: calc(var(--z-header) - 1);
+  max-height: 50dvh;
+  overflow-y: auto;
+  background: var(--light-bg);
+  color: var(--light-ink);
+  border-top: 2px solid var(--light-wine);
+  box-shadow: var(--shadow-2);
+  font-family: var(--k-font-sans);
+}
+.cookie-inner { max-width: var(--grid-max); margin-inline: auto; padding: var(--space-3) var(--grid-margin); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-8); }
+.cookie-text { flex: 1 1 20rem; font-size: var(--text-14); line-height: 1.45; }
+.cookie-text p { margin: 0; }
+.cookie-title { margin: 0; font-family: var(--k-font-sans); font-size: var(--text-14); font-weight: var(--weight-strong); color: var(--light-wine); }
+.cookie-link { color: var(--light-wine); text-decoration: underline; text-underline-offset: 3px; display: inline-block; padding-block: var(--space-3); margin-block: calc(-1 * var(--space-3)); }
+.cookie-actions { display: flex; flex: 1 1 16rem; max-width: 24rem; gap: var(--space-3); }
+/* Both choices look the same: neither is the preferred one. */
+.cookie-banner .cookie-actions .ui-btn { flex: 1; min-height: 2.75rem; background: var(--light-wine); color: var(--light-bg); border: 1px solid transparent; }
+.cookie-banner .cookie-actions .ui-btn:hover { background: var(--light-wine-deep); }
+.cookie-banner .cookie-actions .ui-btn:focus-visible,
+.cookie-banner .cookie-link:focus-visible,
+.cookie-banner:focus-visible { outline: 2px solid var(--light-wine); outline-offset: 2px; }
+.cookie-banner:focus-visible { outline-offset: -4px; }
+
+/* Room to scroll footers, form buttons and focused controls above the banner. */
+html { scroll-padding-bottom: var(--cookie-h, 0px); }
+body { padding-bottom: var(--cookie-h, 0px); }

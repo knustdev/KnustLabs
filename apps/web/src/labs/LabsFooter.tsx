@@ -1,4 +1,5 @@
 import { AppLink } from '../components/AppLink';
+import { CookiePreferencesButton } from '../components/CookieBanner';
 import { MotionToggle } from '../components/MotionToggle';
 import { FOOTER_LINKS } from '../content/landing';
 import { LABS_NAV } from '../content/labs';
@@ -33,6 +34,7 @@ export function LabsFooter() {
             </ul>
           </nav>
           <MotionToggle />
+          <CookiePreferencesButton />
           <span className="lb-footer-copy">© {new Date().getFullYear()} Knust Labs</span>
         </div>
         {/* CC BY 4.0 requires author, link, licence and notice of changes (docs/ASSETS.md). */}
