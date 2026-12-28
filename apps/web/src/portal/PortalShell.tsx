@@ -1,6 +1,6 @@
 import { SkipLink } from '../components/SkipLink';
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Wordmark } from '../components/Wordmark';
 import { useReveal } from '../hooks/useReveal';
 import { PortalTopbar } from './components/PortalTopbar';
@@ -69,13 +69,13 @@ export function PortalSidebar({
         ))}
       </nav>
       <div className="kp-sidebar-foot">
-        <div className="kp-profile">
+        <Link to="/conta/configuracoes" onClick={onNavigate} title={collapsed ? 'Minha conta' : undefined} className="kp-profile ix-press">
           <svg {...ICON_PROPS}>
             <path d="M4 20a8 8 0 0 1 16 0" />
             <path d="M8 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0" />
           </svg>
           <span className="kp-label">{email ?? 'Minha conta'}</span>
-        </div>
+        </Link>
         <button type="button" className="kp-logout ix-press" title={collapsed ? 'Sair' : undefined} onClick={onLogout}>
           <svg {...ICON_PROPS}>
             <path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4" />
@@ -132,7 +132,10 @@ function Frame() {
             onLogout={logout}
             menuButton={
               <button ref={toggleRef} type="button" className="kp-menu-btn ix-press" aria-expanded={open} aria-controls="portal-sidebar" onClick={() => setOpen((o) => !o)}>
-                <span aria-hidden="true">☰</span> Menu
+                <svg {...ICON_PROPS}>
+                  <path d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+                Menu
               </button>
             }
           />

@@ -23,7 +23,7 @@ test('sidebar has 10 links inside a labelled nav', () => {
   const h = html('/conta');
   expect(PORTAL_NAV).toHaveLength(10);
   expect(h).toMatch(/<nav aria-label="[^"]+"/);
-  expect(h.match(/<a /g)?.length).toBe(10 + 1); // 10 nav links + wordmark
+  expect(h.match(/<a /g)?.length).toBe(10 + 2); // 10 nav links + wordmark + "Minha conta"
   expect(h).toContain('Sair');
   expect(h).toContain('Minha conta');
 });
@@ -72,11 +72,11 @@ test('topbar: breadcrumbs, search combobox, assistant link, empty notifications,
 
 test('sidebar groups links under labelled sections', () => {
   const h = html('/conta');
-  for (const group of ['Principal', 'Conteúdo', 'Conta']) {
+  for (const group of ['Principal', 'Conteúdo e aprendizado', 'Conta e licenciamento', 'Suporte', 'Configurações']) {
     expect(h).toContain(`>${group}</p>`);
   }
-  expect(h.indexOf('>Principal</p>')).toBeLessThan(h.indexOf('>Conteúdo</p>'));
-  expect(h.indexOf('>Conteúdo</p>')).toBeLessThan(h.indexOf('>Conta</p>'));
+  expect(h.indexOf('>Principal</p>')).toBeLessThan(h.indexOf('>Conteúdo e aprendizado</p>'));
+  expect(h.indexOf('>Conteúdo e aprendizado</p>')).toBeLessThan(h.indexOf('>Conta e licenciamento</p>'));
 });
 
 test('shell mounts the toast region inside .kp-shell', () => {

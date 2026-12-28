@@ -34,7 +34,7 @@ test('search catalog targets are under /conta and exist as nav or tutorial route
 });
 
 test('nav groups cover every route once, in order', () => {
-  expect(PORTAL_NAV_GROUPS.map((g) => g.title)).toEqual(['Principal', 'Conteúdo', 'Conta']);
+  expect(PORTAL_NAV_GROUPS.map((g) => g.title)).toEqual(['Principal', 'Conteúdo e aprendizado', 'Conta e licenciamento', 'Suporte', 'Configurações']);
   const grouped = PORTAL_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.to));
   expect(grouped).toEqual(PORTAL_NAV.map((n) => n.to));
 });

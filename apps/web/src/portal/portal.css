@@ -47,12 +47,12 @@
 .kp-link::before { content: ''; position: absolute; left: 0; top: 20%; bottom: 20%; width: 3px; border-radius: var(--radius-pill); background: var(--signal); transform: scaleY(0); transform-origin: center; transition: transform var(--duration-base) var(--ease-out); }
 .kp-link[aria-current='page'] { background: var(--kp-info); color: var(--kp-accent); }
 .kp-link[aria-current='page']::before { transform: scaleY(1); background: var(--kp-accent); }
-.kp-link:focus-visible, .kp-logout:focus-visible, .kp-menu-btn:focus-visible, .kp-collapse:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.kp-link:focus-visible, .kp-profile:focus-visible, .kp-logout:focus-visible, .kp-menu-btn:focus-visible, .kp-collapse:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .kp-link svg { flex: none; }
 
 .kp-brand { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
 .kp-collapse { display: none; align-items: center; justify-content: center; width: 2rem; height: 2rem; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--bg); color: var(--muted); cursor: pointer; transition: transform var(--duration-base) var(--ease-out); }
-.kp-profile { display: flex; align-items: center; gap: var(--space-3); padding: 0.6rem var(--space-4); font-size: var(--text-14); color: var(--kp-text); overflow-wrap: anywhere; }
+.kp-profile { display: flex; align-items: center; gap: var(--space-3); padding: 0.6rem var(--space-4); font-size: var(--text-14); color: var(--kp-text); overflow-wrap: anywhere; text-decoration: none; }
 .kp-profile svg, .kp-logout svg { flex: none; }
 .kp-sidebar-foot { margin-top: auto; padding-top: var(--space-4); border-top: 1px solid var(--line); }
 .kp-logout { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: 0.6rem var(--space-4); text-align: left; border-radius: var(--radius-2); font-size: var(--text-14); font-weight: var(--weight-medium); color: var(--muted); transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease); }
