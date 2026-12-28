@@ -34,9 +34,13 @@
 .lb-cta-inner .lb-h2 { margin-bottom: var(--space-4); }
 .lb-cta-inner .lb-lede { margin-inline: auto; color: var(--lb-ink); }
 .lb-cta-inner .lb-actions { justify-content: center; }
-.lb-btn-light { color: var(--lb-ink); background: var(--lb-wine-500); border-color: var(--lb-ink); }
+.lb-btn-light { color: var(--lb-on-wine); background: var(--lb-wine-500); border-color: var(--lb-ink); }
 .lb-btn-light:hover { background: var(--lb-surface); }
 .lb-btn-light:focus-visible { outline: 2px solid var(--lb-ink); outline-offset: 3px; }
+/* Light home: the final CTA sits on wine, its button turns white with wine text. */
+.lb-home .lb-cta-final .lb-h2, .lb-home .lb-cta-final .lb-lede { color: var(--lb-on-wine); }
+.lb-home .lb-btn-light, .lb-home .lb-btn-light:hover { color: var(--lb-wine-700); background: var(--lb-bg); border-color: var(--lb-bg); }
+.lb-home .lb-btn-light:focus-visible { outline-color: var(--lb-on-wine); }
 
 /* Decorative WebGL backdrop (components/ShaderBackdrop). The CSS gradient is the fallback without WebGL. */
 .lb-backdrop { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: radial-gradient(closest-side at 80% 0%, color-mix(in srgb, var(--lb-wine-500) 55%, transparent), transparent), var(--lb-surface); }

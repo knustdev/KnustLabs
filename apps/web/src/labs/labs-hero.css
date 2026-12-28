@@ -25,7 +25,7 @@
   text-decoration: none;
   transition: background-color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease);
 }
-.lb-btn-primary { color: var(--lb-ink); background: var(--lb-wine-500); }
+.lb-btn-primary { color: var(--lb-on-wine); background: var(--lb-wine-500); }
 .lb-btn-primary:hover { background: var(--lb-wine-700); }
 .lb-btn-ghost { color: var(--lb-ink); border-color: var(--border-strong); }
 .lb-btn-ghost:hover { border-color: var(--lb-coral); }

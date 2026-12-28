@@ -46,19 +46,15 @@ const IDLE_SECONDS = 0.1;
 /** Screen time of the still frame shown while motion is paused. */
 const STILL_SECONDS = 5;
 
-/** Soft pool of light with a dark core right under the base: reads as contact with a surface on a near-black page. */
+/** Soft dark pool under the base: reads as contact with a surface on the light (white) home page. */
 function contactShadow(): CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 256;
   const ctx = canvas.getContext('2d')!;
-  const blot = (radius: number, stops: readonly [number, string][]) => {
-    const g = ctx.createRadialGradient(128, 128, 0, 128, 128, radius);
-    for (const [at, color] of stops) g.addColorStop(at, color);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 256, 256);
-  };
-  blot(128, [[0, 'rgba(255, 222, 228, 0.13)'], [0.6, 'rgba(255, 222, 228, 0.06)'], [1, 'rgba(255, 222, 228, 0)']]);
-  blot(100, [[0, 'rgba(0, 0, 0, 0.95)'], [0.55, 'rgba(0, 0, 0, 0.75)'], [1, 'rgba(0, 0, 0, 0)']]);
+  const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+  for (const [at, color] of [[0, 'rgba(0,0,0,0.34)'], [0.55, 'rgba(0,0,0,0.16)'], [1, 'rgba(0,0,0,0)']] as const) g.addColorStop(at, color);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
   return new CanvasTexture(canvas);
 }
 

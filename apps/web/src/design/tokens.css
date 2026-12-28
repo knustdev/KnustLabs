@@ -146,6 +146,29 @@
 }
 
 
+/* Light home: white and wine on the Knust Labs home only (.lb-home). Wins over the dark Labs scope below by specificity. */
+html:has(.labs-home .lb-home) {
+  --lb-bg: #FFFFFF;
+  --lb-surface: #FBF8F8;
+  --lb-raised: #F5EFF0;
+  --lb-wine-700: #5A1226;
+  --lb-wine-500: #7D1D34;
+  --lb-coral: #9B2743; /* acento de texto: vinho no claro */
+  --lb-ink: #1A1214;
+  --lb-muted: #665B5E;
+  --lb-line: #E6DCDE;
+  --lb-on-wine: #FFFFFF;
+  --on-accent: var(--lb-on-wine);
+  --k-accent-text: var(--lb-on-wine);
+  --success: #2f6b4f;
+  --warning: #8a5a14;
+  --shadow-1: 0 1px 2px rgb(10 10 10 / 0.06);
+  --shadow-2: 0 12px 24px -8px rgb(10 10 10 / 0.12);
+  --shadow-3: 0 24px 48px -12px rgb(10 10 10 / 0.18);
+  --overlay: rgb(23 23 23 / 0.45);
+  color-scheme: light;
+}
+
 /* Dark ink theme: portal (/conta), login (/entrar) and checkout (/checkout*). Scoped to the route container, so the
    landing and the legal pages keep the light base. Legacy names (--bg, --ink, --signal...) are remapped to the palette;
    --k-* aliases are restated because var() in :root resolves at :root. */
@@ -207,6 +230,7 @@ html:has(.labs-home, .lp, .auth-page, .checkout-page, .legal-page, .kp-shell) {
   --lb-ink: #F5F1F2;
   --lb-muted: #A59A9E;
   --lb-line: var(--border);
+  --lb-on-wine: var(--lb-ink);
 
   --bg: var(--lb-bg);
   --surface: var(--lb-surface);

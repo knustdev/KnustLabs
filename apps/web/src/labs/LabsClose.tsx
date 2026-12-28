@@ -1,5 +1,4 @@
 import { AppLink } from '../components/AppLink';
-import { ShaderBackdrop } from '../components/ShaderBackdrop';
 import { CTA_SECTION, DIFFERENTIALS, DIFFERENTIALS_SECTION, FAQ_SECTION, LABS_FAQ } from '../content/labs';
 import { Disclosure } from '../components/Disclosure';
 import { LabsIcon } from './LabsIcons';
@@ -46,7 +45,6 @@ export function LabsCta() {
   const s = CTA_SECTION;
   return (
     <section id={s.id} tabIndex={-1} className="lb-cta-final" aria-labelledby="comecar-titulo">
-      <ShaderBackdrop />
       <div className="lb-cta-inner">
         <h2 id="comecar-titulo" className="lb-h2">{s.title}</h2>
         <p className="lb-lede">{s.text}</p>

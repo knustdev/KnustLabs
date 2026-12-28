@@ -12,7 +12,7 @@ import '../labs/labs-close.css';
 /** Labs home. */
 export function LabsHome() {
   return (
-    <>
+    <div className="lb-home">
       <LabsHero />
       <LabsProblems />
       <LabsFlow />
@@ -22,6 +22,6 @@ export function LabsHome() {
       <LabsDifferentials />
       <LabsFaq />
       <LabsCta />
-    </>
+    </div>
   );
 }

@@ -106,6 +106,11 @@ describe('LabsHome markup', () => {
     expect(html).not.toContain('notebook-still');
   });
 
+  it('scopes the light home theme with class lb-home and drops the shader backdrop', () => {
+    expect(html).toContain('class="lb-home"');
+    expect(html).not.toContain('lb-backdrop');
+  });
+
   it('keeps the notebook inside the hero, with no scroll story', () => {
     const hero = html.slice(html.indexOf('class="lb-hero"'), html.indexOf('<section id="desafios"'));
     expect(hero).toContain('lb-nb-stage');
