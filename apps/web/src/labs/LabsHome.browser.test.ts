@@ -99,7 +99,7 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
       await page.waitForSelector('.lb-site-backdrop canvas', { timeout: 15000 });
       expect(await page.locator('.lb-site-backdrop canvas').count()).toBe(1);
       expect(await page.locator('main canvas').count()).toBe(0);
-      expect(await page.locator('.lb-site-backdrop canvas').evaluate((el) => (el as HTMLCanvasElement).width)).toBe(Math.round(width * 0.35));
+      expect(await page.locator('.lb-site-backdrop canvas').evaluate((el) => (el as HTMLCanvasElement).width)).toBe(Math.round(width * 0.5));
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
       const small = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>('main a.lb-btn, main a.lb-chip, main .lb-contact a.ui-link, main .lb-contact-consent label, main button, main select, main input:not([type="checkbox"]):not([name="website"])')]
@@ -874,7 +874,7 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
         const canvas = host.querySelector('canvas')!;
         return { position: getComputedStyle(host).position, body: getComputedStyle(document.body).backgroundColor, w: canvas.width, h: canvas.height };
       });
-      expect(seen).toEqual({ position: 'fixed', body: 'rgba(0, 0, 0, 0)', w: 672, h: 378 });
+      expect(seen).toEqual({ position: 'fixed', body: 'rgba(0, 0, 0, 0)', w: 960, h: 540 });
       // Far down the page the corner of the window is still painted by the backdrop.
       await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
       // Paused first, so the only difference between the two captures is the canvas.

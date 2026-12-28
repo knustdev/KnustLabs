@@ -48,6 +48,40 @@ describe('site backdrop', () => {
     expect(site).not.toMatch(/#[0-9a-f]{3,6}\b|vec3\(\s*\d/i);
   });
 
+  it('draws the code as 3x5 bitmaps, three bits a row from the top', () => {
+    const drawn = [...read('../labs/SiteBackdrop.tsx').matchAll(/(\d+)\.0; \/\/ (\S)$/gm)].map(([, bits, char]) => [
+      char,
+      Number(bits).toString(2).padStart(15, '0').replace(/0/g, '.').replace(/1/g, '#').match(/.{3}/g)!.join(' '),
+    ]);
+    expect(Object.fromEntries(drawn)).toEqual({
+      '0': '### #.# #.# #.# ###',
+      '1': '.#. ##. .#. .#. ###',
+      '4': '#.# #.# ### ..# ..#',
+      '7': '### ..# ..# ..# ..#',
+      '{': '.## .#. ##. .#. .##',
+      '}': '##. .#. .## .#. ##.',
+      '<': '..# .#. #.. .#. ..#',
+      '>': '#.. .#. ..# .#. #..',
+      '/': '..# ..# .#. #.. #..',
+      ';': '... .#. ... .#. #..',
+      '=': '... ### ... ### ...',
+      '(': '..# .#. .#. .#. ..#',
+      ')': '#.. .#. .#. .#. #..',
+      '[': '.## .#. .#. .#. .##',
+      ']': '##. .#. .#. .#. ##.',
+      '*': '... #.# .#. #.# ...',
+    });
+  });
+
+  it('stays cheap without a GPU: no loops, half resolution, a clock that wraps seamlessly', () => {
+    const site = read('../labs/SiteBackdrop.tsx');
+    expect(site).not.toMatch(/\b(for|while)\s*\(/);
+    expect(site).toContain('scale={0.5}');
+    expect(site).toContain('mod(u_time, 3600.0)');
+    // Whole loops per hour in every column, so the wrap of the clock moves nothing.
+    expect(site).toContain('t * loops / 3600.0');
+  });
+
   it('keeps body text at 4.5:1 on the darkest tint it can draw', () => {
     const light = /html:has\(\.labs-home > main\) \{([^}]*)\}/.exec(read('../design/tokens.css'))![1]!;
     const lum = (name: string) => {
