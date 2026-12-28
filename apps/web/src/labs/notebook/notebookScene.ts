@@ -17,7 +17,7 @@ import {
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { fitDistance, INTRO_END, LID_OPEN, lidAngle, screenAt, screenGlow, SOLVE_SECONDS } from './notebookMotion';
+import { fitDistance, INTRO_END, LID_OPEN, lidAngle, notebookPixelRatio, screenAt, screenGlow, SOLVE_SECONDS, tooSlow } from './notebookMotion';
 import { drawStoryScreen, SCREEN_FONT, SCREEN_SIZE, storyScreenState, type ScreenPalette } from './storyScreen';
 
 export interface NotebookScene {
@@ -42,8 +42,10 @@ const FOV = 24;
 const ELEVATION = 0.3;
 /** Turn of the notebook at rest (opening, then each slide), towards the copy; smaller when it sits under the copy. */
 const POSES = { wide: [-0.38, -0.2, -0.3, -0.2, -0.12], narrow: [-0.22, -0.12, -0.18, -0.12, -0.08] };
-/** Seconds between repaints of the screen. */
-const PAINT_SECONDS = 0.033;
+/** Frame interval while only the screen is changing, a little under 1/30 s so 60 Hz draws every other frame. */
+const SCREEN_SECONDS = 0.031;
+/** On a slow device the solved slide is drawn once, after the carousel has finished moving. */
+const SETTLE_MS = 450;
 
 /** Soft dark pool under the base: reads as contact with a surface on the light (white) home page. */
 function contactShadow(): CanvasTexture {
@@ -211,7 +213,6 @@ async function assemble(
   };
 
   let elapsed = 0;
-  let painted = -Infinity;
   const portrait = () => window.matchMedia('(orientation: portrait)').matches;
   let narrow = portrait();
   let slide = 0;
@@ -229,11 +230,15 @@ async function assemble(
   let raf = 0;
   let last = 0;
   let frames = 0;
+  /** Set once the device proves too slow to animate: from then on each slide is one finished frame. */
+  let lite = false;
+  let drawn = -Infinity;
+  const intervals: number[] = [];
+  let settleTimer = 0;
   let dragFrom: { x: number; yaw: number } | undefined;
   let stopped = false;
 
   const paint = (): void => {
-    painted = elapsed;
     const { scene, k, seconds } = shown();
     drawStoryScreen(ctx, storyScreenState(scene, k, seconds), palette);
     texture.needsUpdate = true;
@@ -242,7 +247,8 @@ async function assemble(
   };
 
   const draw = (): void => {
-    if (elapsed - painted >= PAINT_SECONDS) paint();
+    drawn = elapsed;
+    paint();
     const angle = lidAngle(elapsed);
     lid.rotation.x = (-angle * Math.PI) / 180;
     screenMaterial.color.setScalar(screenGlow(elapsed));
@@ -270,12 +276,24 @@ async function assemble(
   };
 
   const running = () => ready && !stopped && !paused && onScreen && !document.hidden && !failed;
-  const busy = () =>
-    elapsed < slideStart + SOLVE_SECONDS ||
+  /** Something other than the screen is moving: the lid, or the notebook turning. */
+  const moving = () =>
+    elapsed < INTRO_END ||
     !!dragFrom ||
     Math.abs(pose() - restYaw) > 0.002 ||
     Math.abs(aim.yaw - tilt.yaw) > 0.002 ||
     Math.abs(aim.pitch - tilt.pitch) > 0.002;
+  const busy = () => !lite && (elapsed < slideStart + SOLVE_SECONDS || moving());
+
+  /** The finished picture of the current slide: lid open, screen solved, no turning left to do. */
+  const settle = (): void => {
+    elapsed = Math.max(elapsed, INTRO_END + SOLVE_SECONDS);
+    slideStart = Math.min(slideStart, elapsed - SOLVE_SECONDS);
+    aim.yaw = aim.pitch = tilt.yaw = tilt.pitch = 0;
+    restYaw = pose();
+    dragFrom = undefined;
+    if (ready) draw();
+  };
 
   const halt = (): void => {
     cancelAnimationFrame(raf);
@@ -283,6 +301,7 @@ async function assemble(
   };
   /** The only place a frame is asked for: whatever was pending is cancelled first, so there is one loop at most. */
   const schedule = (): void => {
+    if (lite) return;
     halt();
     raf = requestAnimationFrame(step);
   };
@@ -290,17 +309,29 @@ async function assemble(
     raf = 0;
     if (!running()) return;
     // Clamped, so a stalled tab does not skip the opening.
-    const dt = last ? Math.min((now - last) / 1000, 0.25) : 0;
+    const interval = last ? now - last : 0;
+    const dt = Math.min(interval / 1000, 0.25);
     last = now;
+    // The frame before this one rendered, so this interval is what a render costs here.
+    if (interval && drawn === elapsed) {
+      intervals.push(interval);
+      if (intervals.length > 12) intervals.shift();
+      if (tooSlow(intervals)) {
+        lite = true;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 0.75));
+        renderer.setSize(host.clientWidth, host.clientHeight, false);
+        host.dataset.lite = 'true';
+        return settle();
+      }
+    }
     elapsed += dt;
     const k = 1 - Math.exp(-dt * 6);
     tilt.yaw += (aim.yaw - tilt.yaw) * k;
     tilt.pitch += (aim.pitch - tilt.pitch) * k;
     restYaw += (pose() - restYaw) * k;
-    draw();
+    if (moving() || elapsed - drawn >= SCREEN_SECONDS) draw();
     if (busy()) return schedule();
     // A solved slide at rest: paint it as it ends and ask for no more frames until something wakes the loop.
-    painted = -Infinity;
     draw();
     last = 0;
   };
@@ -308,6 +339,8 @@ async function assemble(
     halt();
     if (!running()) return;
     last = 0;
+    // A slide may have changed while the box was off screen.
+    if (lite) return settle();
     schedule();
   };
   /** Restarts a loop asleep on a solved slide. */
@@ -316,7 +349,7 @@ async function assemble(
   };
 
   const turn = (yaw: number, pitch: number): void => {
-    if (paused) return;
+    if (paused || lite) return;
     aim.yaw = yaw;
     aim.pitch = pitch;
     wake();
@@ -352,6 +385,7 @@ async function assemble(
     () => document.removeEventListener('visibilitychange', update),
     () => {
       stopped = true;
+      clearTimeout(settleTimer);
       halt();
     },
   );
@@ -359,7 +393,7 @@ async function assemble(
   const resize = (): void => {
     const { clientWidth: width, clientHeight: height } = host;
     if (!width || !height) return;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(lite ? Math.min(window.devicePixelRatio || 1, 0.75) : notebookPixelRatio(window.devicePixelRatio, width, height));
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
@@ -397,27 +431,19 @@ async function assemble(
   return {
     setPaused(next: boolean): void {
       paused = next;
-      if (paused) {
-        // Paused shows the finished picture: lid open, the current slide solved.
-        elapsed = Math.max(elapsed, INTRO_END + SOLVE_SECONDS);
-        slideStart = Math.min(slideStart, elapsed - SOLVE_SECONDS);
-        aim.yaw = aim.pitch = tilt.yaw = tilt.pitch = 0;
-        restYaw = pose();
-        dragFrom = undefined;
-        painted = -Infinity;
-        if (ready) draw();
-      }
+      // Paused shows the finished picture.
+      if (paused) settle();
       update();
     },
     setSlide(next: number): void {
       if (next === slide) return;
       slide = next;
       // A slide picked during the opening cuts the pending pile short.
-      slideStart = paused ? elapsed - SOLVE_SECONDS : elapsed;
-      painted = -Infinity;
-      if (!paused) return wake();
-      restYaw = pose();
-      if (ready) draw();
+      slideStart = paused || lite ? elapsed - SOLVE_SECONDS : elapsed;
+      clearTimeout(settleTimer);
+      if (paused) settle();
+      else if (lite) settleTimer = window.setTimeout(() => running() && settle(), SETTLE_MS);
+      else wake();
     },
   };
 }

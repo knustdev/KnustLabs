@@ -33,3 +33,19 @@ export const screenGlow = (seconds: number): number => clamp01((seconds - 1) / (
 export function fitDistance(points: readonly (readonly [number, number, number])[], tanHalf: number, aspect: number): number {
   return Math.max(...points.map(([x, y, z]) => z + Math.max(Math.abs(x) / (tanHalf * aspect), Math.abs(y) / tanHalf)));
 }
+
+/** Canvas pixels the notebook is allowed: a large or dense screen lowers the density instead of adding fill cost. */
+const PIXEL_BUDGET = 800_000;
+
+export const notebookPixelRatio = (dpr: number, width: number, height: number): number =>
+  Math.min(dpr || 1, 1.5, Math.sqrt(PIXEL_BUDGET / (width * height)));
+
+/**
+ * Whether the device cannot keep up: the median of the last drawn frame intervals, in milliseconds, is under 20 fps.
+ * The median ignores a lone stall, such as a shader compile or a garbage collection.
+ */
+export function tooSlow(intervals: readonly number[]): boolean {
+  if (intervals.length < 5) return false;
+  const sorted = [...intervals].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)]! > 50;
+}
