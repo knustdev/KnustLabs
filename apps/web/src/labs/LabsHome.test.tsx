@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { LABS_FAQ, LABS_SECTION_IDS, LEGACY_SETUP_HASHES, PROCESS } from '../content/labs';
+import { LABS_FAQ, LABS_SECTION_IDS, PROCESS } from '../content/labs';
 import { HoursResult } from './LabsHours';
 import { LabsHome } from '../pages/LabsHome';
 import { STORY_HERO } from '../content/labsHome';
@@ -74,10 +74,9 @@ describe('LabsHome markup', () => {
     }
   });
 
-  it('keeps section ids unique and clear of the legacy Setup hashes', () => {
+  it('keeps section ids unique', () => {
     const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const id of ids) expect(LEGACY_SETUP_HASHES as readonly string[]).not.toContain(id);
     for (const id of ['desafios', 'fluxo', 'diferenciais']) expect(ids).not.toContain(id);
   });
 
@@ -108,7 +107,7 @@ describe('LabsHome markup', () => {
     expect(index).toMatch(/<meta\s+name="description"\s+content="[^"]*Knust Labs/);
     expect(index).toContain('<meta name="theme-color" content="#080708" />');
     expect(/<title>[^<]*Knust AI Setup/.test(index)).toBe(false);
-    expect(index).toMatch(/<noscript>.*href="\/contato".*href="\/setup"/);
+    expect(index).toMatch(/<noscript>.*href="\/contato"/);
   });
 
   it('uses no inline style (CSP) and reserves a decorative notebook box, with no canvas or image before loading', () => {

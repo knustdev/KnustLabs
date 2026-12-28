@@ -1,7 +1,6 @@
 import { SkipLink } from '../components/SkipLink';
 import { useEffect } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { legacySetupTarget } from '../content/labs';
+import { Outlet, useLocation } from 'react-router-dom';
 import { useReveal } from '../hooks/useReveal';
 import { LabsFooter } from './LabsFooter';
 import { LabsHeader } from './LabsHeader';
@@ -12,13 +11,8 @@ import './labs-catalog.css';
 import './labs-theme.css';
 
 export function LabsLayout() {
-  const { hash, pathname } = useLocation();
+  const { pathname } = useLocation();
   useReveal(pathname);
-  const navigate = useNavigate();
-  useEffect(() => {
-    const target = legacySetupTarget(hash);
-    if (target) navigate(target, { replace: true });
-  }, [hash, navigate]);
   // The browser chrome follows the light pages; the other routes keep the value from index.html.
   useEffect(() => {
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');

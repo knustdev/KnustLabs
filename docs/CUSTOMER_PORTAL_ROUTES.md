@@ -35,7 +35,7 @@ Todas as rotas são filhas de `/conta` no `createBrowserRouter`. Item de menu e 
 Observações:
 - `NotificationsPanel` existe em `portal/components/` mas não é usado por nenhuma página. A seção "Notificações" de Configurações é um `UnavailableCard`.
 - Não há rota de `/conta` com parâmetro (ex.: `/conta/licenca/:id`). Não há detalhe de cópia nem de pagamento.
-- Rotas fora de `/conta` que o portal usa: `/entrar` (login e avisos), `/checkout?plano=anual`, `/#planos` (landing). `/checkout/sucesso` e `/checkout/cancelado` não são do portal.
+- Rotas fora de `/conta` que o portal usa: `/entrar` (login e avisos), `/checkout?plano=anual`, `/setup#planos` (landing). `/checkout/sucesso` e `/checkout/cancelado` não são do portal.
 
 ## Menu lateral
 

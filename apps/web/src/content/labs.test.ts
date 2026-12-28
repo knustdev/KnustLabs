@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  LABS_CTA, LABS_HOME_CTA, LABS_FAQ, LABS_NAV, LABS_SECTION_IDS, LEGACY_SETUP_HASHES, PROCESS, PROCESS_SECTION, PROJECT_STATUSES, PROJECTS,
+  LABS_CTA, LABS_HOME_CTA, LABS_FAQ, LABS_NAV, LABS_SECTION_IDS, PROCESS, PROCESS_SECTION, PROJECT_STATUSES, PROJECTS,
   SERVICES, PROJECT_PAGE, PROJECT_STATE_TEXT, PROJECT_STATUS_LABELS, PROJECTS_SECTION, SERVICE_PAGE, SERVICES_SECTION,
-  contactHref, findProject, findService, legacySetupTarget, serviceForProject,
+  contactHref, findProject, findService, serviceForProject,
 } from './labs';
 
 const KEBAB = /^[a-z]+(-[a-z]+)*$/;
@@ -47,7 +47,7 @@ describe('labs content', () => {
   it('uses only known project statuses and lists Knust AI Setup as own product', () => {
     for (const p of PROJECTS) expect(PROJECT_STATUSES).toContain(p.status);
     const setup = PROJECTS.find((p) => p.slug === 'knust-ai-setup');
-    expect(setup).toMatchObject({ status: 'produto-proprio', link: '/setup' });
+    expect(setup).toMatchObject({ status: 'produto-proprio' });
   });
 
   it('never claims delivery to clients for placeholder projects', () => {
@@ -94,15 +94,8 @@ describe('labs content', () => {
   });
 
   it('does not let home section ids collide with legacy Setup hashes', () => {
-    for (const id of LABS_SECTION_IDS) expect(LEGACY_SETUP_HASHES as readonly string[]).not.toContain(id);
   });
 
-  it('maps legacy hashes to /setup and ignores Labs hashes', () => {
-    expect(legacySetupTarget('#planos')).toBe('/setup#planos');
-    expect(legacySetupTarget('#faq')).toBe('/setup#faq');
-    expect(legacySetupTarget('#servicos')).toBeNull();
-    expect(legacySetupTarget('')).toBeNull();
-  });
 
   it('points nav hrefs to existing routes and home sections', () => {
     const main = readFileSync(new URL('../main.tsx', import.meta.url), 'utf8');

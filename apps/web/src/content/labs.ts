@@ -8,18 +8,8 @@ export interface LabsNavItem {
   to: string;
 }
 
-/** Section ids of the Labs home. They must not collide with the legacy Setup hashes (see LEGACY_SETUP_HASHES). */
+/** Section ids of the Labs home. */
 export const LABS_SECTION_IDS = ['horas', 'servicos', 'projetos', 'processo', 'perguntas', 'comecar'] as const;
-
-/** Hashes of the old Setup landing at `/`. A visit to `/#<one of these>` is sent to `/setup#<hash>`. */
-export const LEGACY_SETUP_HASHES = [
-  'planos', 'demonstracao', 'recursos', 'produto', 'como-funciona', 'detalhes', 'seguranca', 'faq', 'problema', 'cta',
-] as const;
-
-export function legacySetupTarget(hash: string): string | null {
-  const id = hash.replace(/^#/, '');
-  return (LEGACY_SETUP_HASHES as readonly string[]).includes(id) ? `/setup#${id}` : null;
-}
 
 export const LABS_NAV: readonly LabsNavItem[] = [
   { label: 'Serviços', to: '/#servicos' },
@@ -114,8 +104,6 @@ export interface Project {
   status: ProjectStatus;
   description: string;
   problem: string;
-  /** Internal route, when the project has a public page. */
-  link?: string;
   /** What was built. Only filled with confirmed facts; the page shows a neutral note while it is empty. */
   built?: readonly string[];
   /** Technologies actually used. Only filled with confirmed facts. */
@@ -150,7 +138,6 @@ export const PROJECTS: readonly Project[] = [
     status: 'produto-proprio',
     description: 'Agentes, skills e regras para desenvolver software com IA.',
     problem: 'Falta de um fluxo repetível com agentes de IA.',
-    link: '/setup',
   },
   {
     slug: 'notascan',
@@ -223,7 +210,6 @@ export const PROJECT_PAGE = {
   state: 'Estado atual',
   technologies: 'Tecnologias',
   cta: 'Conversar sobre um projeto parecido',
-  product: 'Conhecer o produto',
   back: 'Todos os projetos',
 } as const;
 

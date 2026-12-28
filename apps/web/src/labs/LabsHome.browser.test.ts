@@ -88,6 +88,7 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     }
   }, 30000);
 
+  const legal = ['/termos', '/privacidade', '/cancelamento', '/reembolso'];
   const inner = ['/servicos/automatizacao-de-processos', '/servicos/agentes-de-ia', '/servicos/desenvolvimento-de-software', '/projetos/conciliadorzero', '/servicos/desenvolvimento-web', '/servicos/integracoes-e-apis', '/projetos/notascan', '/projetos/xtconta', '/projetos/knust-ai-setup', '/contato'];
   test.each(
     inner.flatMap((path) => [[path, 390, 844], [path, 844, 390], [path, 768, 900], [path, 1440, 900]] as const),
@@ -112,7 +113,23 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     }
   }, 30000);
 
-  test.each(['/', '/contato', '/servicos/agentes-de-ia', '/servicos/desenvolvimento-web', '/projetos/notascan', '/nao-existe'])(
+  test('no Labs route links to /setup, and /#faq stays on the home', async () => {
+    const { context, page } = await openHome({ width: 1440, height: 900 }, 'no-preference');
+    try {
+      for (const path of ['/#faq', ...inner, ...legal, '/nao-existe']) {
+        await page.goto(`${origin}${path}`, { waitUntil: 'networkidle' });
+        await page.waitForSelector('.labs-home > main h1');
+        expect(await page.evaluate(() => location.pathname + location.hash), path).toBe(path);
+        expect(await page.locator('.lb-header .lb-brand').count(), path).toBe(1);
+        const toSetup = await page.locator('a[href]').evaluateAll((els) => els.map((el) => new URL((el as HTMLAnchorElement).href).pathname).filter((p) => p === '/setup' || p.startsWith('/setup/')));
+        expect(toSetup, path).toEqual([]);
+      }
+    } finally {
+      await context.close();
+    }
+  }, 120000);
+
+  test.each(['/', '/contato', '/servicos/agentes-de-ia', '/servicos/desenvolvimento-web', '/projetos/notascan', '/nao-existe', ...legal])(
     '%s is light, with readable text and visible field edges',
     async (path) => {
       const { context, page } = await openHome({ width: 1440, height: 900 }, 'no-preference');

@@ -18,9 +18,6 @@ export function LabsFooter() {
                   <AppLink to={n.to} className="lb-link">{n.label}</AppLink>
                 </li>
               ))}
-              <li>
-                <AppLink to="/setup" className="lb-link">Knust AI Setup</AppLink>
-              </li>
             </ul>
           </nav>
         </div>

@@ -29,7 +29,6 @@ function ProjectBody({ project }: { project: Project }) {
             <h1 className="lb-page-title" data-enter="2">{project.name}</h1>
             <p className="lb-lede" data-enter="3">{project.description}</p>
             <div className="lb-actions" data-enter="4">
-              {project.link && <AppLink to={project.link} className="lb-btn lb-btn-primary">{t.product}</AppLink>}
               <AppLink to="/#projetos" className="lb-btn lb-btn-ghost">{t.back}</AppLink>
             </div>
           </div>

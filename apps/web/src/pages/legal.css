@@ -1,4 +1,8 @@
-/* Legal pages in the Labs language. Long text on a solid panel, no shader behind it. */
+/* Legal pages in the Labs shell (light). The site shader shows around them; long text sits on a solid panel. */
+.legal-page { padding-block: var(--space-16) var(--space-24); }
+.legal-page .ui-link { display: inline-flex; align-items: center; min-height: 2.75rem; border: 0; text-decoration: underline; text-decoration-color: var(--lb-coral); text-underline-offset: 0.3em; }
+.legal-page .ui-link:hover { text-decoration-thickness: 2px; }
+.legal-page .ui-link:focus-visible { outline: 2px solid var(--lb-coral); outline-offset: 2px; }
 .legal-page .legal-toc { display: flex; flex-wrap: wrap; gap: var(--space-2); align-content: start; }
 .legal-page .legal-toc-title { inline-size: 100%; color: var(--lb-coral); }
 .legal-page .legal-toc-link { display: flex; align-items: center; min-height: 2.75rem; padding-inline: var(--space-4); border: 1px solid var(--lb-line); border-radius: var(--radius-pill); background: var(--lb-surface); color: var(--lb-muted); transition: color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease-out); }
@@ -11,6 +15,7 @@
 .legal-doc > .ui-h { font: var(--type-page); letter-spacing: var(--type-page-tracking); }
 .legal-doc section { padding-top: var(--space-8); border-top: 1px solid var(--lb-line); }
 .legal-doc section .ui-h { font: var(--type-card); }
+.legal-page .legal-doc :is(h1, h2) { color: var(--lb-ink); }
 .legal-doc li::marker { color: var(--lb-coral); }
 
 @media (min-width: 56rem) {
