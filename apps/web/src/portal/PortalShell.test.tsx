@@ -9,7 +9,7 @@ import { PortalShell, PortalSidebar } from './PortalShell';
 
 vi.mock('./usePortalData', () => ({
   PortalDataProvider: ({ children }: { children: ReactNode }) => children,
-  usePortalData: () => ({ logout: () => undefined }),
+  usePortalData: () => ({ logout: () => undefined, user: { status: 'ready', data: { email: 'cliente@exemplo.test' } } }),
 }));
 
 const html = (path: string, collapsed = false) =>
@@ -23,7 +23,7 @@ test('sidebar has 10 links inside a labelled nav', () => {
   const h = html('/conta');
   expect(PORTAL_NAV).toHaveLength(10);
   expect(h).toMatch(/<nav aria-label="[^"]+"/);
-  expect(h.match(/<a /g)?.length).toBe(10 + 1); // 10 nav links + wordmark
+  expect(h.match(/<a /g)?.length).toBe(10 + 2); // 10 nav links + wordmark + "Minha conta"
   expect(h).toContain('Sair');
   expect(h).toContain('Minha conta');
 });
@@ -38,13 +38,28 @@ test('overview is not active on nested routes (end match)', () => {
   expect(html('/conta/suporte')).not.toMatch(/aria-current="page"[^>]*href="\/conta"[ >]/);
 });
 
-test('collapse button exposes aria-expanded and aria-controls; collapsed adds titles', () => {
+test('collapse button exposes aria-expanded and aria-controls; collapsed adds tooltips and a dynamic label', () => {
   const open = html('/conta');
   expect(open).toMatch(/aria-expanded="true"[^>]*aria-controls="portal-sidebar"|aria-controls="portal-sidebar"[^>]*aria-expanded="true"/);
   const closed = html('/conta', true);
   expect(closed).toContain('aria-expanded="false"');
-  expect(closed).toContain('title="Downloads"');
-  expect(open).not.toContain('title="Downloads"');
+  expect(open).toContain('aria-label="Recolher menu"');
+  expect(closed).toContain('aria-label="Expandir menu"');
+  // 10 itens + "Minha conta" + "Sair", cada um ligado ao seu balão acessível (sem title).
+  expect(closed.match(/role="tooltip"/g)).toHaveLength(12);
+  expect(closed).toMatch(/aria-describedby="([^"]+)"[^>]*href="\/conta\/downloads"|href="\/conta\/downloads"[^>]*aria-describedby="([^"]+)"/);
+  expect(closed).not.toContain('title="');
+  expect(open).not.toContain('role="tooltip"');
+});
+
+test('footer profile links to settings and the shell passes the account e-mail to it', () => {
+  expect(html('/conta')).toMatch(/<a [^>]*class="kp-profile[^"]*"[^>]*href="\/conta\/configuracoes"/);
+  const shell = renderToStaticMarkup(
+    <MemoryRouter initialEntries={['/conta']}>
+      <PortalShell />
+    </MemoryRouter>,
+  );
+  expect(shell).toMatch(/class="kp-profile[^"]*"[\s\S]*?>cliente@exemplo\.test</);
 });
 
 test('shell markup has no inline style', () => {
@@ -72,11 +87,11 @@ test('topbar: breadcrumbs, search combobox, assistant link, empty notifications,
 
 test('sidebar groups links under labelled sections', () => {
   const h = html('/conta');
-  for (const group of ['Principal', 'Conteúdo', 'Conta']) {
+  for (const group of ['Principal', 'Conteúdo e aprendizado', 'Conta e licenciamento', 'Suporte', 'Configurações']) {
     expect(h).toContain(`>${group}</p>`);
   }
-  expect(h.indexOf('>Principal</p>')).toBeLessThan(h.indexOf('>Conteúdo</p>'));
-  expect(h.indexOf('>Conteúdo</p>')).toBeLessThan(h.indexOf('>Conta</p>'));
+  expect(h.indexOf('>Principal</p>')).toBeLessThan(h.indexOf('>Conteúdo e aprendizado</p>'));
+  expect(h.indexOf('>Conteúdo e aprendizado</p>')).toBeLessThan(h.indexOf('>Conta e licenciamento</p>'));
 });
 
 test('shell mounts the toast region inside .kp-shell', () => {

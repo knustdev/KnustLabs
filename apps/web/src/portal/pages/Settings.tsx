@@ -5,7 +5,7 @@ import { Field } from '../../components/Field';
 import { Modal } from '../../components/Modal';
 import { Notice } from '../../components/Notice';
 import { fetchLicense, planName } from '../../lib/account';
-import { clearSession, fetchAuthUser, MIN_PASSWORD, signOutOthers, updatePassword } from '../../lib/auth';
+import { clearSession, MIN_PASSWORD, signOutOthers, updatePassword } from '../../lib/auth';
 import { readCollapsed, writeCollapsed } from '../collapse';
 import { PageHeader } from '../components/PageHeader';
 import { ErrorState } from '../../components/ErrorState';
@@ -13,7 +13,7 @@ import { RemoteFallback, remoteMessage } from '../components/RemoteFallback';
 import { PortalState } from '../components/PortalState';
 import { UnavailableCard } from '../components/UnavailableCard';
 import { usePortalData } from '../usePortalData';
-import { fromLegacy, useRemote, type Remote } from '../useRemote';
+import { useRemote, type Remote } from '../useRemote';
 import './Settings.css';
 import { isMotionPaused } from '../../lib/motion';
 
@@ -87,7 +87,11 @@ function Section({ id, title, description, children }: { id: string; title: stri
 }
 
 function Profile({ token }: { token: string }) {
-  const user = useRemote(fromLegacy(fetchAuthUser), token);
+  const { user } = usePortalData();
+  // A consulta é do portal inteiro: uma falha anterior é refeita ao abrir esta página.
+  useEffect(() => {
+    if (user.status === 'error') user.retry();
+  }, []);
   const license = useRemote(fetchLicense, token);
   const email = user.status === 'ready' ? user.data.email : null;
   const licensee = license.status === 'ready' ? license.data.licensee : null;

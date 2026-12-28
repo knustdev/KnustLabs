@@ -8,6 +8,7 @@ import { PageHeader } from '../components/PageHeader';
 import { PortalState } from '../components/PortalState';
 import { useToast } from '../../components/Toast';
 import { usePortalData, type PortalStatus } from '../usePortalData';
+import { useAnchor } from '../useAnchor';
 import { RemoteFallback } from '../components/RemoteFallback';
 import { useRemote, type Remote } from '../useRemote';
 import { useCopy } from '../useCopy';
@@ -30,6 +31,7 @@ function CopyId({ value }: { value: string }) {
 const KIND_LABEL = { lifetime: 'Vitalícia', subscription: 'Assinatura recorrente' } as const;
 
 function Section({ id, title, note, children, tone = 'main' }: { id: string; title: string; note?: string; children: ReactNode; tone?: 'main' | 'secondary' }) {
+  useAnchor(id);
   return (
     <section className={`kp-surface kp-surface--${tone} kp-license-section`} aria-labelledby={id}>
       <h2 id={id} className="kp-license-h2">

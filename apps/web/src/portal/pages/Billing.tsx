@@ -11,6 +11,7 @@ import { PortalState } from '../components/PortalState';
 import '../components/surfaces.css';
 import { useBillingPortal } from '../useBillingPortal';
 import { usePortalData } from '../usePortalData';
+import { useAnchor } from '../useAnchor';
 import { RemoteFallback } from '../components/RemoteFallback';
 import { useRemote, type Remote } from '../useRemote';
 import './Billing.css';
@@ -45,6 +46,7 @@ function Section({
   className?: string;
   children: ReactNode;
 }) {
+  useAnchor(id);
   return (
     <section aria-labelledby={id} className={['kp-surface', `kp-surface--${surface}`, 'kp-billing-section', className].filter(Boolean).join(' ')}>
       <h2 id={id} className="kp-billing-h2">
@@ -73,14 +75,34 @@ const HISTORY_COLUMNS: readonly TableColumn<PaymentItem>[] = [
   { key: 'date', header: 'Data', render: (p) => formatDate(p.date) ?? '—' },
 ];
 
+/** Keeps #pay-history reachable while there is no table to show. */
+function HistoryAnchor({ children }: { children: ReactNode }) {
+  useAnchor('pay-history');
+  return (
+    <div id="pay-history" className="kp-anchor">
+      {children}
+    </div>
+  );
+}
+
 export function PaymentHistory({ payments }: { payments: Remote<PaymentItem[]> & { retry?: () => void } }) {
-  if (payments.status === 'loading') return <PortalState variant="loading" title="Carregando histórico de pagamentos" />;
-  if (payments.status !== 'ready') return <RemoteFallback remote={payments} title="Histórico de pagamentos" hint="Faturas e comprovantes de assinaturas ficam no portal de pagamento da Stripe." onRetry={payments.retry} />;
+  if (payments.status === 'loading') return (
+      <HistoryAnchor>
+        <PortalState variant="loading" title="Carregando histórico de pagamentos" />
+      </HistoryAnchor>
+    );
+  if (payments.status !== 'ready') return (
+      <HistoryAnchor>
+        <RemoteFallback remote={payments} title="Histórico de pagamentos" hint="Faturas e comprovantes de assinaturas ficam no portal de pagamento da Stripe." onRetry={payments.retry} />
+      </HistoryAnchor>
+    );
   if (payments.data.length === 0)
     return (
-      <PortalState variant="empty" title="Histórico de pagamentos">
-        <p>Nenhum pagamento registrado ainda.</p>
-      </PortalState>
+      <HistoryAnchor>
+        <PortalState variant="empty" title="Histórico de pagamentos">
+          <p>Nenhum pagamento registrado ainda.</p>
+        </PortalState>
+      </HistoryAnchor>
     );
   return (
     <Section id="pay-history" title="Histórico de pagamentos" surface="secondary" className="kp-billing-history">
