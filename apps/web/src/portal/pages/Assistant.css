@@ -76,7 +76,7 @@
 .ac-chip:not(:disabled):active, .ac-send:not(:disabled):active { transform: scale(0.97); }
 
 /* ---------- dock ---------- */
-.ad { position: fixed; right: var(--space-4); bottom: calc(var(--space-4) + var(--cookie-h, 0px)); z-index: var(--z-modal, 50); display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-3); font-family: var(--font-ui); }
+.ad { position: fixed; right: var(--space-4); bottom: calc(var(--space-4) + var(--cookie-h, 0px)); z-index: calc(var(--z-modal, 70) - 2); display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-3); font-family: var(--font-ui); }
 .ad-fab { min-height: 2.75rem; padding: 0 var(--space-6); border: 0; border-radius: var(--radius-pill); background: var(--accent-fill); color: var(--on-accent); font: var(--type-button); box-shadow: var(--shadow-1); cursor: pointer; }
 .ad-fab:hover { background: var(--accent-hover); }
 .ad-panel { width: min(24rem, calc(100vw - 2rem)); max-height: calc(100dvh - 7rem - var(--cookie-h, 0px)); overflow-y: auto; padding: var(--space-4); background: var(--bg); border: 1px solid var(--kp-line); border-radius: var(--radius-4); box-shadow: var(--shadow-2); }

@@ -49,7 +49,7 @@
 .kp-shell .kp-crumb a { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; min-width: 2.75rem; }
 .kp-shell .kp-pill { justify-content: center; }
 .kp-shell .kp-install-check { display: flex; align-items: center; gap: var(--space-2); }
-.kp-shell .kp-main :is(a:not([class]), a.underline, .kp-ov-text-link, .kp-billing-link, .kp-tut-link, .kp-tut-back, .kp-tut-next), .kp-shell .kp-settings-nav a {
+.kp-shell :is(.kp-main, .ad) :is(a:not([class]), a.underline, .kp-ov-text-link, .kp-billing-link, .kp-tut-link, .kp-tut-back, .kp-tut-next), .kp-shell .kp-settings-nav a {
   display: inline-flex; align-items: center; min-height: 2.75rem; min-width: 2.75rem;
 }
 .kp-shell .kp-main :is(.kp-ov-text-link, .kp-tut-link, .kp-tut-back) { text-underline-offset: 0.3em; }
@@ -66,7 +66,7 @@
 }
 .kp-shell .kp-crumbs, .kp-shell .kp-crumb { align-items: center; }
 /* Links inside running text: the box grows with padding, so the line spacing stays. */
-.kp-shell .kp-main :is(p, li p, .kp-callout-body) a:is(:not([class]), .underline, .kp-tut-link) { display: inline; min-height: 0; padding-block: 0.85rem; }
+.kp-shell :is(.kp-main, .ad) :is(p, li p, .kp-callout-body) a:is(:not([class]), .underline, .kp-tut-link) { display: inline; min-height: 0; padding-block: 0.85rem; }
 /* Help center cards are links as a whole: only their title is underlined. */
 .kp-shell .kp-main a.kp-support-cat { text-decoration: none; }
 .kp-shell .kp-support-cat-title { text-decoration: underline; text-decoration-color: var(--lb-coral); text-underline-offset: 0.3em; }

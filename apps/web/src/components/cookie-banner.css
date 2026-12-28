@@ -30,8 +30,3 @@
 /* Room to scroll footers, form buttons and focused controls above the banner. */
 html { scroll-padding-bottom: var(--cookie-h, 0px); }
 body { padding-bottom: var(--cookie-h, 0px); }
-
-/* The portal shell is an isolated stacking context, so its drawer cannot rise above the banner: it ends where the banner starts. */
-.kp-shell .kp-sidebar { height: calc(100dvh - var(--cookie-h, 0px)); }
-/* The dock sits in a lower stacking context than the topbar: lifted by the banner, its open panel would go under it. */
-.kp-shell:has(.ad-panel:not([hidden])) .kp-topbar { z-index: 0; }

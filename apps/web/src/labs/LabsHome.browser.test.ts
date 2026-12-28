@@ -1032,8 +1032,8 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
   }, 30000);
 
   // Signed-in portal with the API answered by fixtures: no real account or backend.
-  async function openPortalPage(width: number, height: number, path: string) {
-    const context = await firstVisit({ viewport: { width, height }, hasTouch: width < 900 });
+  async function openPortalPage(width: number, height: number, path: string, answered = false) {
+    const context = await (answered ? browser!.newContext.bind(browser) : firstVisit)({ viewport: { width, height }, hasTouch: width < 900 });
     context.setDefaultTimeout(5000);
     await context.addInitScript("sessionStorage.setItem('knust.session', JSON.stringify({ token: 'fake-token', expiresAt: Date.now() + 3600000 }))");
     await context.route('**/me/**', (route) => route.fulfill({
@@ -1043,7 +1043,7 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     }));
     const page = await context.newPage();
     await page.goto(`${origin}${path}`, { waitUntil: 'networkidle' });
-    await page.locator(banner).waitFor();
+    await page.locator(answered ? '.kp-copy-btn, .kp-page-title' : banner).first().waitFor();
     return { context, page };
   }
   const bannerTop = (page: Page) => page.locator(banner).evaluate((el) => el.getBoundingClientRect().top);
@@ -1087,6 +1087,64 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
       await page.goto(`${origin}/checkout`, { waitUntil: 'networkidle' });
       const height = await page.locator(banner).evaluate((el) => el.getBoundingClientRect().height);
       expect(await page.locator('.co-pay-bar').evaluate((el) => parseFloat(getComputedStyle(el).bottom))).toBeGreaterThanOrEqual(height);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
+  const states = (sizes: [number, number][]) => sizes.flatMap(([w, h]) => [[w, h, 'open', false] as const, [w, h, 'answered', true] as const]);
+
+  test.each(states([[390, 844], [390, 667], [1024, 600], [1440, 900]]))(
+    'the assistant panel never pushes page content over the topbar at %i x %i with the banner %s',
+    async (width, height, _state, answered) => {
+      const { context, page } = await openPortalPage(width, height, '/conta/instalacao', answered);
+      try {
+        await page.locator('.ad-fab').click();
+        await page.evaluate(() => window.scrollTo(0, 600));
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+        const hits = await page.evaluate(() => {
+          const bar = document.querySelector('.kp-topbar')!.getBoundingClientRect();
+          const owners: string[] = [];
+          for (let x = bar.left + 4; x < bar.right - 4; x += 16) {
+            for (let y = bar.top + 4; y < bar.bottom - 4; y += 12) {
+              const el = document.elementFromPoint(x, y);
+              owners.push(el?.closest('.kp-topbar') ? 'topbar' : el?.closest('.ad') ? 'dock' : `${el?.tagName}.${el?.className}`);
+            }
+          }
+          const close = document.querySelector('.ad-close')!.getBoundingClientRect();
+          return {
+            strangers: owners.filter((o) => o !== 'topbar' && o !== 'dock'),
+            topbar: owners.includes('topbar'),
+            close: Boolean(document.elementFromPoint(close.x + close.width / 2, close.y + close.height / 2)?.closest('.ad-close')),
+            inMain: Boolean(document.querySelector('.kp-main .ad')),
+            inShell: Boolean(document.querySelector('.kp-shell > .ad')),
+          };
+        });
+        expect(hits).toEqual({ strangers: [], topbar: true, close: true, inMain: false, inShell: true });
+        await page.keyboard.press('Escape');
+        expect(await page.locator('.ad-panel').isHidden()).toBe(true);
+        if (width < 900) {
+          await page.locator('.ad-fab').click();
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await page.locator('.kp-menu-btn').click();
+          await expect.poll(() => page.locator('.kp-backdrop').evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+          expect(await page.locator('.ad-fab').evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            return Boolean(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.ad'));
+          })).toBe(false);
+        }
+      } finally {
+        await context.close();
+      }
+    },
+    30000,
+  );
+
+  test.each(states([[1024, 600], [1440, 900]]))('the desktop sidebar fits the window at %i x %i with the banner %s', async (width, height, _state, answered) => {
+    const { context, page } = await openPortalPage(width, height, '/conta/instalacao', answered);
+    try {
+      const limit = answered ? height - 16 : await bannerTop(page);
+      await expect.poll(async () => (await bottomOf(page, '.kp-sidebar')) - limit).toBeLessThanOrEqual(0.5);
     } finally {
       await context.close();
     }

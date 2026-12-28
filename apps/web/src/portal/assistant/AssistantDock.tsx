@@ -1,4 +1,5 @@
-import { useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { getSession } from '../../lib/auth';
 import { AssistantChat } from './AssistantChat';
 import '../pages/Assistant.css';
@@ -7,6 +8,11 @@ import '../pages/Assistant.css';
 export function AssistantDock({ token, fetchImpl }: { token?: string | null; fetchImpl?: typeof fetch }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
+  const [host, setHost] = useState<Element | null>(null);
+  // .kp-main has a view-transition-name, so it traps the dock under the topbar: render it at the shell instead.
+  const anchor = useCallback((el: HTMLSpanElement | null) => {
+    if (el) setHost(el.closest('.kp-shell') ?? el.parentElement);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -15,7 +21,7 @@ export function AssistantDock({ token, fetchImpl }: { token?: string | null; fet
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
 
-  return (
+  const dock = (
     <div className="ad">
       <div id={panelId} className="ad-panel" role="dialog" aria-label="Assistente IA" hidden={!open}>
         <div className="ad-head">
@@ -37,4 +43,8 @@ export function AssistantDock({ token, fetchImpl }: { token?: string | null; fet
       </button>
     </div>
   );
+
+  // Static rendering has no DOM to portal into.
+  if (typeof document === 'undefined') return dock;
+  return host ? createPortal(dock, host) : <span ref={anchor} hidden />;
 }
