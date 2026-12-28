@@ -166,6 +166,8 @@ html:has(.labs-home > main) {
   --lb-line: #E6DCDE;
   --border-strong: #8C7B80; /* contorno de controle: 3:1 no branco */
   --lb-glow: #F3E2E6; /* realce atrás de painéis */
+  --lb-backdrop-soft: #F6E9EC; /* shader de fundo */
+  --lb-backdrop-deep: #ECD5DB; /* tom mais escuro: texto ainda em 4.5:1 */
   --lb-on-wine: #FFFFFF;
   --on-accent: var(--lb-on-wine);
   --k-accent-text: var(--lb-on-wine);

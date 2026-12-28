@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { backdropPixelRatio, frameDue, shouldAnimate, ShaderBackdrop } from './ShaderBackdrop';
+import { backdropPixelRatio, frameDue, hexToRgb, shouldAnimate, ShaderBackdrop } from './ShaderBackdrop';
 
 describe('backdrop cost', () => {
   it('always draws at device pixel ratio 1: the backdrop is soft, so density only costs time', () => {
@@ -30,6 +30,33 @@ describe('ShaderBackdrop markup', () => {
     expect(html).toBe('<div class="lb-backdrop" aria-hidden="true"></div>');
     expect(html).not.toContain('style');
     expect(html).not.toContain('<canvas');
+  });
+});
+
+describe('site backdrop', () => {
+  const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+
+  it('reads token colors in both hex forms the built CSS may carry', () => {
+    expect(hexToRgb(' #fff ')).toEqual([1, 1, 1]);
+    expect(hexToRgb('#ECD5DB').map((v) => Math.round(v * 255))).toEqual([236, 213, 219]);
+  });
+
+  it('uses high precision and only token colors', () => {
+    const site = read('../labs/SiteBackdrop.tsx');
+    expect(site).toContain('precision highp float;');
+    expect(site).not.toContain('mediump');
+    expect(site).not.toMatch(/#[0-9a-f]{3,6}\b|vec3\(\s*\d/i);
+  });
+
+  it('keeps body text at 4.5:1 on the darkest tint it can draw', () => {
+    const light = /html:has\(\.labs-home > main\) \{([^}]*)\}/.exec(read('../design/tokens.css'))![1]!;
+    const lum = (name: string) => {
+      const [r, g, b] = hexToRgb(new RegExp(`${name}:\\s*(#[0-9A-Fa-f]{6})`).exec(light)![1]!).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    for (const tint of ['--lb-bg', '--lb-backdrop-soft', '--lb-backdrop-deep']) {
+      for (const text of ['--lb-ink', '--lb-muted', '--lb-coral']) expect((lum(tint) + 0.05) / (lum(text) + 0.05), `${text} on ${tint}`).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
 

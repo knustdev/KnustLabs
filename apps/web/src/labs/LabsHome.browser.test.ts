@@ -91,12 +91,14 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
   const inner = ['/servicos/automatizacao-de-processos', '/servicos/agentes-de-ia', '/servicos/desenvolvimento-de-software', '/projetos/conciliadorzero', '/servicos/desenvolvimento-web', '/servicos/integracoes-e-apis', '/projetos/notascan', '/projetos/xtconta', '/projetos/knust-ai-setup', '/contato'];
   test.each(
     inner.flatMap((path) => [[path, 390, 844], [path, 844, 390], [path, 768, 900], [path, 1440, 900]] as const),
-  )('%s fits %i x %i with one backdrop canvas, 44px targets and no CSP violation', async (path, width, height) => {
+  )('%s fits %i x %i with one window-sized backdrop canvas, 44px targets and no CSP violation', async (path, width, height) => {
     const { context, page } = await openHome({ width, height }, 'no-preference');
     try {
       await page.goto(`${origin}${path}`, { waitUntil: 'networkidle' });
-      await page.waitForSelector('main .lb-backdrop canvas', { timeout: 15000 });
-      expect(await page.locator('main canvas').count()).toBe(1);
+      await page.waitForSelector('.lb-site-backdrop canvas', { timeout: 15000 });
+      expect(await page.locator('.lb-site-backdrop canvas').count()).toBe(1);
+      expect(await page.locator('main canvas').count()).toBe(0);
+      expect(await page.locator('.lb-site-backdrop canvas').evaluate((el) => (el as HTMLCanvasElement).width)).toBe(Math.round(width * 0.35));
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
       const small = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>('main a.lb-btn, main a.lb-chip, main .lb-contact a.ui-link, main .lb-contact-consent label, main button, main select, main input:not([type="checkbox"]):not([name="website"])')]
@@ -846,15 +848,28 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     }
   }, 30000);
 
-  test('the hero backdrop stays short on a tall project page', async () => {
+  test('the site backdrop stays the size of the window on a tall page, behind it, and stops when paused', async () => {
     const { context, page } = await openTour({ viewport: { width: 1920, height: 1080 } });
     try {
-      expect((await page.locator('.lb-page-hero .lb-backdrop').boundingBox())!.height).toBeLessThanOrEqual(576);
+      await page.waitForSelector('.lb-site-backdrop canvas', { timeout: 15000 });
+      const seen = await page.evaluate(() => {
+        const host = document.querySelector('.lb-site-backdrop')!;
+        const canvas = host.querySelector('canvas')!;
+        return { position: getComputedStyle(host).position, body: getComputedStyle(document.body).backgroundColor, w: canvas.width, h: canvas.height };
+      });
+      expect(seen).toEqual({ position: 'fixed', body: 'rgba(0, 0, 0, 0)', w: 672, h: 378 });
+      // Far down the page the corner of the window is still painted by the backdrop.
+      await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+      // Paused first, so the only difference between the two captures is the canvas.
+      await page.locator('.lb-footer').getByRole('button', { name: 'Pausar animação' }).click();
+      await page.waitForTimeout(500);
+      const drawn = await page.screenshot();
+      await page.locator('.lb-site-backdrop canvas').evaluate((el) => ((el as HTMLElement).style.visibility = 'hidden'));
+      expect(drawn.equals(await page.screenshot())).toBe(false);
     } finally {
       await context.close();
     }
   }, 30000);
-
   test('the screen size buttons fit a 320px phone', async () => {
     const context = await browser!.newContext({ viewport: { width: 320, height: 640 }, hasTouch: true });
     try {

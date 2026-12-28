@@ -23,6 +23,13 @@ export function shouldAnimate({ inView, paused, hidden }: { inView: boolean; pau
   return inView && !paused && !hidden;
 }
 
+/** `#rgb` or `#rrggbb` (the built CSS shortens colors) as 0 to 1 components. */
+export function hexToRgb(value: string): [number, number, number] {
+  const hex = value.trim().slice(1);
+  const full = hex.length === 3 ? [...hex].map((c) => c + c).join('') : hex;
+  return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16) / 255) as [number, number, number];
+}
+
 const VERTEX = `attribute vec2 a_pos;
 void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }`;
 
@@ -60,9 +67,9 @@ function compile(gl: WebGLRenderingContext, type: number, source: string): WebGL
   return null;
 }
 
-function link(gl: WebGLRenderingContext): WebGLProgram | null {
+function link(gl: WebGLRenderingContext, fragment: string): WebGLProgram | null {
   const vs = compile(gl, gl.VERTEX_SHADER, VERTEX);
-  const fs = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
+  const fs = compile(gl, gl.FRAGMENT_SHADER, fragment);
   if (!vs || !fs) return null;
   const program = gl.createProgram();
   if (!program) return null;
@@ -82,11 +89,21 @@ function release(gl: WebGLRenderingContext): void {
   gl.getExtension('WEBGL_lose_context')?.loseContext();
 }
 
+export interface ShaderBackdropProps {
+  /** Host class: it sizes the layer and paints the CSS fallback. */
+  className?: string;
+  fragment?: string;
+  /** Internal resolution as a fraction of the host's CSS size; by default the capped device ratio. */
+  scale?: number;
+  /** CSS custom properties read from the host into the uniforms u_c0, u_c1 and so on. */
+  colors?: readonly string[];
+}
+
 /**
  * Without WebGL, or when shaders fail, the element keeps its CSS gradient (.lb-backdrop) and nothing else happens.
  * Text never depends on this layer: it is aria-hidden and sits behind the content.
  */
-export function ShaderBackdrop() {
+export function ShaderBackdrop({ className = 'lb-backdrop', fragment = FRAGMENT, scale, colors }: ShaderBackdropProps = {}) {
   const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -95,7 +112,7 @@ export function ShaderBackdrop() {
     const canvas = document.createElement('canvas');
     const gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' });
     if (!gl) return;
-    const program = link(gl);
+    const program = link(gl, fragment);
     if (!program) {
       release(gl);
       return;
@@ -110,6 +127,9 @@ export function ShaderBackdrop() {
     gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
     const resLoc = gl.getUniformLocation(program, 'u_res');
     const timeLoc = gl.getUniformLocation(program, 'u_time');
+    colors?.forEach((name, i) => {
+      gl.uniform3f(gl.getUniformLocation(program, `u_c${i}`), ...hexToRgb(getComputedStyle(host).getPropertyValue(name)));
+    });
     host.appendChild(canvas);
 
     const started = performance.now();
@@ -122,7 +142,7 @@ export function ShaderBackdrop() {
 
     const resize = (): void => {
       const rect = host.getBoundingClientRect();
-      const ratio = backdropPixelRatio(window.devicePixelRatio);
+      const ratio = scale ?? backdropPixelRatio(window.devicePixelRatio);
       const w = Math.max(1, Math.round(rect.width * ratio));
       const h = Math.max(1, Math.round(rect.height * ratio));
       if (canvas.width === w && canvas.height === h) return;
@@ -203,7 +223,7 @@ export function ShaderBackdrop() {
     sync();
 
     return teardown;
-  }, []);
+  }, [fragment, scale, colors]);
 
-  return <div className="lb-backdrop" aria-hidden="true" ref={hostRef} />;
+  return <div className={className} aria-hidden="true" ref={hostRef} />;
 }

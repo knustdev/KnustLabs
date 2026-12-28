@@ -121,7 +121,7 @@ describe('LabsHome markup', () => {
     expect(html).not.toContain('notebook-still');
   });
 
-  it('scopes the light home theme with class lb-home and drops the shader backdrop', () => {
+  it('scopes the light home theme with class lb-home and leaves the backdrop to the layout', () => {
     expect(html).toContain('class="lb-home"');
     expect(html).not.toContain('lb-backdrop');
   });

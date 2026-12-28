@@ -37,8 +37,6 @@
 /* Decorative WebGL backdrop (components/ShaderBackdrop). The CSS gradient is the fallback without WebGL. */
 .lb-backdrop { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: radial-gradient(closest-side at 80% 0%, color-mix(in srgb, var(--lb-wine-500) 55%, transparent), transparent), var(--lb-surface); }
 .lb-backdrop canvas { display: block; width: 100%; height: 100%; }
-/* Same cap as /contato: a project hero with the tour is very tall, and a canvas that size drops frames without a GPU. */
-.lb-page-hero .lb-backdrop { bottom: auto; height: 36rem; max-height: 100%; }
 .lb-notfound { position: relative; isolation: isolate; overflow: clip; min-height: 70svh; display: grid; align-items: center; }
 .lb-notfound-inner { position: relative; max-width: 44rem; margin-inline: auto; text-align: center; }
 .lb-notfound-inner .lb-h2 { margin-bottom: var(--space-4); }

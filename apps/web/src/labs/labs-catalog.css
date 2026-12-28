@@ -195,7 +195,6 @@ html.js [data-reveal]:not(.is-in)::after { transform: scaleX(0); }
 
 /* Inner pages: one shader backdrop per page, under a scrim that keeps AA contrast and fades into the page. */
 .lb-page-hero { position: relative; isolation: isolate; overflow: clip; }
-.lb-page-hero .lb-backdrop::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--lb-bg) 62%, transparent), var(--lb-bg)); }
 .lb-page-hero .lb-lede { color: var(--lb-ink); }
 .lb-project-hero .lb-art { max-width: 32rem; margin: 0 auto; }
 

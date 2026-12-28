@@ -5,6 +5,7 @@ import { legacySetupTarget } from '../content/labs';
 import { useReveal } from '../hooks/useReveal';
 import { LabsFooter } from './LabsFooter';
 import { LabsHeader } from './LabsHeader';
+import { SiteBackdrop } from './SiteBackdrop';
 import './labs-shell.css';
 import './labs-hero.css';
 import './labs-catalog.css';
@@ -30,6 +31,7 @@ export function LabsLayout() {
   }, []);
   return (
     <div className="labs-home">
+      <SiteBackdrop />
       <SkipLink target="conteudo" />
       <LabsHeader />
       <main id="conteudo" tabIndex={-1}>

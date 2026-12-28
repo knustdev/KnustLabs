@@ -1,5 +1,4 @@
 import { AppLink } from '../components/AppLink';
-import { ShaderBackdrop } from '../components/ShaderBackdrop';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import '../labs/labs-close.css';
 
@@ -8,7 +7,6 @@ export function LabsNotFound() {
   useDocumentTitle('Página não encontrada');
   return (
     <section className="lb-section lb-notfound" aria-labelledby="nao-encontrada-titulo">
-      <ShaderBackdrop />
       <div className="lb-section-inner lb-notfound-inner">
         <p className="lb-eyebrow">Erro 404</p>
         <h1 id="nao-encontrada-titulo" className="lb-h2">Página não encontrada</h1>
