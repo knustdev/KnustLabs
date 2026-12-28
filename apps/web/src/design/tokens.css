@@ -99,6 +99,8 @@
   --type-nav-tracking: var(--tracking-normal);
   --type-button: var(--weight-strong) var(--text-14)/1 var(--font-ui);
   --type-button-tracking: var(--tracking-normal);
+  --type-hero: var(--weight-medium) clamp(2.75rem, min(1.2rem + 5.5vw, 13svh), 6rem)/1 var(--font-display);
+  --type-hero-tracking: var(--tracking-tight);
 
   /* Space (4px base) */
   --space-1: 0.25rem;

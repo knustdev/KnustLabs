@@ -1,0 +1,21 @@
+/* Labs home story: a sticky notebook beside three chapters. Tokens only. */
+.lb-story{--story-top:4.375rem;--stage-h:calc(min(75vw,38svh) + 2.75rem);position:relative}
+.lb-story-inner{max-width:var(--grid-max);margin-inline:auto;padding-inline:var(--grid-margin)}
+.lb-story-hero{padding-block:var(--space-8) var(--space-6)}
+.lb-story h1{font:var(--type-hero);letter-spacing:var(--type-hero-tracking);margin:0;color:var(--lb-ink);text-wrap:balance}
+.lb-story-stage{position:sticky;top:var(--story-top);z-index:1;background:var(--lb-bg)}
+.lb-story-stage .lb-nb{max-width:calc(38svh * 4 / 3)}
+.lb-scene{min-height:120svh}
+.lb-scene-copy{position:sticky;top:calc(var(--story-top) + var(--stage-h) + var(--space-4));padding-bottom:var(--space-8)}
+.lb-scene-turn{min-height:70svh}
+@media (orientation:landscape) and (min-width:40rem){
+ .lb-story-inner{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);column-gap:var(--space-8)}
+ .lb-story-hero{grid-area:1/1;min-height:calc(100svh - var(--story-top));display:grid;align-content:center}
+ .lb-story-stage{grid-area:1/2/3/3;align-self:start;height:calc(100svh - var(--story-top));display:grid;align-content:center}
+ .lb-story-stage .lb-nb{max-width:min(100%,calc((100svh - 9rem) * 4 / 3))}
+ .lb-story-scenes{grid-area:2/1}
+ .lb-scene{min-height:160svh}
+ .lb-scene-copy{top:28svh}
+ .lb-scene-turn{min-height:100svh}
+}
+@media (orientation:landscape) and (max-height:32rem){ .lb-scene-copy{position:static} }

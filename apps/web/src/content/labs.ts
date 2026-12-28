@@ -30,17 +30,6 @@ export const LABS_NAV: readonly LabsNavItem[] = [
 
 export const LABS_CTA: LabsNavItem = { label: 'Começar projeto', to: '/contato' };
 
-export const LABS_HERO = {
-  eyebrow: 'KNUST LABS · SOFTWARE E AUTOMAÇÃO',
-  titleLead: 'Sua rotina,',
-  titleRest: 'no',
-  titleAccent: 'automático.',
-  description:
-    'Criamos sistemas, integrações e agentes de IA que leem, conferem e movem dados. As exceções ficam com a sua equipe.',
-  primary: { label: 'Ver serviços', to: '#servicos' },
-  secondary: { label: 'Falar do projeto', to: '/contato' },
-} as const;
-
 export type LabsIconName = 'automacao' | 'agentes' | 'software' | 'integracoes';
 
 /** Text of the notebook screen. Illustrative: no figures and no client names. */

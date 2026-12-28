@@ -2,8 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { MotionToggle } from '../../components/MotionToggle';
 import { webglAvailable } from '../../lib/env';
 import { isMotionPaused, subscribeMotion } from '../../lib/motion';
+import type { StoryStore } from '../story/storyProgress';
 import type { NotebookScene } from './notebookScene';
 import './notebook.css';
+
+export interface NotebookStageProps {
+  /** Story position from the Labs home scroll. Not read yet: the scene reacts to it in a later step. */
+  story?: StoryStore;
+}
 
 /** A scene that is not drawing by then never will for this visitor: show the still image instead of an empty box. */
 const LOAD_TIMEOUT_MS = 8000;
@@ -30,7 +36,8 @@ const transitionsDone = (): Promise<unknown> =>
  * The hero notebook. The box is reserved by CSS; the WebGL scene loads after idle. The still image is only requested
  * when the scene cannot run.
  */
-export function NotebookStage() {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- story is accepted now and read in the scene step
+export function NotebookStage(_props: NotebookStageProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<'loading' | 'running' | 'failed'>('loading');
 

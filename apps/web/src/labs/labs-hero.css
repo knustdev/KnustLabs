@@ -1,14 +1,5 @@
 /* Labs home: hero copy, shared buttons and section headings. Tokens only. The notebook lives in notebook/notebook.css. */
-.lb-hero { position: relative; isolation: isolate; display: flex; align-items: center; }
-.lb-hero-inner {
-  width: 100%;
-  max-width: var(--grid-max);
-  margin-inline: auto;
-  padding: var(--space-12) var(--grid-margin) var(--space-16);
-}
-.lb-hero-copy { min-width: 0; max-width: 40rem; }
 .lb-eyebrow { font: var(--type-meta); letter-spacing: var(--tracking-wide); color: var(--lb-coral); margin: 0 0 var(--space-4); }
-.lb-hero h1 { font: var(--type-display); letter-spacing: var(--type-display-tracking); margin: 0; color: var(--lb-ink); text-wrap: balance; }
 .lb-accent { color: var(--lb-coral); }
 .lb-lede { font: var(--type-body); color: var(--lb-muted); margin: var(--space-6) 0 0; max-width: 36rem; }
 .lb-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-8); }
@@ -30,11 +21,6 @@
 .lb-btn-ghost { color: var(--lb-ink); border-color: var(--border-strong); }
 .lb-btn-ghost:hover { border-color: var(--lb-coral); }
 .lb-btn:focus-visible, .lb-problem:focus-visible { outline: 2px solid var(--lb-coral); outline-offset: 3px; }
-
-@media (min-width: 64rem) {
-  .lb-hero-inner { padding-block: var(--space-24); }
-  .lb-hero h1 { font-size: var(--text-64); }
-}
 
 /* Problems */
 .lb-section { padding: var(--space-16) var(--grid-margin); outline: none; }

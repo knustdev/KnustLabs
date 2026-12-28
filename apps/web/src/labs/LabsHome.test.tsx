@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { DIFFERENTIALS, FLOW_STEPS, LABS_FAQ, LABS_SECTION_IDS, LEGACY_SETUP_HASHES, PROBLEMS, PROCESS } from '../content/labs';
 import { LabsHome } from '../pages/LabsHome';
+import { STORY_HERO } from '../content/labsHome';
 import { LabsFooter } from './LabsFooter';
 
 const html = renderToStaticMarkup(
@@ -16,12 +17,13 @@ describe('LabsHome markup', () => {
   it('has a single h1 with the headline', () => {
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);
     const h1 = /<h1[^>]*>(.*?)<\/h1>/.exec(html)![1]!.replace(/<[^>]+>/g, '');
-    expect(h1).toBe('Sua rotina, no automático.');
+    expect(h1).toBe(STORY_HERO.title);
   });
 
   it('renders the two CTAs with the right targets', () => {
     expect(html).toMatch(/<a href="#servicos"[^>]*>Ver serviços<\/a>/);
-    expect(html).toMatch(/<a [^>]*href="\/contato"[^>]*>Falar do projeto<\/a>/);
+    expect(html).toMatch(/<a [^>]*href="\/contato"[^>]*>Pedir orçamento<\/a>/);
+    expect(html).not.toContain('Falar do projeto');
   });
 
   it('renders the 7 problems with their solutions', () => {
@@ -111,11 +113,10 @@ describe('LabsHome markup', () => {
     expect(html).not.toContain('lb-backdrop');
   });
 
-  it('keeps the notebook inside the hero, with no scroll story', () => {
-    const hero = html.slice(html.indexOf('class="lb-hero"'), html.indexOf('<section id="desafios"'));
-    expect(hero).toContain('lb-nb-stage');
-    expect(html).not.toContain('lb-story');
-    expect(html).not.toContain('lb-chapter');
+  it('keeps one notebook beside the story, with five scenes and three illustrative notes', () => {
+    expect(html.match(/class="lb-nb-stage"/g)).toHaveLength(1);
+    expect(html.match(/data-scene="/g)).toHaveLength(5);
+    expect(html.match(/Exemplo ilustrativo/g)).toHaveLength(3);
   });
 
   it('credits the 3D model author and licence in the footer', () => {

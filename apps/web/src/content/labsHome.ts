@@ -1,0 +1,44 @@
+/** Story of the Labs home: the hero, three chapters that scroll with the notebook, and the closing turn. Marketing text. */
+
+export const STORY_HERO = {
+  eyebrow: 'KNUST LABS · SOFTWARE E AUTOMAÇÃO',
+  title: 'Suas horas estão indo para tarefa repetida.',
+  text: 'Nota para digitar, extrato para conferir, cliente esperando resposta. Criamos o sistema que faz isso por você.',
+  primary: { label: 'Pedir orçamento', to: '/contato' },
+  secondary: { label: 'Ver serviços', to: '#servicos' },
+} as const;
+
+/** Shown on every illustrative chapter, so no scene reads as a client result. */
+export const STORY_NOTE = 'Exemplo ilustrativo';
+
+export const STORY_CHAPTERS = [
+  {
+    id: 'notas',
+    eyebrow: 'NOTAS FISCAIS',
+    title: 'Lançar notas fiscais.',
+    before: 'Alguém abre cada nota, digita os campos e confere tudo de novo.',
+    after: 'O sistema lê a nota, preenche os campos e separa o que precisa de revisão.',
+  },
+  {
+    id: 'extrato',
+    eyebrow: 'EXTRATO BANCÁRIO',
+    title: 'Conciliar o extrato.',
+    before: 'Linha por linha, alguém procura no sistema o par de cada movimento.',
+    after: 'Os pares são encontrados por regra. Só a diferença chega até você.',
+  },
+  {
+    id: 'whatsapp',
+    eyebrow: 'WHATSAPP',
+    title: 'Responder o WhatsApp.',
+    before: 'As mesmas perguntas chegam o dia todo e interrompem o trabalho.',
+    after: 'O agente responde o que é repetido e chama uma pessoa quando precisa.',
+  },
+] as const;
+
+export const STORY_LABELS = { before: 'Hoje', after: 'Depois' } as const;
+
+export const STORY_TURN = {
+  title: 'Agora roda sozinho.',
+  text: 'A tarefa repetida sai da sua mesa. As exceções continuam com a sua equipe.',
+  cta: { label: 'Pedir orçamento', to: '/contato' },
+} as const;

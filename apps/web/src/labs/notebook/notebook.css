@@ -20,13 +20,3 @@
 .lb-nb-toggle:hover { color: var(--lb-ink); border-color: var(--lb-coral); }
 .lb-nb-toggle:focus-visible { outline: 2px solid var(--lb-coral); outline-offset: 3px; }
 
-@media (orientation: landscape) and (min-width: 40rem) {
-  .lb-hero .lb-hero-inner { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--space-8); align-items: center; }
-  /* Short screens: the box follows the height, so it stays in the first view. */
-  .lb-nb { max-width: max(16rem, calc((100svh - 9rem) * 4 / 3)); margin-inline: auto 0; }
-}
-
-/* Landscape phones: top aligned, so the notebook is in the first view whatever the copy measures. */
-@media (orientation: landscape) and (min-width: 40rem) and (max-height: 32rem) {
-  .lb-hero .lb-hero-inner { align-items: start; padding-block: var(--space-6); }
-}
