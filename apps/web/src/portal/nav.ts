@@ -1,6 +1,8 @@
 import { TUTORIAL_CATEGORIES, tutorialSearchEntries } from './content/tutorials';
 
-export type PortalNavGroupTitle = 'Principal' | 'Conteúdo e aprendizado' | 'Conta e licenciamento' | 'Suporte' | 'Configurações';
+const GROUP_TITLES = ['Principal', 'Conteúdo e aprendizado', 'Conta e licenciamento', 'Suporte', 'Configurações'] as const;
+
+export type PortalNavGroupTitle = (typeof GROUP_TITLES)[number];
 
 export interface PortalNavItem {
   to: string;
@@ -30,7 +32,7 @@ export const PORTAL_NAV: PortalNavItem[] = [
   { to: '/conta/configuracoes', label: 'Configurações', group: 'Configurações', icon: ['M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0', 'M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1'] },
 ];
 
-export const PORTAL_NAV_GROUPS: { title: PortalNavGroupTitle; items: PortalNavItem[] }[] = (['Principal', 'Conteúdo e aprendizado', 'Conta e licenciamento', 'Suporte', 'Configurações'] as const).map((title) => ({
+export const PORTAL_NAV_GROUPS: { title: PortalNavGroupTitle; items: PortalNavItem[] }[] = GROUP_TITLES.map((title) => ({
   title,
   items: PORTAL_NAV.filter((n) => n.group === title),
 }));
@@ -54,10 +56,9 @@ export const PORTAL_SEARCH_CATALOG: PortalSearchEntry[] = [
   { label: 'Assistente IA', to: '/conta/assistente', hint: 'Assistente IA' },
   { label: 'Perguntas frequentes', to: '/conta/suporte', hint: 'Suporte' },
   { label: 'Cópias emitidas (ativações)', to: '/conta/licenca', hint: 'Minha licença' },
-  { label: 'Histórico de pagamentos', to: '/conta/assinatura', hint: 'Assinatura e cobrança' },
+  { label: 'Histórico de pagamentos', to: '/conta/assinatura#pay-history', hint: 'Assinatura e cobrança' },
+  { label: 'Limites de utilização', to: '/conta/licenca#license-activations', hint: 'Minha licença' },
   { label: 'Alterar senha', to: '/conta/configuracoes', hint: 'Configurações' },
   { label: 'Dados da conta', to: '/conta/configuracoes', hint: 'Configurações' },
   { label: 'Sessões ativas', to: '/conta/configuracoes', hint: 'Configurações' },
-  { label: 'Preferências', to: '/conta/configuracoes', hint: 'Configurações' },
-  { label: 'Notificações', to: '/conta/configuracoes', hint: 'Configurações' },
 ];

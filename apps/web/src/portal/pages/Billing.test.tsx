@@ -65,13 +65,19 @@ describe('Billing', () => {
     expect(h).not.toContain('<table');
   });
 
-  const hist = (p: Remote<PaymentItem[]>) => renderToStaticMarkup(<PaymentHistory payments={p} />);
+  const hist = (p: Remote<PaymentItem[]>) => renderToStaticMarkup(<MemoryRouter><PaymentHistory payments={p} /></MemoryRouter>);
 
   it('payment history unavailable: card pointing to Stripe portal, no table', () => {
     const h = hist({ status: 'error', kind: 'server', retryable: true });
     expect(h).toContain('Histórico de pagamentos');
     expect(h).toContain('portal de pagamento da Stripe');
     expect(h).not.toContain('<table');
+  });
+
+  it('payment history keeps the #pay-history anchor in every state', () => {
+    for (const p of [{ status: 'loading' }, { status: 'ready', data: [] }, { status: 'error', kind: 'server', retryable: true }] as Remote<PaymentItem[]>[]) {
+      expect(hist(p)).toContain('id="pay-history"');
+    }
   });
 
   it('payment history empty: empty state', () => {

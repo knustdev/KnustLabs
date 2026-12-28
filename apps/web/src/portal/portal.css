@@ -52,14 +52,14 @@
 
 .kp-brand { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
 .kp-collapse { display: none; align-items: center; justify-content: center; width: 2rem; height: 2rem; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--bg); color: var(--muted); cursor: pointer; transition: transform var(--duration-base) var(--ease-out); }
-.kp-profile { display: flex; align-items: center; gap: var(--space-3); padding: 0.6rem var(--space-4); font-size: var(--text-14); color: var(--kp-text); overflow-wrap: anywhere; text-decoration: none; }
+.kp-profile { display: flex; align-items: center; gap: var(--space-3); min-height: 2.75rem; padding: 0.6rem var(--space-4); border-radius: var(--radius-pill); transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease); font-size: var(--text-14); color: var(--kp-text); overflow-wrap: anywhere; text-decoration: none; }
 .kp-profile svg, .kp-logout svg { flex: none; }
 .kp-sidebar-foot { margin-top: auto; padding-top: var(--space-4); border-top: 1px solid var(--line); }
 .kp-logout { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: 0.6rem var(--space-4); text-align: left; border-radius: var(--radius-2); font-size: var(--text-14); font-weight: var(--weight-medium); color: var(--muted); transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease); }
 
 @media (hover: hover) and (pointer: fine) {
   .kp-link:not([aria-current='page']):hover { background: var(--kp-info); color: var(--kp-text); }
-  .kp-logout:hover { background: var(--kp-info); color: var(--kp-accent); }
+  .kp-logout:hover, .kp-profile:hover { background: var(--kp-info); color: var(--kp-accent); }
 }
 
 .kp-main { view-transition-name: kp-main; padding: clamp(1.5rem, 4vw, 3rem); max-width: 64rem; width: 100%; outline: none; }
@@ -85,10 +85,18 @@ html:has(.kp-shell)::view-transition-old(root), html:has(.kp-shell)::view-transi
 @keyframes kp-vt-out { to { opacity: 0; } }
 @keyframes kp-vt-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
+/* Balões da sidebar recolhida: só no desktop (no mobile os rótulos estão visíveis). */
+.kp-sidebar .kp-tip { display: block; }
+@media (max-width: 899px) { .kp-sidebar .kp-tip-bubble { display: none; } }
+/* Âncoras da busca param abaixo da topbar fixa. */
+.kp-anchor, .kp-billing-section, .kp-license-section { scroll-margin-top: 6rem; }
+
 /* Sidebar recolhivel: so desktop. Largura muda sem transicao (sem layout animation); so icones, rotulos ficam visualmente ocultos. */
 @media (min-width: 900px) {
   .kp-collapse { display: inline-flex; }
   .kp-shell[data-collapsed] { grid-template-columns: 4.5rem minmax(0, 1fr); }
+  /* Acima da topbar, para o balão não ficar atrás dela. */
+  .kp-sidebar { z-index: calc(var(--z-header) + 1); }
   .kp-shell[data-collapsed] .kp-sidebar { padding-inline: var(--space-2); }
   .kp-shell[data-collapsed] .kp-brand { flex-direction: column; align-items: center; }
   .kp-shell[data-collapsed] .kp-brand-mark { display: none; }
