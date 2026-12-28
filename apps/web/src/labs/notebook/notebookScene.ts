@@ -420,7 +420,7 @@ async function assemble(
     setPaused(next: boolean): void {
       paused = next;
       if (paused) {
-        // Paused shows the finished picture: lid open, agents mid task.
+        // Paused shows the finished picture: lid open, the current scene solved.
         elapsed = Math.max(elapsed, OPEN_SECONDS + STILL_SECONDS);
         aim.yaw = aim.pitch = tilt.yaw = tilt.pitch = 0;
         pos = aimPos;
