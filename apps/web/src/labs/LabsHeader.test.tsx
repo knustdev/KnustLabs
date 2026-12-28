@@ -15,7 +15,16 @@ describe('LabsHeader markup', () => {
     expect(html).toContain('KNUST LABS');
     for (const n of LABS_NAV) expect(html).toContain(`href="${n.to}"`);
     expect(LABS_NAV.map((n) => n.label)).toEqual(['Serviços', 'Projetos', 'Processo', 'Contato']);
-    expect(html).toContain(LABS_CTA.label);
+    // The default route is the home, where the top button asks for a quote.
+    expect(html).toContain('Pedir orçamento');
+    expect(html).not.toContain(LABS_CTA.label);
+    const inner = renderToStaticMarkup(
+      <MemoryRouter initialEntries={['/contato']}>
+        <LabsHeader />
+      </MemoryRouter>,
+    );
+    expect(inner).toContain(LABS_CTA.label);
+    expect(inner).not.toContain('Pedir orçamento');
     expect(html).toContain('href="/#servicos"');
   });
 

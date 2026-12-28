@@ -9,7 +9,7 @@ export interface LabsNavItem {
 }
 
 /** Section ids of the Labs home. They must not collide with the legacy Setup hashes (see LEGACY_SETUP_HASHES). */
-export const LABS_SECTION_IDS = ['desafios', 'fluxo', 'servicos', 'projetos', 'processo', 'diferenciais', 'perguntas', 'comecar'] as const;
+export const LABS_SECTION_IDS = ['horas', 'servicos', 'projetos', 'processo', 'perguntas', 'comecar'] as const;
 
 /** Hashes of the old Setup landing at `/`. A visit to `/#<one of these>` is sent to `/setup#<hash>`. */
 export const LEGACY_SETUP_HASHES = [
@@ -30,32 +30,10 @@ export const LABS_NAV: readonly LabsNavItem[] = [
 
 export const LABS_CTA: LabsNavItem = { label: 'Começar projeto', to: '/contato' };
 
+/** The same button on the home, where the page asks for a quote from top to bottom. */
+export const LABS_HOME_CTA: LabsNavItem = { label: 'Pedir orçamento', to: '/contato' };
+
 export type LabsIconName = 'automacao' | 'agentes' | 'software' | 'integracoes';
-
-export const PROBLEMS_SECTION = { id: 'desafios', eyebrow: 'DESAFIOS', title: 'Onde a rotina trava.' } as const;
-
-export const FLOW_SECTION = {
-  id: 'fluxo',
-  eyebrow: 'AUTOMAÇÃO NA PRÁTICA',
-  title: 'Um documento, do recebimento ao destino.',
-  disclaimer: 'Demonstração ilustrativa: dados fictícios, não são resultados de clientes.',
-} as const;
-
-export interface FlowStep {
-  id: string;
-  title: string;
-  /** Generic illustrative lines. No figures, amounts, client names or metrics. */
-  lines: readonly string[];
-}
-
-export const FLOW_STEPS: readonly FlowStep[] = [
-  { id: 'recebimento', title: 'Recebimento', lines: ['Documento recebido', 'Origem identificada', 'Informações colocadas na fila'] },
-  { id: 'processamento', title: 'Leitura', lines: ['Leitura do conteúdo', 'Dados extraídos', 'Campos classificados'] },
-  { id: 'validacao', title: 'Validação', lines: ['Campo validado', 'Regra de conferência aplicada', 'Cruzamento com o cadastro'] },
-  { id: 'excecoes', title: 'Exceções', lines: ['Exceção encontrada: valor divergente', 'Item separado do fluxo automático', 'Motivo registrado'] },
-  { id: 'aprovacao', title: 'Aprovação humana', lines: ['Aguardando aprovação', 'Responsável avisado', 'Decisão registrada no histórico'] },
-  { id: 'conclusao', title: 'Conclusão', lines: ['Fluxo concluído', 'Resultado registrado', 'Dados enviados ao sistema de destino'] },
-];
 
 export const PROCESS_SECTION = { id: 'processo', eyebrow: 'PROCESSO', title: 'Do diagnóstico à entrega.' } as const;
 
@@ -258,22 +236,6 @@ export const contactHref = (serviceSlug: string): string => `/contato?servico=${
 /** Service that matches the project category, when there is one. */
 export const serviceForProject = (p: Project): Service | undefined => SERVICES.find((s) => s.title === p.category);
 
-export interface Problem {
-  slug: string;
-  problem: string;
-  solution: string;
-}
-
-export const PROBLEMS: readonly Problem[] = [
-  { slug: 'redigitacao', problem: 'Redigitação', solution: 'O dado é digitado uma vez e a integração o replica.' },
-  { slug: 'processos-manuais', problem: 'Processos manuais repetitivos', solution: 'A rotina roda sozinha e registra cada execução.' },
-  { slug: 'fechamentos-demorados', problem: 'Fechamentos demorados', solution: 'Um fluxo reúne, confere e consolida o período.' },
-  { slug: 'falta-de-integracao', problem: 'Falta de integração entre sistemas', solution: 'APIs e webhooks mantêm as plataformas em sincronia.' },
-  { slug: 'documentos-manuais', problem: 'Processamento manual de documentos', solution: 'A IA lê e classifica. Uma pessoa revisa.' },
-  { slug: 'informacoes-dispersas', problem: 'Informações dispersas', solution: 'Painéis e assistentes juntam os dados.' },
-  { slug: 'ferramentas-inadequadas', problem: 'Ferramentas que não atendem à operação', solution: 'Software desenhado a partir do seu processo.' },
-];
-
 export interface ProcessStep {
   /** Position in the sequence; the UI pads it. Kept out of the text fields. */
   order: number;
@@ -289,30 +251,13 @@ export const PROCESS: readonly ProcessStep[] = [
   { order: 5, title: 'Entrega', description: 'Publicamos e entregamos a documentação.' },
 ];
 
-export interface Differential {
-  slug: string;
-  title: string;
-  description: string;
-}
-
-export const DIFFERENTIALS: readonly Differential[] = [
-  { slug: 'escopo-alinhado', title: 'Escopo antes do código', description: 'Você sabe o que será feito antes de começarmos.' },
-  { slug: 'solucoes-personalizadas', title: 'Sob medida', description: 'Partimos do seu processo, não de um modelo pronto.' },
-  { slug: 'validacao-funcional', title: 'Validação funcional', description: 'Testamos cada entrega contra o combinado.' },
-  { slug: 'seguranca-na-arquitetura', title: 'Segurança no desenho', description: 'Acessos, dados e segredos são definidos na arquitetura.' },
-  { slug: 'documentacao', title: 'Documentação', description: 'Você recebe instruções de uso e manutenção.' },
-  { slug: 'comunicacao', title: 'Comunicação', description: 'Você acompanha o andamento do trabalho.' },
-  { slug: 'arquitetura-evolutiva', title: 'Pronto para crescer', description: 'Estrutura pensada para receber novas funções.' },
-];
-
-export const DIFFERENTIALS_SECTION = { id: 'diferenciais', eyebrow: 'DIFERENCIAIS', title: 'O que vale em todo projeto.' } as const;
 export const FAQ_SECTION = { id: 'perguntas', eyebrow: 'PERGUNTAS FREQUENTES', title: 'Antes de começar.' } as const;
 /** Final CTA. The id is not `contato`: `/contato` is the route of the contact page. */
 export const CTA_SECTION = {
   id: 'comecar',
   title: 'Qual rotina você quer resolver?',
   text: 'Descreva o problema. Respondemos para marcar o diagnóstico.',
-  cta: { label: 'Começar um projeto', to: '/contato' },
+  cta: { label: 'Pedir orçamento', to: '/contato' },
 } as const;
 
 export interface FaqItem {

@@ -1,21 +1,63 @@
-/* Labs home story: a sticky notebook beside three chapters. Tokens only. */
-.lb-story{--story-top:4.375rem;--stage-h:calc(min(75vw,38svh) + 2.75rem);position:relative}
+/* Labs home story: a sticky notebook beside three chapters, then the yearly hours. Tokens only. */
+.lb-story{--story-top:4.375rem;--nb-w:min(116vw,53svh);--stage-h:calc(var(--nb-w) * 0.75 + 1.75rem);position:relative;overflow-x:clip}
 .lb-story-inner{max-width:var(--grid-max);margin-inline:auto;padding-inline:var(--grid-margin)}
 .lb-story-hero{padding-block:var(--space-8) var(--space-6)}
 .lb-story h1{font:var(--type-hero);letter-spacing:var(--type-hero-tracking);margin:0;color:var(--lb-ink);text-wrap:balance}
-.lb-story-stage{position:sticky;top:var(--story-top);z-index:1;background:var(--lb-bg)}
-.lb-story-stage .lb-nb{max-width:calc(38svh * 4 / 3)}
+.lb-story-stage{position:sticky;top:var(--story-top);z-index:1;background:var(--lb-bg);margin-inline:calc(-1 * var(--grid-margin))}
+/* The canvas is wider than its column on purpose: the model leaves air around itself. */
+.lb-story-stage .lb-nb{width:var(--nb-w);max-width:none;margin-inline:calc((100% - var(--nb-w)) / 2)}
+/* The pause button sits quietly under the notebook, inside the canvas's lower air. */
+.lb-story-stage .lb-nb-bar{position:relative;justify-content:center;margin-top:calc(-1 * var(--space-4))}
+.lb-story-stage .lb-nb-toggle{border-color:transparent}
 .lb-scene{min-height:120svh}
-.lb-scene-copy{position:sticky;top:calc(var(--story-top) + var(--stage-h) + var(--space-4));padding-bottom:var(--space-8)}
+.lb-scene-copy{position:sticky;top:calc(var(--story-top) + var(--stage-h) + var(--space-2));padding-bottom:var(--space-8)}
+.lb-scene .lb-h2{font:var(--type-chapter);margin-bottom:var(--space-4)}
+.lb-scene .lb-eyebrow{margin-bottom:var(--space-2)}
+.lb-before,.lb-after{padding:var(--space-3) var(--space-4);border-radius:var(--radius-3);font:var(--type-body);max-width:36rem}
+.lb-before{color:var(--lb-muted);border:1px solid var(--lb-line)}
+.lb-after{margin-top:var(--space-2);color:var(--lb-on-wine);background:var(--lb-wine-500);box-shadow:var(--shadow-2)}
+.lb-before p,.lb-after p{margin:0}
+.lb-before .lb-block-label,.lb-after .lb-block-label{font:var(--type-label);letter-spacing:var(--tracking-wide);text-transform:uppercase}
+.lb-scene-note{margin:var(--space-2) 0 0;font:var(--type-meta);color:var(--lb-muted)}
 .lb-scene-turn{min-height:70svh}
+.lb-scene-turn .lb-h2{font:var(--type-peak)}
+.lb-scene-turn .lb-lede{margin-top:0}
+.lb-scene-turn .lb-actions{margin-top:var(--space-6)}
+.lb-home .lb-btn-big{font:var(--type-card);min-height:3.5rem;padding-inline:var(--space-8)}
+
+/* Yearly hours. */
+.lb-hours{background:var(--lb-surface);border-block:1px solid var(--lb-line)}
+.lb-hours-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-8);align-items:center}
+.lb-home .lb-hours .lb-h2,.lb-home .lb-cta-final .lb-h2{font:var(--type-chapter)}
+.lb-hours .lb-h2{margin-bottom:var(--space-6)}
+.lb-hours .ui-input{max-width:14rem;min-height:3.5rem;font:var(--type-section)}
+.lb-hours output{display:block;overflow-wrap:anywhere}
+.lb-hours-total{margin:0;font:var(--type-section);color:var(--lb-ink)}
+.lb-hours-number{display:block;font:var(--type-number);color:var(--lb-wine-500)}
+.lb-hours-hint{margin:var(--space-2) 0 0;color:var(--lb-muted)}
+@media (min-width:64rem){ .lb-hours-grid{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--space-16)} }
+
+/* Short phones: the copy has to fit under the notebook. */
+@media (orientation:portrait) and (max-height:44rem){
+ .lb-scene .lb-h2{font:var(--type-page);margin-bottom:var(--space-2)}
+ .lb-scene .lb-eyebrow{display:none}
+ .lb-before,.lb-after{font:var(--type-desc);padding:var(--space-2) var(--space-3)}
+ .lb-scene-turn .lb-h2{font:var(--type-chapter)}
+}
 @media (orientation:landscape) and (min-width:40rem){
  .lb-story-inner{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);column-gap:var(--space-8)}
  .lb-story-hero{grid-area:1/1;min-height:calc(100svh - var(--story-top));display:grid;align-content:center}
- .lb-story-stage{grid-area:1/2/3/3;align-self:start;height:calc(100svh - var(--story-top));display:grid;align-content:center}
- .lb-story-stage .lb-nb{max-width:min(100%,calc((100svh - 9rem) * 4 / 3))}
- .lb-story-scenes{grid-area:2/1}
+ .lb-story-stage{grid-area:1/2/3/3;align-self:start;height:calc(100svh - var(--story-top));display:grid;align-content:center;grid-template-columns:minmax(0,1fr);background:none;margin-inline:0}
+ .lb-story{--nb-w:min(112%,(100svh - 7rem) * 4 / 3)}
+ .lb-story-scenes{grid-area:2/1;position:relative;z-index:2}
+ .lb-story-hero{position:relative;z-index:2}
  .lb-scene{min-height:160svh}
- .lb-scene-copy{top:28svh}
+ .lb-scene-copy{top:18svh}
  .lb-scene-turn{min-height:100svh}
+}
+/* Wide screens: the notebook's column bleeds to the right edge of the window. */
+@media (orientation:landscape) and (min-width:64rem){
+ .lb-story-inner{grid-template-columns:minmax(0,5fr) minmax(0,8fr)}
+ .lb-story-stage{margin-right:calc(-1 * (max(0px, (100vw - var(--grid-max)) / 2) + var(--grid-margin)))}
 }
 @media (orientation:landscape) and (max-height:32rem){ .lb-scene-copy{position:static} }

@@ -29,21 +29,27 @@ export function LabsStory() {
         <div className="lb-story-scenes">
           {STORY_CHAPTERS.map((c, i) => (
             <article className="lb-scene" data-scene={i + 1} id={`historia-${c.id}`} key={c.id}>
-              <div className="lb-scene-copy">
+              <div className="lb-scene-copy" data-reveal>
                 <p className="lb-eyebrow">{c.eyebrow}</p>
                 <h2 className="lb-h2">{c.title}</h2>
-                <p className="lb-scene-text"><strong>{STORY_LABELS.before}</strong> {c.before}</p>
-                <p className="lb-scene-text"><strong>{STORY_LABELS.after}</strong> {c.after}</p>
+                <div className="lb-before">
+                  <p className="lb-block-label">{STORY_LABELS.before}</p>
+                  <p>{c.before}</p>
+                </div>
+                <div className="lb-after">
+                  <p className="lb-block-label">{STORY_LABELS.after}</p>
+                  <p>{c.after}</p>
+                </div>
                 <p className="lb-scene-note">{STORY_NOTE}</p>
               </div>
             </article>
           ))}
           <article className="lb-scene lb-scene-turn" data-scene="4" id="historia-virada">
-            <div className="lb-scene-copy">
+            <div className="lb-scene-copy" data-reveal>
               <h2 className="lb-h2">{STORY_TURN.title}</h2>
               <p className="lb-lede">{STORY_TURN.text}</p>
               <div className="lb-actions">
-                <AppLink to={STORY_TURN.cta.to} className="lb-btn lb-btn-primary">{STORY_TURN.cta.label}</AppLink>
+                <AppLink to={STORY_TURN.cta.to} className="lb-btn lb-btn-primary lb-btn-big">{STORY_TURN.cta.label}</AppLink>
               </div>
             </div>
           </article>

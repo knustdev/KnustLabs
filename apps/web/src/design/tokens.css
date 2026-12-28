@@ -101,6 +101,10 @@
   --type-button-tracking: var(--tracking-normal);
   --type-hero: var(--weight-medium) clamp(2.75rem, min(1.2rem + 5.5vw, 13svh), 6rem)/1 var(--font-display);
   --type-hero-tracking: var(--tracking-tight);
+  /* Home story: chapter titles, the closing turn and the calculator total. */
+  --type-chapter: var(--weight-medium) clamp(2.25rem, min(1rem + 3.8vw, 9svh), 4.5rem)/1.02 var(--font-display);
+  --type-peak: var(--weight-medium) clamp(3rem, min(1rem + 6.5vw, 15svh), 7rem)/0.95 var(--font-display);
+  --type-number: var(--weight-medium) clamp(4rem, 2rem + 9vw, 9rem)/1 var(--font-display);
 
   /* Space (4px base) */
   --space-1: 0.25rem;

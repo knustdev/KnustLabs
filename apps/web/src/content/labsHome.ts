@@ -43,6 +43,19 @@ export const STORY_TURN = {
   cta: { label: 'Pedir orçamento', to: '/contato' },
 } as const;
 
+/** The yearly hours calculator: the visitor's own estimate, times the weeks of a year. It promises no saving. */
+export const HOURS_SECTION = {
+  id: 'horas',
+  title: 'Quanto tempo isso leva por ano?',
+  label: 'Horas por semana em tarefa repetida',
+  hint: 'Use a sua estimativa.',
+  empty: 'Preencha para ver o total.',
+  invalid: 'Informe um número entre 0 e 168.',
+  unit: 'horas por ano',
+  math: 'Conta: suas horas por semana vezes 52 semanas.',
+  cta: { label: 'Pedir orçamento', to: '/contato' },
+} as const;
+
 /** Text drawn on the notebook screen, one entry per scene. Illustrative: no figures and no names. */
 export const STORY_SCREEN = {
   pending: {

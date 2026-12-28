@@ -20,32 +20,12 @@
 .lb-btn-primary:hover { background: var(--lb-wine-700); }
 .lb-btn-ghost { color: var(--lb-ink); border-color: var(--border-strong); }
 .lb-btn-ghost:hover { border-color: var(--lb-coral); }
-.lb-btn:focus-visible, .lb-problem:focus-visible { outline: 2px solid var(--lb-coral); outline-offset: 3px; }
+.lb-btn:focus-visible { outline: 2px solid var(--lb-coral); outline-offset: 3px; }
 
-/* Problems */
+/* Home sections */
 .lb-section { padding: var(--space-16) var(--grid-margin); outline: none; }
 .lb-section-inner { max-width: calc(var(--grid-max) - 2 * var(--grid-margin)); margin-inline: auto; }
 .lb-h2 { font: var(--type-page); letter-spacing: var(--type-page-tracking); color: var(--lb-ink); margin: 0 0 var(--space-8); text-wrap: balance; }
-.lb-problems { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
-.lb-problem {
-  min-width: 0;
-  padding: var(--space-6);
-  background: var(--lb-surface);
-  border: 1px solid var(--lb-line);
-  border-radius: var(--radius-3);
-  transition: border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
-}
-.lb-problem:hover { border-color: var(--lb-wine-500); background: var(--lb-raised); }
-.lb-problem .lb-icon { width: 1.75rem; height: 1.75rem; color: var(--lb-coral); margin-bottom: var(--space-4); }
-.lb-problem h3 { font: var(--type-card); color: var(--lb-ink); margin: 0 0 var(--space-2); }
-.lb-problem p { font: var(--type-desc); color: var(--lb-muted); margin: 0; }
-@media (min-width: 40rem) {
-  .lb-problems { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .lb-problem:last-child:nth-child(odd) { grid-column: 1 / -1; }
-}
 @media (min-width: 64rem) {
-  .lb-problems { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .lb-problem:last-child:nth-child(odd) { grid-column: auto; }
-  .lb-problem:last-child:nth-child(3n + 1) { grid-column: 2; }
   .lb-section { padding-block: var(--space-24); }
 }

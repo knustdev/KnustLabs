@@ -2,7 +2,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { DIFFERENTIALS, FLOW_STEPS, LABS_FAQ, LABS_SECTION_IDS, LEGACY_SETUP_HASHES, PROBLEMS, PROCESS } from '../content/labs';
+import { LABS_FAQ, LABS_SECTION_IDS, LEGACY_SETUP_HASHES, PROCESS } from '../content/labs';
+import { HoursResult } from './LabsHours';
 import { LabsHome } from '../pages/LabsHome';
 import { STORY_HERO } from '../content/labsHome';
 import { LabsFooter } from './LabsFooter';
@@ -20,29 +21,37 @@ describe('LabsHome markup', () => {
     expect(h1).toBe(STORY_HERO.title);
   });
 
-  it('renders the two CTAs with the right targets', () => {
+  it('asks for a quote at the start, middle and end of the page', () => {
     expect(html).toMatch(/<a href="#servicos"[^>]*>Ver serviços<\/a>/);
-    expect(html).toMatch(/<a [^>]*href="\/contato"[^>]*>Pedir orçamento<\/a>/);
+    const links = html.match(/<a [^>]*href="\/contato"[^>]*>Pedir orçamento<\/a>/g) ?? [];
+    expect(links.length).toBeGreaterThanOrEqual(3);
     expect(html).not.toContain('Falar do projeto');
+    expect(html).not.toContain('Começar um projeto');
   });
 
-  it('renders the 7 problems with their solutions', () => {
-    expect(PROBLEMS).toHaveLength(7);
-    // Plain <h3> also used by the 7 differentials; the FAQ headings carry a class.
-    expect(html.match(/<h3>/g)).toHaveLength(7 + DIFFERENTIALS.length);
-    for (const p of PROBLEMS) {
-      expect(html).toContain(p.problem);
-      expect(html).toContain(p.solution);
-    }
-    expect(html).toContain('Onde a rotina trava.');
+  it('shows today and after as two separate blocks in each chapter', () => {
+    expect(html.match(/class="lb-before"/g)).toHaveLength(3);
+    expect(html.match(/class="lb-after"/g)).toHaveLength(3);
+    expect(html.match(/class="lb-scene-copy" data-reveal/g)).toHaveLength(4);
   });
 
-  it('renders the automation demo with the fictional-data label and 6 steps', () => {
-    expect(html).toContain('Demonstração ilustrativa: dados fictícios, não são resultados de clientes.');
-    expect(html.match(/class="lb-flow-step"/g)).toHaveLength(FLOW_STEPS.length);
-    expect(FLOW_STEPS).toHaveLength(6);
-    expect(html).toContain('Um documento, do recebimento ao destino.');
-    expect(html).toContain('aria-current="step"');
+  it('renders the yearly hours calculator empty', () => {
+    expect(html).toContain('Quanto tempo isso leva por ano?');
+    expect(html).toContain('Horas por semana em tarefa repetida');
+    expect(html).toContain('Use a sua estimativa.');
+    expect(html).toMatch(/<input [^>]*inputMode="decimal"[^>]*value=""/i);
+    expect(html).toMatch(/<input [^>]*type="text"/);
+    expect(html).toMatch(/<output [^>]*aria-live="polite"[^>]*><p[^>]*>Preencha para ver o total\.<\/p><\/output>/);
+  });
+
+  it.each([
+    ['', 'Preencha para ver o total.'],
+    ['200', 'Informe um número entre 0 e 168.'],
+    ['abc', 'Informe um número entre 0 e 168.'],
+    ['25,5', '1.326 horas por ano Conta: suas horas por semana vezes 52 semanas.'],
+  ])('answers %j with %s', (raw, text) => {
+    const out = renderToStaticMarkup(<HoursResult raw={raw} />).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    expect(out).toBe(text);
   });
 
   it('renders the 5 process steps, padded in the UI', () => {
@@ -58,22 +67,15 @@ describe('LabsHome markup', () => {
     const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(LEGACY_SETUP_HASHES as readonly string[]).not.toContain(id);
-    for (const id of ['desafios', 'fluxo', 'servicos', 'projetos', 'processo']) expect(ids).toContain(id);
-    expect(LABS_SECTION_IDS).toContain('desafios');
+    for (const id of ['desafios', 'fluxo', 'diferenciais']) expect(ids).not.toContain(id);
   });
 
   it('orders the sections and ids as designed', () => {
-    const order = ['desafios', 'fluxo', 'servicos', 'projetos', 'processo', 'diferenciais', 'perguntas', 'comecar'];
-    const pos = order.map((id) => html.indexOf(`<section id="${id}"`));
+    const order = ['horas', 'servicos', 'projetos', 'processo', 'perguntas', 'comecar'];
+    const pos = [html.indexOf('class="lb-story"'), ...order.map((id) => html.indexOf(`<section id="${id}"`))];
     expect(pos.every((p) => p > 0)).toBe(true);
     expect([...pos].sort((a, b) => a - b)).toEqual(pos);
-    expect(LABS_SECTION_IDS).toEqual(expect.arrayContaining(order));
-  });
-
-  it('renders the 7 differentials with icons', () => {
-    expect(html).toContain('O que vale em todo projeto.');
-    expect(DIFFERENTIALS).toHaveLength(7);
-    for (const d of DIFFERENTIALS) expect(html).toContain(d.title);
+    expect([...LABS_SECTION_IDS]).toEqual(order);
   });
 
   it('renders the 7 FAQ questions as accessible accordion buttons, closed by default', () => {
@@ -86,7 +88,7 @@ describe('LabsHome markup', () => {
 
   it('renders the final CTA to /contato with the exact headline', () => {
     expect(html).toContain('Qual rotina você quer resolver?');
-    expect(html).toMatch(/<a [^>]*href="\/contato"[^>]*>Começar um projeto<\/a>/);
+    expect(html).toMatch(/<a [^>]*href="\/contato"[^>]*>Pedir orçamento<\/a>/);
   });
 
   it('keeps the default document title and metadata about Knust Labs', () => {

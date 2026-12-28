@@ -184,6 +184,59 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     }
   }, 60000);
 
+  test.each([
+    [390, 844],
+    [1440, 900],
+  ])('each chapter keeps the notebook on screen and rests without frames at %i x %i', async (width, height) => {
+    const { context, page } = await openHome({ width, height }, 'no-preference');
+    try {
+      await page.waitForSelector(stage, { timeout: 15000 });
+      // The scene only draws on screen: on portrait the box starts below the buttons.
+      await page.locator('.lb-nb-stage').scrollIntoViewIfNeeded();
+      await expect.poll(() => lid(page), { timeout: 20000 }).toBe(110);
+      const read = (scene: number, k: number) =>
+        page.evaluate(([index, at]) => {
+          const r = document.querySelector(`.lb-scene[data-scene="${index}"]`)!.getBoundingClientRect();
+          window.scrollTo({ top: window.scrollY + r.top - window.innerHeight * 0.75 + at! * r.height, behavior: 'instant' });
+        }, [scene, k]);
+      for (const scene of [1, 2, 3, 4]) {
+        await read(scene, 0.5);
+        await expect.poll(async () => Math.floor(Number((await data(page)).story)), { timeout: 15000 }).toBe(scene);
+        const box = (await page.locator('.lb-nb-stage').boundingBox())!;
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(box.y + box.height).toBeLessThanOrEqual(height + 1);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      }
+      // A chapter at rest draws nothing.
+      await read(1, 0.99);
+      await expect.poll(() => drawnWhileWaiting(page), { timeout: 30000 }).toBe(0);
+      // Paused, scrolling still changes what the screen shows.
+      await page.locator('.lb-nb-toggle').click();
+      const screen = (await data(page)).screen;
+      await read(3, 0.5);
+      await expect.poll(async () => (await data(page)).screen, { timeout: 15000 }).not.toBe(screen);
+      expect(await cspViolations(page)).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  }, 90000);
+
+  test('the hours calculator answers without any CSP violation', async () => {
+    const { context, page } = await openHome({ width: 390, height: 844 }, 'no-preference');
+    try {
+      const field = page.getByLabel('Horas por semana em tarefa repetida');
+      const out = page.locator('#horas output');
+      await field.fill('10');
+      await expect.poll(() => out.textContent()).toContain('520');
+      await field.fill('200');
+      await expect.poll(() => out.textContent()).toBe('Informe um número entre 0 e 168.');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      expect(await cspViolations(page)).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  }, 60000);
+
   test('frames stop off screen and on a hidden tab', async () => {
     const { context, page } = await openHome({ width: 1440, height: 900 }, 'no-preference');
     try {
@@ -289,7 +342,8 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     try {
       await page.waitForSelector(stage, { timeout: 15000 });
       const box = (await page.locator('.lb-nb-stage').boundingBox())!;
-      await page.mouse.move(box.x + box.width, box.y + box.height / 2);
+      // On wide screens the box bleeds past the window: keep the pointer inside it.
+      await page.mouse.move(Math.min(box.x + box.width, 1439), box.y + box.height / 2);
       await expect.poll(async () => Number((await data(page)).yaw), { timeout: 15000 }).toBeGreaterThan(0.02);
       await page.locator('.lb-card').first().hover();
       await page.keyboard.press('Tab');

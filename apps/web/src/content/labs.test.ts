@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  DIFFERENTIALS, FLOW_SECTION, FLOW_STEPS, LABS_CTA, LABS_FAQ, LABS_NAV, LABS_SECTION_IDS, LEGACY_SETUP_HASHES, PROBLEMS, PROCESS, PROCESS_SECTION, PROJECT_STATUSES, PROJECTS,
+  LABS_CTA, LABS_HOME_CTA, LABS_FAQ, LABS_NAV, LABS_SECTION_IDS, LEGACY_SETUP_HASHES, PROCESS, PROCESS_SECTION, PROJECT_STATUSES, PROJECTS,
   SERVICES, PROJECT_PAGE, PROJECT_STATE_TEXT, PROJECT_STATUS_LABELS, PROJECTS_SECTION, SERVICE_PAGE, SERVICES_SECTION,
   contactHref, findProject, findService, legacySetupTarget, serviceForProject,
 } from './labs';
@@ -31,7 +31,7 @@ describe('labs content', () => {
   });
 
   it('keeps slugs and ids unique and kebab-case', () => {
-    for (const list of [SERVICES, PROJECTS, PROBLEMS, DIFFERENTIALS]) {
+    for (const list of [SERVICES, PROJECTS]) {
       expect(unique(list.map((i) => i.slug))).toBe(true);
       for (const i of list) expect(i.slug).toMatch(KEBAB);
     }
@@ -40,10 +40,7 @@ describe('labs content', () => {
   });
 
   it('has the agreed counts', () => {
-    expect(PROBLEMS).toHaveLength(7);
-    expect(FLOW_STEPS).toHaveLength(6);
     expect(PROCESS.map((p) => p.order)).toEqual([1, 2, 3, 4, 5]);
-    expect(DIFFERENTIALS).toHaveLength(7);
     expect(LABS_FAQ).toHaveLength(7);
   });
 
@@ -58,7 +55,7 @@ describe('labs content', () => {
   });
 
   it('has no digit, percent, star or curly quote in marketing text', () => {
-    const all = texts({ LABS_NAV, LABS_CTA, SERVICES, PROJECTS, PROBLEMS, PROCESS, DIFFERENTIALS, LABS_FAQ, FLOW_SECTION, FLOW_STEPS, PROCESS_SECTION, SERVICES_SECTION, PROJECTS_SECTION, SERVICE_PAGE, PROJECT_PAGE, PROJECT_STATUS_LABELS, PROJECT_STATE_TEXT });
+    const all = texts({ LABS_NAV, LABS_CTA, LABS_HOME_CTA, SERVICES, PROJECTS, PROCESS, LABS_FAQ, PROCESS_SECTION, SERVICES_SECTION, PROJECTS_SECTION, SERVICE_PAGE, PROJECT_PAGE, PROJECT_STATUS_LABELS, PROJECT_STATE_TEXT });
     expect(all.length).toBeGreaterThan(50);
     for (const t of all) {
       expect(t.trim(), t).not.toBe('');
@@ -110,7 +107,7 @@ describe('labs content', () => {
   it('points nav hrefs to existing routes and home sections', () => {
     const main = readFileSync(new URL('../main.tsx', import.meta.url), 'utf8');
     const routes = new Set([...main.matchAll(/path:\s*'([^']+)'/g)].map((m) => m[1]));
-    for (const item of [...LABS_NAV, LABS_CTA]) {
+    for (const item of [...LABS_NAV, LABS_CTA, LABS_HOME_CTA]) {
       const [path, hash] = item.to.split('#') as [string, string | undefined];
       expect(routes.has(path), item.to).toBe(true);
       if (hash) expect(LABS_SECTION_IDS as readonly string[], item.to).toContain(hash);
