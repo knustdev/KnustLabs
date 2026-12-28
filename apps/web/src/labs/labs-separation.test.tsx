@@ -52,6 +52,10 @@ describe('Knust Labs is separate from Knust AI Setup', () => {
     for (const file of ['./LabsLayout.tsx', '../content/labs.ts']) expect(source(file)).not.toMatch(/['"`]\/setup/);
   });
 
+  it.each(paths)('%s has no link to the Setup login', (path) => {
+    expect(render(path)).not.toContain('href="/entrar"');
+  });
+
   it('serves the legal pages inside the Labs shell', () => {
     const [, labsRoutes = '', setupRoutes = ''] = source('../main.tsx').split(/element: <(?:Labs)?Layout \/>,/);
     for (const k of legal) {
