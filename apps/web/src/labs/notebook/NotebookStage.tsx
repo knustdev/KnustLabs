@@ -7,7 +7,7 @@ import type { NotebookScene } from './notebookScene';
 import './notebook.css';
 
 export interface NotebookStageProps {
-  /** Story position from the Labs home scroll. Not read yet: the scene reacts to it in a later step. */
+  /** Story position from the Labs home scroll: the scene follows it. */
   story?: StoryStore;
 }
 
@@ -36,8 +36,7 @@ const transitionsDone = (): Promise<unknown> =>
  * The hero notebook. The box is reserved by CSS; the WebGL scene loads after idle. The still image is only requested
  * when the scene cannot run.
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- story is accepted now and read in the scene step
-export function NotebookStage(_props: NotebookStageProps) {
+export function NotebookStage({ story }: NotebookStageProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<'loading' | 'running' | 'failed'>('loading');
 
@@ -59,6 +58,7 @@ export function NotebookStage(_props: NotebookStageProps) {
       setStatus('failed');
     };
     const offMotion = subscribeMotion(() => scene?.setPaused(isMotionPaused()));
+    const offStory = story?.subscribe(() => scene?.setStory(story.get()));
     const cancelIdle = whenIdle(() => {
       timeout = window.setTimeout(fail, LOAD_TIMEOUT_MS);
       transitionsDone()
@@ -71,6 +71,7 @@ export function NotebookStage(_props: NotebookStageProps) {
           if (!created) return;
           if (abort.signal.aborted) return created.dispose();
           scene = created;
+          if (story) scene.setStory(story.get());
           scene.setPaused(isMotionPaused());
           setStatus('running');
         })
@@ -81,9 +82,10 @@ export function NotebookStage(_props: NotebookStageProps) {
       cancelIdle();
       window.clearTimeout(timeout);
       offMotion();
+      offStory?.();
       scene?.dispose();
     };
-  }, []);
+  }, [story]);
 
   return (
     <div className="lb-nb">

@@ -32,21 +32,6 @@ export const LABS_CTA: LabsNavItem = { label: 'Começar projeto', to: '/contato'
 
 export type LabsIconName = 'automacao' | 'agentes' | 'software' | 'integracoes';
 
-/** Text of the notebook screen. Illustrative: no figures and no client names. */
-export const AGENT_SCREEN = {
-  title: 'Agentes em operação',
-  label: 'Demonstração ilustrativa',
-  working: 'Trabalhando',
-  done: 'Entregue',
-  agents: [
-    { name: 'Leitura', steps: ['Abrindo o arquivo', 'Extraindo os campos', 'Conferindo o texto'] },
-    { name: 'Validação', steps: ['Aplicando as regras', 'Cruzando os dados', 'Marcando exceções'] },
-    { name: 'Roteamento', steps: ['Escolhendo a fila', 'Definindo quem aprova', 'Encaminhando'] },
-    { name: 'Registro', steps: ['Gravando o histórico', 'Anexando o arquivo', 'Fechando a etapa'] },
-  ],
-  tasks: ['Nota de entrada', 'Pedido de compra', 'Formulário interno', 'E-mail com anexo', 'Contrato de serviço'],
-} as const;
-
 export const PROBLEMS_SECTION = { id: 'desafios', eyebrow: 'DESAFIOS', title: 'Onde a rotina trava.' } as const;
 
 export const FLOW_SECTION = {

@@ -42,3 +42,31 @@ export const STORY_TURN = {
   text: 'A tarefa repetida sai da sua mesa. As exceções continuam com a sua equipe.',
   cta: { label: 'Pedir orçamento', to: '/contato' },
 } as const;
+
+/** Text drawn on the notebook screen, one entry per scene. Illustrative: no figures and no names. */
+export const STORY_SCREEN = {
+  pending: {
+    title: 'Pendências',
+    cards: ['Lançar nota', 'Conferir extrato', 'Responder cliente', 'Copiar planilha', 'Cobrar retorno', 'Atualizar cadastro'],
+  },
+  invoices: {
+    title: 'Notas fiscais',
+    todo: 'Digitar',
+    done: 'Lançada',
+    rows: ['Nota de serviço', 'Nota de compra', 'Nota de frete', 'Nota de energia'],
+  },
+  bank: {
+    title: 'Conciliação',
+    statement: 'Extrato',
+    system: 'Sistema',
+    rows: ['Boleto', 'Pix recebido', 'Tarifa', 'Cartão'],
+    missing: 'Sem par',
+    matched: 'Conciliado',
+  },
+  chat: {
+    title: 'Atendimento',
+    questions: ['Qual o valor?', 'Já saiu a entrega?', 'Alguém aí?'],
+    answers: ['Segue a tabela.', 'Saiu para entrega.', 'Oi! Posso ajudar?'],
+  },
+  done: { title: 'Tudo em dia', message: 'Agora roda sozinho.' },
+} as const;

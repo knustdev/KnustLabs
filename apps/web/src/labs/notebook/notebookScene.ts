@@ -17,12 +17,14 @@ import {
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { drawAgentScreen, SCREEN_FONT, screenSize, type ScreenPalette } from './agentScreen';
-import { agentsState } from './agentsState';
+import { sceneOf } from '../story/storyProgress';
 import { fitDistance, LID_OPEN, lidAngle, OPEN_SECONDS, screenGlow } from './notebookMotion';
+import { drawStoryScreen, SCREEN_FONT, SCREEN_SIZE, storyScreenState, type ScreenPalette } from './storyScreen';
 
 export interface NotebookScene {
   setPaused(paused: boolean): void;
+  /** Story position from the page scroll: it picks the screen and the pose of the notebook. */
+  setStory(pos: number): void;
   dispose(): void;
 }
 
@@ -39,10 +41,13 @@ const MODEL_URL = '/models/notebook.glb';
 const FOV = 24;
 /** Camera height above the notebook, in radians. */
 const ELEVATION = 0.3;
-/** Turn of the notebook at rest, towards the copy; smaller when it sits under the copy. */
-const REST_YAW = { wide: -0.38, narrow: -0.22 };
+/** Turn of the notebook at rest in each scene, towards the copy; smaller when it sits under the copy. */
+const POSES = { wide: [-0.38, -0.2, -0.3, -0.2, -0.12], narrow: [-0.22, -0.12, -0.18, -0.12, -0.08] };
 /** Seconds between frames once nothing but the screen is changing. */
 const IDLE_SECONDS = 0.1;
+/** Seconds between repaints of the screen: while the story moves, and while only time does. */
+const PAINT_MOVING = 0.033;
+const PAINT_IDLE = 0.09;
 /** Screen time of the still frame shown while motion is paused. */
 const STILL_SECONDS = 5;
 
@@ -59,9 +64,9 @@ function contactShadow(): CanvasTexture {
 }
 
 /**
- * Appends one canvas to `host` and draws the notebook: it opens by time, then the agents work on its screen. Frames
- * stop while the host is off screen, the tab is hidden or motion is paused. The state is mirrored on `host.dataset`
- * (lid angle, frames drawn, screen content) so it can be checked from outside. Resolves to undefined when aborted, and
+ * Appends one canvas to `host` and draws the notebook: it opens by time, then its screen follows the story. Frames
+ * stop while the host is off screen, the tab is hidden, motion is paused or a chapter is at rest. The state is mirrored
+ * on `host.dataset` (lid angle, frames drawn, screen content, story position) so it can be checked from outside. Resolves to undefined when aborted, and
  * rejects if the context is lost during the setup; both free the renderer without waiting for a pending compile.
  */
 export async function createNotebookScene(host: HTMLElement, { onFail, signal }: NotebookSceneOptions): Promise<NotebookScene | undefined> {
@@ -88,7 +93,7 @@ export async function createNotebookScene(host: HTMLElement, { onFail, signal }:
     signal.throwIfAborted();
     const scene = await Promise.race([assemble(host, canvas, renderer, cleanups, { onFail, signal }), interrupted]);
     signal.throwIfAborted();
-    return { setPaused: scene.setPaused, dispose };
+    return { setPaused: scene.setPaused, setStory: scene.setStory, dispose };
   } catch (err) {
     dispose();
     if (signal.aborted) return undefined;
@@ -104,7 +109,7 @@ async function assemble(
   renderer: WebGLRenderer,
   cleanups: (() => void)[],
   { onFail, signal }: NotebookSceneOptions,
-): Promise<{ setPaused(paused: boolean): void }> {
+): Promise<Omit<NotebookScene, 'dispose'>> {
   let failed = false;
   const fail = (): void => {
     if (failed) return;
@@ -150,10 +155,9 @@ async function assemble(
   if (!lid || !screen) throw new Error('notebook.glb without lid or screen');
 
   const sheet = document.createElement('canvas');
-  // The screen is at most a few hundred CSS pixels wide: always the layout with two agents and larger text.
-  const { width: sheetWidth, height: sheetHeight } = screenSize(true);
-  sheet.width = sheetWidth;
-  sheet.height = sheetHeight;
+  // The screen is at most a few hundred CSS pixels wide: a small sheet keeps its text large.
+  sheet.width = SCREEN_SIZE.width;
+  sheet.height = SCREEN_SIZE.height;
   const ctx = sheet.getContext('2d')!;
   const texture = new CanvasTexture(sheet);
   texture.colorSpace = SRGBColorSpace;
@@ -174,7 +178,7 @@ async function assemble(
   stage.environment = environment.texture;
   const key = new DirectionalLight(0xffffff, 1.6);
   key.position.set(-1, 2, 1.5);
-  const rim = new DirectionalLight(0xffc9cf, 1.2);
+  const rim = new DirectionalLight(0xfff4e6, 1.2);
   rim.position.set(1.5, 0.6, -1);
   stage.add(key, rim);
 
@@ -191,7 +195,7 @@ async function assemble(
   );
   const size = box.getSize(new Vector3());
   const shadow = new Mesh(
-    new PlaneGeometry(size.x * 1.3, size.z * 1.5),
+    new PlaneGeometry(size.x * 1.3, size.z * 1.2),
     new MeshBasicMaterial({ map: contactShadow(), transparent: true, depthWrite: false, toneMapped: false }),
   );
   shadow.rotation.x = -Math.PI / 2;
@@ -209,11 +213,18 @@ async function assemble(
     coral: token('coral'),
     ink: token('ink'),
     muted: token('muted'),
+    onWine: token('on-wine'),
   };
 
   let elapsed = 0;
   let painted = -Infinity;
-  let restYaw = REST_YAW.wide;
+  const portrait = () => window.matchMedia('(orientation: portrait)').matches;
+  let narrow = portrait();
+  /** Story position asked by the page, and the one on the notebook, easing towards it. */
+  let aimPos = 0;
+  let pos = 0;
+  const pose = () => POSES[narrow ? 'narrow' : 'wide'][sceneOf(pos)]!;
+  let restYaw = pose();
   /** Where the pointer or the finger is turning the notebook, and where it is now. */
   const aim = { yaw: 0, pitch: 0 };
   const tilt = { yaw: 0, pitch: 0 };
@@ -227,17 +238,20 @@ async function assemble(
   let dragFrom: { x: number; yaw: number } | undefined;
   let stopped = false;
 
+  /** Paused shows each scene solved, whatever the scroll. */
+  const shown = () => (paused ? sceneOf(aimPos) + 0.999 : pos);
+
   const paint = (): void => {
     const time = Math.max(0, elapsed - OPEN_SECONDS);
     painted = elapsed;
-    const state = agentsState(time, 2);
-    drawAgentScreen(ctx, state, { compact: true, palette });
+    const state = storyScreenState(shown(), time);
+    drawStoryScreen(ctx, state, palette);
     texture.needsUpdate = true;
-    host.dataset.screen = state.agents.map((a) => `${a.task}:${a.step}`).join('|');
+    host.dataset.screen = `${state.scene}:${state.newest}`;
   };
 
   const draw = (): void => {
-    if (elapsed - painted >= IDLE_SECONDS * 0.9) paint();
+    if (elapsed - painted >= (pos !== aimPos ? PAINT_MOVING : PAINT_IDLE)) paint();
     const angle = lidAngle(elapsed);
     lid.rotation.x = (-angle * Math.PI) / 180;
     screenMaterial.color.setScalar(screenGlow(elapsed));
@@ -261,12 +275,18 @@ async function assemble(
     renderer.render(stage, camera);
     host.dataset.lid = angle.toFixed(1);
     host.dataset.yaw = tilt.yaw.toFixed(3);
+    host.dataset.story = pos.toFixed(2);
     host.dataset.frames = String(++frames);
   };
 
   const running = () => ready && !stopped && !paused && onScreen && !document.hidden && !failed;
   const busy = () =>
-    elapsed < OPEN_SECONDS || !!dragFrom || Math.abs(aim.yaw - tilt.yaw) > 0.002 || Math.abs(aim.pitch - tilt.pitch) > 0.002;
+    elapsed < OPEN_SECONDS ||
+    !!dragFrom ||
+    pos !== aimPos ||
+    Math.abs(pose() - restYaw) > 0.002 ||
+    Math.abs(aim.yaw - tilt.yaw) > 0.002 ||
+    Math.abs(aim.pitch - tilt.pitch) > 0.002;
 
   const halt = (): void => {
     cancelAnimationFrame(raf);
@@ -293,9 +313,18 @@ async function assemble(
     const k = 1 - Math.exp(-dt * 6);
     tilt.yaw += (aim.yaw - tilt.yaw) * k;
     tilt.pitch += (aim.pitch - tilt.pitch) * k;
+    pos += (aimPos - pos) * (1 - Math.exp(-dt * 10));
+    if (Math.abs(aimPos - pos) < 0.002) pos = aimPos;
+    restYaw += (pose() - restYaw) * k;
     draw();
-    // Every display frame while something moves; about ten a second when only the screen changes.
-    schedule(!busy());
+    // Every display frame while something moves; about ten a second while the hero screen changes by itself.
+    if (busy() || sceneOf(pos) === 0) schedule(!busy());
+    else {
+      // A chapter at rest: paint it as it ends and ask for no more frames until something wakes the loop.
+      painted = -Infinity;
+      draw();
+      last = 0;
+    }
   };
   const update = (): void => {
     halt();
@@ -303,8 +332,9 @@ async function assemble(
     last = 0;
     schedule();
   };
+  /** Covers both the idle timer and a loop asleep on a resting chapter. */
   const wake = (): void => {
-    if (timer && running()) schedule();
+    if (!raf && running()) schedule();
   };
 
   const turn = (yaw: number, pitch: number): void => {
@@ -355,8 +385,10 @@ async function assemble(
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    restYaw = window.matchMedia('(orientation: portrait)').matches ? REST_YAW.narrow : REST_YAW.wide;
+    narrow = portrait();
+    if (paused) restYaw = pose();
     if (ready) draw();
+    wake();
   };
 
   await breathe();
@@ -391,11 +423,24 @@ async function assemble(
         // Paused shows the finished picture: lid open, agents mid task.
         elapsed = Math.max(elapsed, OPEN_SECONDS + STILL_SECONDS);
         aim.yaw = aim.pitch = tilt.yaw = tilt.pitch = 0;
+        pos = aimPos;
+        restYaw = pose();
         dragFrom = undefined;
         painted = -Infinity;
         if (ready) draw();
       }
       update();
+    },
+    setStory(next: number): void {
+      const scene = sceneOf(aimPos);
+      aimPos = next;
+      if (!paused) return wake();
+      pos = next;
+      restYaw = pose();
+      if (ready && sceneOf(next) !== scene) {
+        painted = -Infinity;
+        draw();
+      }
     },
   };
 }
