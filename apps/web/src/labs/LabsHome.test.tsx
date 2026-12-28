@@ -46,8 +46,8 @@ describe('LabsHome markup', () => {
 
   it.each([
     ['', 'Preencha para ver o total.'],
-    ['200', 'Informe um número entre 0 e 168.'],
-    ['abc', 'Informe um número entre 0 e 168.'],
+    ['200', 'Informe um número maior que 0, até 168.'],
+    ['abc', 'Informe um número maior que 0, até 168.'],
     ['25,5', '1.326 horas por ano Conta: suas horas por semana vezes 52 semanas.'],
   ])('answers %j with %s', (raw, text) => {
     const out = renderToStaticMarkup(<HoursResult raw={raw} />).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();

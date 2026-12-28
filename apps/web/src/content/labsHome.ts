@@ -50,7 +50,7 @@ export const HOURS_SECTION = {
   label: 'Horas por semana em tarefa repetida',
   hint: 'Use a sua estimativa.',
   empty: 'Preencha para ver o total.',
-  invalid: 'Informe um número entre 0 e 168.',
+  invalid: 'Informe um número maior que 0, até 168.',
   unit: 'horas por ano',
   math: 'Conta: suas horas por semana vezes 52 semanas.',
   cta: { label: 'Pedir orçamento', to: '/contato' },

@@ -30,7 +30,7 @@
 .lb-hours-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-8);align-items:center}
 .lb-home .lb-hours .lb-h2,.lb-home .lb-cta-final .lb-h2{font:var(--type-chapter)}
 .lb-hours .lb-h2{margin-bottom:var(--space-6)}
-.lb-hours .ui-input{max-width:14rem;min-height:3.5rem;font:var(--type-section)}
+.lb-hours .ui-input{max-width:14rem;min-height:3.5rem;font:var(--type-section);border-color:var(--border-strong)}
 .lb-hours output{display:block;overflow-wrap:anywhere}
 .lb-hours-total{margin:0;font:var(--type-section);color:var(--lb-ink)}
 .lb-hours-number{display:block;font:var(--type-number);color:var(--lb-wine-500)}

@@ -229,7 +229,7 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
       await field.fill('10');
       await expect.poll(() => out.textContent()).toContain('520');
       await field.fill('200');
-      await expect.poll(() => out.textContent()).toBe('Informe um número entre 0 e 168.');
+      await expect.poll(() => out.textContent()).toBe('Informe um número maior que 0, até 168.');
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
       expect(await cspViolations(page)).toEqual([]);
     } finally {

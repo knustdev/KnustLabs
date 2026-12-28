@@ -11,7 +11,7 @@ describe('yearlyHours', () => {
   });
 
   it('returns null when empty, invalid, not positive or over a week', () => {
-    for (const raw of ['', '   ', 'abc', '10h', '1,2,3', '0', '-4', '168,5', '1000', 'Infinity', '1e3', '0x10']) {
+    for (const raw of ['', '   ', 'abc', '10h', '1,2,3', '0', '0,0', '-4', '168,5', '1000', 'Infinity', '1e3', '0x10']) {
       expect(yearlyHours(raw), raw).toBeNull();
     }
   });
