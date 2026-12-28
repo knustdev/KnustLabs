@@ -44,8 +44,18 @@ describe('home catalog sections', () => {
     expect(home).toContain('O selo diz se é produto próprio');
   });
 
-  it('keeps project art decorative and uses no inline style', () => {
-    expect(home.match(/<svg class="lb-art" [^>]*aria-hidden="true"/g)).toHaveLength(PROJECTS.length);
+  it('shows the projects as tabs with only the first screen in the DOM', () => {
+    const tabs = home.match(/<button[^>]*role="tab"[^>]*>/g)!;
+    expect(tabs).toHaveLength(PROJECTS.length);
+    expect(tabs.filter((tab) => tab.includes('aria-selected="true"'))).toHaveLength(1);
+    expect(tabs.filter((tab) => tab.includes('tabindex="-1"'))).toHaveLength(PROJECTS.length - 1);
+    expect(home.match(/role="tabpanel"/g)).toHaveLength(PROJECTS.length);
+    for (const p of PROJECTS) expect(home).toContain(`aria-controls="painel-${p.slug}"`);
+    expect(home.match(/<img [^>]*showcase/g)).toHaveLength(1);
+    expect(home).toContain('loading="lazy"');
+    expect(home).not.toContain('fetchPriority="high"');
+    expect(home.match(/class="lb-tour"/g)).toHaveLength(1);
+    expect(home).not.toContain('class="lb-art"');
     expect(home).not.toContain('style=');
   });
 
@@ -53,6 +63,41 @@ describe('home catalog sections', () => {
     expect(PROJECT_STATUSES.map((s) => PROJECT_STATUS_LABELS[s])).toEqual([
       'Projeto entregue', 'Produto próprio', 'Projeto interno', 'Demonstração', 'Em desenvolvimento',
     ]);
+  });
+});
+
+describe('service visuals', () => {
+  const home = render('/');
+
+  it('shows a real screen crop or an interactive demo on each home band', () => {
+    for (const name of ['automatizacao', 'agentes', 'software', 'web-desktop', 'web-phone']) expect(home).toMatch(new RegExp(`<img [^>]*${name}[^>]*loading="lazy"`));
+    expect(home).toContain('Demonstração ilustrativa');
+    for (const slug of ['conciliadorzero', 'knust-ai-setup', 'xtconta']) expect(home).toContain(`class="lb-band-source" href="/projetos/${slug}"`);
+  });
+
+  it.each([
+    ['automatizacao-de-processos', 'conciliadorzero'],
+    ['agentes-de-ia', 'knust-ai-setup'],
+    ['desenvolvimento-de-software', 'xtconta'],
+  ])('puts a three step tour of %s right after the hero', (slug, project) => {
+    const html = render(`/servicos/${slug}`);
+    expect(html.match(/class="lb-tour-step"/g)).toHaveLength(3);
+    expect(html).toContain(`data-project="${project}"`);
+    expect(html).toContain(`href="/projetos/${project}"`);
+    // The first screen is preloaded by theme-init.js, so it is not lazy.
+    expect(html).toContain('fetchPriority="high"');
+    expect(html).not.toContain('loading="lazy"');
+    expect(html.indexOf('class="lb-tour"')).toBeLessThan(html.indexOf('id="sv-problemas"'));
+  });
+
+  it.each([
+    ['desenvolvimento-web', 'lb-web'],
+    ['integracoes-e-apis', 'lb-diagram'],
+  ])('puts the %s demo right after the hero', (slug, className) => {
+    const html = render(`/servicos/${slug}`);
+    expect(html).toContain(`class="${className}"`);
+    expect(html.indexOf(`class="${className}"`)).toBeLessThan(html.indexOf('id="sv-problemas"'));
+    expect(html).toContain('aria-pressed="true"');
   });
 });
 

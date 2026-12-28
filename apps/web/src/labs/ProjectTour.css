@@ -1,0 +1,99 @@
+/* Screen tour on the home stage and /projetos/:slug: a window with a real capture, controls and a step list. Tokens only. */
+.lb-tour { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.lb-tour .lb-h3 { margin: 0; }
+.lb-tour-window {
+  overflow: clip;
+  border: 1px solid var(--lb-wine-500);
+  border-radius: var(--radius-3);
+  background: var(--lb-surface);
+  box-shadow: var(--shadow-2);
+}
+.lb-tour-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--lb-line);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--lb-wine-700) 45%, var(--lb-raised)), var(--lb-raised) 60%);
+}
+.lb-tour-dots { display: flex; gap: var(--space-1); }
+.lb-tour-dots > i { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--lb-wine-500); }
+.lb-tour-dots > i:first-child { background: var(--lb-coral); }
+.lb-tour-name { font: var(--type-label); color: var(--lb-ink); }
+.lb-tour-badge {
+  margin-inline-start: auto;
+  padding: var(--space-1) var(--space-3);
+  font: var(--type-meta);
+  color: var(--lb-ink);
+  border: 1px solid var(--lb-coral);
+  border-radius: var(--radius-3);
+}
+
+/* Fixed ratio: steps never move the page, whatever the capture height. */
+.lb-tour-stage { position: relative; aspect-ratio: 16 / 10; overflow: clip; scroll-margin-block: var(--space-24) var(--space-4); }
+/* close to those apps' own page colour */
+.lb-tour:not([data-project='knust-ai-setup']) .lb-tour-stage { background: whitesmoke; }
+.lb-tour-shot {
+  position: absolute;
+  inset: 0;
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+@starting-style {
+  .lb-tour-shot[data-swapped='true'] { opacity: 0; transform: translateY(0.5rem); }
+}
+html[data-motion='paused'] .lb-tour-shot { transition: none; }
+.lb-tour-shot img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: top; }
+.lb-tour-spot { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.lb-tour-spot rect { fill: color-mix(in srgb, var(--lb-coral) 12%, transparent); stroke: var(--lb-coral); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.lb-tour-spot-phone { display: none; }
+
+.lb-tour-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
+.lb-tour-btn {
+  min-height: 2.75rem;
+  min-width: 6.5rem;
+  padding: var(--space-2) var(--space-4);
+  font: var(--type-label);
+  color: var(--lb-ink);
+  background: var(--lb-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-3);
+  cursor: pointer;
+}
+.lb-tour-toggle { border-color: var(--lb-coral); }
+
+.lb-tour-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.lb-tour-steps > li { display: grid; min-width: 0; }
+.lb-tour-step {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: var(--space-4);
+  text-align: start;
+  background: var(--lb-surface);
+  border: 1px solid var(--lb-line);
+  border-block-start: 3px solid var(--lb-line);
+  border-radius: var(--radius-3);
+  cursor: pointer;
+}
+.lb-tour-step[aria-current='step'] { background: var(--lb-raised); border-color: var(--lb-wine-500); border-block-start-color: var(--lb-coral); }
+.lb-tour-step-title { font: var(--type-label); color: var(--lb-ink); }
+.lb-tour-step-text { font: var(--type-desc); color: var(--lb-muted); }
+.lb-tour-btn:focus-visible, .lb-tour-step:focus-visible { outline: 2px solid var(--lb-coral); outline-offset: 3px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-tour-btn:hover, .lb-tour-step:hover { border-color: var(--lb-coral); }
+}
+/* Same breakpoint as PHONE in ProjectTour.tsx: the cropped capture and its own hotspot. */
+@media (max-width: 56.25rem) {
+  .lb-tour-window { justify-self: center; width: min(100%, 34rem); }
+  .lb-tour-stage { aspect-ratio: 780 / 900; }
+  .lb-tour-spot-wide { display: none; }
+  .lb-tour-spot-phone { display: block; }
+}
+@media (min-width: 64rem) {
+  /* The window and its controls fit one screen height, down to a readable floor on short screens. */
+  .lb-tour-window { justify-self: center; width: min(100%, max(32rem, calc((100svh - 17rem) * 1.6))); }
+  .lb-tour-steps { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; }
+}

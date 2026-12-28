@@ -228,8 +228,8 @@ export const PROJECTS: readonly Project[] = [
     slug: 'automacao-dominio-web',
     name: 'Automação para a Domínio Web',
     category: 'Integrações e APIs',
-    status: 'interno',
-    description: 'Automação de rotinas do Domínio Web.',
+    status: 'em-desenvolvimento',
+    description: 'Estudo de integração com o Domínio, ainda sem operação em uso.',
     problem: 'Tarefas repetidas entre sistemas contábeis.',
   },
 ];

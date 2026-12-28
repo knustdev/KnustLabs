@@ -37,7 +37,6 @@
 
 /* Project card parts */
 .lb-art { display: block; width: 100%; height: auto; margin-bottom: var(--space-4); color: var(--lb-muted); }
-.lb-project .lb-art { max-height: 9rem; }
 .lb-art-frame { fill: var(--lb-bg); stroke: var(--lb-line); stroke-width: 1; }
 .lb-art-bar { fill: var(--lb-raised); stroke: none; }
 .lb-art-fill { fill: var(--lb-raised); stroke: var(--lb-line); stroke-width: 1; }
@@ -113,6 +112,8 @@ a.lb-chip:hover { border-color: var(--lb-coral); }
   .lb-split { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-12); }
   .lb-project-hero { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); align-items: center; gap: var(--space-12); }
   .lb-page-hero { padding-block: var(--space-24) var(--space-12); }
+  /* A project with real screens gives them the full width. */
+  .lb-project-tour { grid-template-columns: minmax(0, 1fr); }
 }
 /* Hover sutil em cartões de serviço e projeto. Só ponteiro fino com hover. */
 @media (hover: hover) and (pointer: fine) {
@@ -145,14 +146,8 @@ a.lb-chip:hover { border-color: var(--lb-coral); }
     linear-gradient(90deg, transparent, var(--lb-wine-500)) left center / 100% 2px no-repeat;
 }
 
-/* Services: one lane per service (node, promise, what goes through it). The top trail draws in with the reveal. */
-.lb-lanes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
-.lb-lanes > .lb-card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: start; overflow: clip; }
-.lb-lanes .lb-card-title { font: var(--type-section); letter-spacing: var(--type-section-tracking); }
-.lb-lanes .lb-card-list { justify-self: stretch; }
-.lb-lanes .lb-card-list > li { padding: var(--space-2) var(--space-3) var(--space-2) var(--space-8); background: var(--lb-bg); border: 1px solid var(--lb-line); border-radius: var(--radius-2); }
-.lb-lanes .lb-card-list > li::before { inset-inline-start: var(--space-3); top: calc(50% - 0.25rem); width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--lb-wine-500); }
-.lb-lanes > .lb-card::after, .lb-screens > .lb-card::after, .lb-cta-panel::after {
+/* Accent line on the stage and call-to-action panels. It draws in with the reveal. */
+.lb-stage-panel::after, .lb-cta-panel::after {
   content: '';
   position: absolute;
   inset-inline: 0;
@@ -162,7 +157,7 @@ a.lb-chip:hover { border-color: var(--lb-coral); }
   transform-origin: left;
 }
 html.js [data-reveal]:not(.is-in)::after { transform: scaleX(0); }
-.lb-lanes > .lb-card::after, .lb-screens > .lb-card::after, .lb-cta-panel::after { transition: transform var(--duration-reveal) var(--ease-out) var(--duration-base); }
+.lb-stage-panel::after, .lb-cta-panel::after { transition: transform var(--duration-reveal) var(--ease-out) var(--duration-base); }
 .lb-card .lb-icon, .lb-page-hero .lb-icon {
   box-sizing: content-box;
   padding: var(--space-3);
@@ -171,14 +166,32 @@ html.js [data-reveal]:not(.is-in)::after { transform: scaleX(0); }
   background: var(--lb-bg);
 }
 
-/* Projects: notebook screens; the first one leads. */
-.lb-screens > .lb-card { position: relative; overflow: clip; }
+/* Projects: one tab per project, one panel on stage. */
+.lb-tabs { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-4); }
+.lb-tab { background: var(--lb-surface); cursor: pointer; }
+.lb-tab[aria-selected='true'] { background: var(--lb-raised); border-color: var(--lb-coral); }
+.lb-tab[aria-selected='true']::before { background: var(--lb-coral); }
+.lb-tab:focus-visible, .lb-stage-panel:focus-visible { outline: 2px solid var(--lb-coral); outline-offset: 3px; }
+.lb-stage-panel {
+  position: relative;
+  overflow: clip;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  padding: var(--space-6) var(--space-4);
+  background: var(--lb-surface);
+  border: 1px solid var(--lb-line);
+  border-radius: var(--radius-3);
+}
+.lb-stage-panel[hidden] { display: none; }
+.lb-stage-info { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: 40rem; }
+.lb-stage-info .lb-card-link { margin-top: 0; }
 .lb-art-trail { stroke: var(--lb-coral); stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 2 8; animation: lb-trail 1.6s linear infinite; }
 .lb-art-base { fill: var(--lb-raised); stroke: var(--lb-wine-500); stroke-width: 1; }
 @keyframes lb-trail { to { stroke-dashoffset: -20; } }
 /* A dashed stroke repaints every frame: it only moves on the card being looked at. */
-.lb-screens .lb-art-trail { animation-play-state: paused; }
-.lb-screens > .lb-card:hover .lb-art-trail, .lb-screens > .lb-card:focus-within .lb-art-trail { animation-play-state: running; }
+.lb-art-trail { animation-play-state: paused; }
+.lb-art:hover .lb-art-trail { animation-play-state: running; }
 
 /* Inner pages: one shader backdrop per page, under a scrim that keeps AA contrast and fades into the page. */
 .lb-page-hero { position: relative; isolation: isolate; overflow: clip; }
@@ -225,19 +238,9 @@ html.js [data-reveal]:not(.is-in)::after { transform: scaleX(0); }
 a.lb-chip:hover::before { background: var(--lb-coral); }
 
 @media (min-width: 40rem) {
-  .lb-screens > :first-child { grid-column: 1 / -1; }
-  .lb-lanes .lb-card-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lb-stage-panel { padding: var(--space-8); }
 }
 @media (min-width: 64rem) {
-  .lb-lanes > .lb-card { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: auto auto 1fr; column-gap: var(--space-8); padding: var(--space-8); }
-  .lb-lanes .lb-icon { grid-row: 1 / span 3; grid-column: 1; margin: 0; }
-  .lb-lanes .lb-card-title, .lb-lanes .lb-card-text, .lb-lanes .lb-card-link { grid-column: 2; }
-  .lb-lanes .lb-card-link { margin-top: 0; align-self: end; }
-  .lb-lanes .lb-card-list { grid-column: 3; grid-row: 1 / span 3; grid-template-columns: minmax(0, 1fr); align-self: center; margin: 0; }
-  .lb-screens > :first-child { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr; column-gap: var(--space-12); padding: var(--space-8); }
-  .lb-screens > :first-child > * { grid-column: 2; }
-  .lb-screens > :first-child > .lb-art { grid-column: 1; grid-row: 1 / -1; align-self: center; max-height: 18rem; margin: 0; }
-  .lb-screens > :first-child > .lb-card-link { align-self: end; justify-self: start; }
   .lb-step:not(:last-child)::after { inset-inline-start: calc(var(--space-4) + 2.5rem); top: calc(var(--space-4) + 1.25rem); width: calc(100% - 2.5rem - var(--space-4) + var(--space-3)); height: 2px; }
   .lb-bridge > :last-child::after { content: ''; position: absolute; top: 50%; right: 100%; width: var(--space-12); height: 2px; background: linear-gradient(90deg, var(--lb-wine-500), var(--lb-coral)); }
 }

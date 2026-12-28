@@ -88,7 +88,7 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
     }
   }, 30000);
 
-  const inner = ['/servicos/automatizacao-de-processos', '/projetos/notascan', '/contato'];
+  const inner = ['/servicos/automatizacao-de-processos', '/servicos/agentes-de-ia', '/servicos/desenvolvimento-de-software', '/projetos/conciliadorzero', '/servicos/desenvolvimento-web', '/servicos/integracoes-e-apis', '/projetos/notascan', '/projetos/xtconta', '/projetos/knust-ai-setup', '/contato'];
   test.each(
     inner.flatMap((path) => [[path, 390, 844], [path, 844, 390], [path, 768, 900], [path, 1440, 900]] as const),
   )('%s fits %i x %i with one backdrop canvas, 44px targets and no CSP violation', async (path, width, height) => {
@@ -104,6 +104,44 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
           .map((el) => el.outerHTML.slice(0, 80)),
       );
       expect(small).toEqual([]);
+      expect(await cspViolations(page)).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
+  test.each([
+    [390, 844],
+    [844, 390],
+    [768, 900],
+    [1440, 900],
+  ])('the project tabs work by keyboard and load only the screens on stage at %i x %i', async (width, height) => {
+    const { context, page } = await openHome({ width, height }, 'no-preference');
+    const requested: string[] = [];
+    page.on('request', (r) => r.resourceType() === 'image' && requested.push(r.url()));
+    try {
+      const tabs = page.getByRole('tab');
+      const selected = () => page.locator('[role="tab"][aria-selected="true"]').textContent();
+      await page.locator('#projetos').scrollIntoViewIfNeeded();
+      await tabs.first().focus();
+      expect(requested.filter((url) => /previa|login-|painel|upload/.test(url))).toEqual([]);
+      await page.keyboard.press('ArrowRight');
+      expect(await selected()).toBe('NotaScan');
+      await expect.poll(() => requested.some((url) => /login-/.test(url))).toBe(true);
+      expect(requested.filter((url) => /previa|upload/.test(url))).toEqual([]);
+      await page.keyboard.press('End');
+      expect(await selected()).toBe('Automação para a Domínio Web');
+      expect(await page.locator('[role="tabpanel"]:visible img').count()).toBe(0);
+      await page.keyboard.press('Home');
+      expect(await selected()).toBe('Knust AI Setup');
+      await page.keyboard.press('ArrowLeft');
+      expect(await selected()).toBe('Automação para a Domínio Web');
+      await tabs.nth(2).click();
+      expect(await page.locator('[role="tabpanel"]:visible').count()).toBe(1);
+      await expect.poll(() => page.locator('[role="tabpanel"]:visible img').evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+      const small = await page.locator('#projetos button').evaluateAll((els) => els.filter((el) => el.getBoundingClientRect().height < 44).length);
+      expect(small).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
       expect(await cspViolations(page)).toEqual([]);
     } finally {
       await context.close();
@@ -443,4 +481,221 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
       await context.close();
     }
   }, 60000);
+
+  const current = (page: Page) => page.locator('.lb-tour-step[aria-current="step"] .lb-tour-step-title').textContent();
+  const shot = (page: Page) =>
+    page.locator('.lb-tour-shot img').evaluate((el) => {
+      const img = el as HTMLImageElement;
+      return { src: img.currentSrc, loaded: img.complete && img.naturalWidth > 0 };
+    });
+
+  async function openTour(options: { viewport: { width: number; height: number }; hasTouch?: boolean }) {
+    const opened = await openHome(options.viewport, 'no-preference', 'load');
+    if (!options.hasTouch) {
+      await opened.page.goto(`${origin}/projetos/xtconta`, { waitUntil: 'networkidle' });
+      return opened;
+    }
+    await opened.context.close();
+    const context = await browser!.newContext({ viewport: options.viewport, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await page.goto(`${origin}/projetos/xtconta`, { waitUntil: 'networkidle' });
+    return { context, page };
+  }
+
+  test('the tour advances on screen, holds on hover, and keyboard choices stop it until resumed', async () => {
+    const { context, page } = await openTour({ viewport: { width: 1440, height: 900 } });
+    try {
+      const tour = page.locator('.lb-tour');
+      await tour.scrollIntoViewIfNeeded();
+      await expect.poll(() => tour.getAttribute('data-running')).toBe('true');
+      await expect.poll(() => current(page), { timeout: 12000 }).toBe('Painel por status');
+      await page.locator('.lb-tour-window').hover();
+      await expect.poll(() => tour.getAttribute('data-running')).toBe('false');
+      await page.mouse.move(0, 0);
+      await expect.poll(() => tour.getAttribute('data-running')).toBe('true');
+      await page.getByRole('button', { name: 'Próximo' }).focus();
+      await page.keyboard.press('Enter');
+      expect(await current(page)).toBe('Revisão campo a campo');
+      expect(await shot(page)).toMatchObject({ src: expect.stringMatching(/revisao-[^/]*\.webp$/) });
+      expect(await tour.getAttribute('data-running')).toBe('false');
+      await page.getByRole('button', { name: 'Retomar', exact: true }).press('Enter');
+      await expect.poll(() => tour.getAttribute('data-running')).toBe('true');
+      await page.getByRole('button', { name: 'Pausar', exact: true }).press('Enter');
+      expect(await tour.getAttribute('data-running')).toBe('false');
+      await page.getByRole('button', { name: 'Anterior' }).press('Enter');
+      expect(await current(page)).toBe('Painel por status');
+      await expect.poll(async () => (await shot(page)).loaded).toBe(true);
+      expect(await page.locator('.lb-tour img').count()).toBe(1);
+      expect(await cspViolations(page)).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  }, 60000);
+
+  test('the global pause stops the tour and swaps screens without a transition', async () => {
+    const { context, page } = await openTour({ viewport: { width: 1440, height: 900 } });
+    try {
+      await page.locator('.lb-footer').getByRole('button', { name: 'Pausar animação' }).click();
+      await page.locator('.lb-tour').scrollIntoViewIfNeeded();
+      expect(await page.locator('.lb-tour-toggle').count()).toBe(0);
+      expect(await page.locator('.lb-tour').getAttribute('data-running')).toBe('false');
+      await page.getByRole('button', { name: 'Próximo' }).click();
+      expect(await current(page)).toBe('Painel por status');
+      expect(await page.locator('.lb-tour-shot').evaluate((el) => [getComputedStyle(el).opacity, getComputedStyle(el).transitionDuration])).toEqual(['1', expect.stringMatching(/^(0s|0\.001s)/)]);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
+  test.each([
+    [390, 844],
+    [844, 390],
+    [768, 900],
+    [1440, 900],
+  ])('the tour fits %i x %i and answers to touch with the right capture', async (width, height) => {
+    const { context, page } = await openTour({ viewport: { width, height }, hasTouch: true });
+    try {
+      await page.getByRole('button', { name: 'Próximo' }).tap();
+      await expect.poll(async () => (await shot(page)).loaded).toBe(true);
+      expect((await shot(page)).src).toMatch(width <= 900 ? /painel-mobile-/ : /painel-(?!mobile)/);
+      await page.locator('.lb-tour-step').nth(4).tap();
+      expect(await current(page)).toBe('Encaminhar o aprovado');
+      expect(await page.locator('.lb-tour-spot:visible').count()).toBe(1);
+      const small = await page.locator('.lb-tour button').evaluateAll((els) => els.filter((el) => el.getBoundingClientRect().height < 44).length);
+      expect(small).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
+  test.each([
+    [390, 844],
+    [1440, 900],
+  ])('the web toggle and the diagram answer to keyboard and touch at %i x %i', async (width, height) => {
+    const context = await browser!.newContext({ viewport: { width, height }, hasTouch: true });
+    try {
+      const page = await context.newPage();
+      await page.goto(`${origin}/servicos/desenvolvimento-web`, { waitUntil: 'networkidle' });
+      const visible = () => page.locator('.lb-web-shot').evaluateAll((els) => els.filter((el) => getComputedStyle(el).visibility === 'visible').map((el) => el.getAttribute('src')));
+      await expect.poll(visible).toEqual([expect.stringMatching(/web-desktop-/)]);
+      await page.getByRole('button', { name: 'Celular' }).press('Enter');
+      await expect.poll(visible).toEqual([expect.stringMatching(/web-phone-/)]);
+      await page.getByRole('button', { name: 'Computador' }).tap();
+      await expect.poll(visible).toEqual([expect.stringMatching(/web-desktop-/)]);
+
+      await page.goto(`${origin}/servicos/integracoes-e-apis`, { waitUntil: 'networkidle' });
+      const detail = () => page.locator('.lb-diagram-detail > p[data-active="true"]').textContent();
+      const height0 = await page.locator('.lb-diagram').evaluate((el) => el.getBoundingClientRect().height);
+      await page.getByRole('button', { name: 'API', exact: true }).press('Space');
+      expect(await detail()).toMatch(/converte para o formato/);
+      await page.getByRole('button', { name: 'Monitoramento' }).tap();
+      expect(await detail()).toMatch(/avisa a equipe/);
+      expect(await page.locator('.lb-diagram-path > li[data-reached="true"]').count()).toBe(4);
+      expect(await page.locator('.lb-diagram').evaluate((el) => el.getBoundingClientRect().height)).toBe(height0);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
+  test.each([
+    [390, 844, /upload-mobile-/],
+    [1440, 900, /upload-(?!mobile)/],
+  ])('project and service pages ask for their first screen once, ahead of the app, at %i x %i', async (width, height, name) => {
+    const context = await browser!.newContext({ viewport: { width, height } });
+    try {
+      const page = await context.newPage();
+      const shots: string[] = [];
+      page.on('request', (r) => /upload[^/]*\.webp$/.test(r.url()) && shots.push(r.url()));
+      await page.goto(`${origin}/projetos/xtconta`, { waitUntil: 'networkidle' });
+      expect(await page.locator('head link[rel="preload"][as="image"]').getAttribute('href')).toMatch(name);
+      expect(shots).toHaveLength(1);
+      shots.length = 0;
+      await page.goto(`${origin}/servicos/desenvolvimento-de-software`, { waitUntil: 'networkidle' });
+      expect(await page.locator('head link[rel="preload"][as="image"]').getAttribute('href')).toMatch(name);
+      expect(await page.locator('.lb-tour img').getAttribute('loading')).toBe('eager');
+      expect(shots).toHaveLength(1);
+      await page.goto(`${origin}/contato`, { waitUntil: 'networkidle' });
+      expect(await page.locator('head link[rel="preload"][as="image"]').count()).toBe(0);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
+  test('project tabs on the home answer to arrows, Home and End', async () => {
+    const { context, page } = await openHome({ width: 1440, height: 900 }, 'no-preference');
+    try {
+      const tabs = page.locator('#projetos [role="tab"]');
+      const total = await tabs.count();
+      const state = () => tabs.evaluateAll((els) => [
+        els.findIndex((el) => el.getAttribute('aria-selected') === 'true'),
+        els.indexOf(document.activeElement as HTMLElement),
+      ]);
+      await tabs.first().focus();
+      for (const [key, index] of [['ArrowRight', 1], ['End', total - 1], ['ArrowRight', 0], ['ArrowLeft', total - 1], ['Home', 0]] as const) {
+        await page.keyboard.press(key);
+        await expect.poll(state).toEqual([index, index]);
+      }
+      expect(await page.locator('#projetos [role="tabpanel"]:visible').count()).toBe(1);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
+  test.each([
+    [390, 844],
+    [844, 390],
+  ])('a tap on a step below the screen brings the screen back at %i x %i', async (width, height) => {
+    const { context, page } = await openTour({ viewport: { width, height }, hasTouch: true });
+    try {
+      const last = page.locator('.lb-tour-step').last();
+      await last.evaluate((el) => el.scrollIntoView({ block: 'end' }));
+      await last.tap();
+      // Visible part of the screen: all of it, or as much as the viewport holds.
+      const shown = () => page.locator('.lb-tour-stage').evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return (Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / Math.min(r.height, innerHeight);
+      });
+      await expect.poll(shown).toBeGreaterThan(0.95);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
+  test('the tour window keeps a readable width on a short desktop screen', async () => {
+    const { context, page } = await openTour({ viewport: { width: 1280, height: 540 } });
+    try {
+      expect((await page.locator('.lb-tour-window').boundingBox())!.width).toBeGreaterThanOrEqual(511);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
+  test('the hero backdrop stays short on a tall project page', async () => {
+    const { context, page } = await openTour({ viewport: { width: 1920, height: 1080 } });
+    try {
+      expect((await page.locator('.lb-page-hero .lb-backdrop').boundingBox())!.height).toBeLessThanOrEqual(576);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
+  test('the screen size buttons fit a 320px phone', async () => {
+    const context = await browser!.newContext({ viewport: { width: 320, height: 640 }, hasTouch: true });
+    try {
+      const page = await context.newPage();
+      await page.goto(`${origin}/servicos/desenvolvimento-web`, { waitUntil: 'networkidle' });
+      const boxes = await page.locator('.lb-seg-btn').evaluateAll((els) => els.map((el) => {
+        const r = el.getBoundingClientRect();
+        const p = el.closest<HTMLElement>('.lb-web')!.getBoundingClientRect();
+        return { inside: r.left >= p.left - 0.5 && r.right <= p.right + 0.5, top: r.top, height: r.height, clipped: el.scrollWidth > el.clientWidth };
+      }));
+      expect(boxes.map((b) => [b.inside, b.clipped, b.height >= 44])).toEqual([[true, false, true], [true, false, true]]);
+      expect(boxes[0]!.top).toBe(boxes[1]!.top);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
 });

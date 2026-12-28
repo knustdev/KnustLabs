@@ -24,8 +24,8 @@ describe('labs home compositing cost', () => {
 
   it('keeps the card art still until its card is hovered or focused', () => {
     const css = read('../labs/labs-catalog.css');
-    expect(css).toMatch(/\.lb-screens \.lb-art-trail\s*\{\s*animation-play-state:\s*paused;/);
-    expect(css).toMatch(/\.lb-card:hover \.lb-art-trail,\s*\.lb-screens > \.lb-card:focus-within \.lb-art-trail\s*\{\s*animation-play-state:\s*running;/);
+    expect(css).toMatch(/\.lb-art-trail\s*\{\s*animation-play-state:\s*paused;/);
+    expect(css).toMatch(/\.lb-art:hover \.lb-art-trail\s*\{\s*animation-play-state:\s*running;/);
   });
 });
 

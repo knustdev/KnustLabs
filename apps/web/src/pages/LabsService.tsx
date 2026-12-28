@@ -2,10 +2,39 @@ import { useParams } from 'react-router-dom';
 import { AppLink } from '../components/AppLink';
 import { ShaderBackdrop } from '../components/ShaderBackdrop';
 import { PROCESS, SERVICES, SERVICE_PAGE, contactHref, findService, type Service } from '../content/labs';
+import { SERVICE_DEMO_UI, SERVICE_DEMOS, serviceTour } from '../content/serviceDemos';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { FlowDiagram } from '../labs/FlowDiagram';
 import { LabsIcon } from '../labs/LabsIcons';
+import { ProjectTour } from '../labs/ProjectTour';
+import { WebPreview } from '../labs/WebPreview';
 import { LabsNotFound } from './LabsNotFound';
 import '../labs/labs-close.css';
+import '../labs/services.css';
+
+/** How it works, right after the hero: three real screens of one project, or the web and integration demos. */
+function ServiceDemoSection({ slug }: { slug: string }) {
+  const demo = SERVICE_DEMOS[slug]!;
+  const tour = serviceTour(slug);
+  return (
+    <section className="lb-section lb-demo" aria-label={SERVICE_DEMO_UI.heading}>
+      <div className="lb-section-inner">
+        {demo.kind === 'tour' ? (
+          <>
+            <ProjectTour tour={tour!} />
+            <AppLink to={`/projetos/${demo.project}`} className="lb-band-source">{`${SERVICE_DEMO_UI.seeProject} ${demo.projectName}`}</AppLink>
+          </>
+        ) : (
+          <>
+            <h2 className="lb-h3">{SERVICE_DEMO_UI.heading}</h2>
+            <p className="lb-card-text">{demo.caption}</p>
+            {demo.kind === 'web' ? <WebPreview /> : <FlowDiagram />}
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
 
 function ServiceBody({ service }: { service: Service }) {
   const t = SERVICE_PAGE;
@@ -26,6 +55,7 @@ function ServiceBody({ service }: { service: Service }) {
           </div>
         </div>
       </section>
+      <ServiceDemoSection slug={service.slug} />
       <section className="lb-section" aria-labelledby="sv-problemas">
         <div className="lb-section-inner">
           <h2 id="sv-problemas" className="lb-h2">{t.problems}</h2>
