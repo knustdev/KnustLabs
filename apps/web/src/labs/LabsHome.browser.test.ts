@@ -99,7 +99,7 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
       await page.waitForSelector('.lb-site-backdrop canvas', { timeout: 15000 });
       expect(await page.locator('.lb-site-backdrop canvas').count()).toBe(1);
       expect(await page.locator('main canvas').count()).toBe(0);
-      expect(await page.locator('.lb-site-backdrop canvas').evaluate((el) => (el as HTMLCanvasElement).width)).toBe(Math.round(width * 0.35));
+      expect(await page.locator('.lb-site-backdrop canvas').evaluate((el) => (el as HTMLCanvasElement).width)).toBe(Math.round(width * 0.5));
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
       const small = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>('main a.lb-btn, main a.lb-chip, main .lb-contact a.ui-link, main .lb-contact-consent label, main button, main select, main input:not([type="checkbox"]):not([name="website"])')]
@@ -874,7 +874,7 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
         const canvas = host.querySelector('canvas')!;
         return { position: getComputedStyle(host).position, body: getComputedStyle(document.body).backgroundColor, w: canvas.width, h: canvas.height };
       });
-      expect(seen).toEqual({ position: 'fixed', body: 'rgba(0, 0, 0, 0)', w: 672, h: 378 });
+      expect(seen).toEqual({ position: 'fixed', body: 'rgba(0, 0, 0, 0)', w: 960, h: 540 });
       // Far down the page the corner of the window is still painted by the backdrop.
       await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
       // Paused first, so the only difference between the two captures is the canvas.
@@ -887,6 +887,50 @@ describe.runIf(process.env.KNUST_BROWSER_TEST === '1')('Labs home in Edge', () =
       await context.close();
     }
   }, 30000);
+  test('the site backdrop freezes while paused and moves again when resumed', async () => {
+    const { context, page } = await openTour({ viewport: { width: 1440, height: 900 } });
+    try {
+      await page.waitForSelector('.lb-site-backdrop canvas', { timeout: 15000 });
+      const toggle = page.locator('.lb-footer').getByRole('button', { name: /(Pausar|Retomar) animação/ });
+      // Everything over the backdrop is made invisible for the capture: only the canvas can differ.
+      const content = (opacity: string) =>
+        page.evaluate((value) => {
+          const host = document.querySelector('.lb-site-backdrop')!;
+          for (const el of host.parentElement!.children) if (el !== host) (el as HTMLElement).style.opacity = value;
+        }, opacity);
+      const capture = async () => {
+        await content('0');
+        await page.waitForTimeout(800);
+        const shot = await page.screenshot();
+        await content('');
+        return shot;
+      };
+      await toggle.click();
+      const paused = await capture();
+      expect((await capture()).equals(paused)).toBe(true);
+      await toggle.click();
+      expect((await capture()).equals(paused)).toBe(false);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
+  test('without WebGL the backdrop keeps its CSS gradient and adds no canvas', async () => {
+    const context = await browser!.newContext({ viewport: { width: 1440, height: 900 } });
+    try {
+      await context.addInitScript(() => {
+        HTMLCanvasElement.prototype.getContext = () => null;
+      });
+      const page = await context.newPage();
+      await page.goto(`${origin}/contato`, { waitUntil: 'networkidle' });
+      const host = page.locator('.lb-site-backdrop');
+      expect(await host.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('radial-gradient');
+      expect(await host.locator('canvas').count()).toBe(0);
+    } finally {
+      await context.close();
+    }
+  }, 30000);
+
   test('the screen size buttons fit a 320px phone', async () => {
     const context = await browser!.newContext({ viewport: { width: 320, height: 640 }, hasTouch: true });
     try {

@@ -1,11 +1,26 @@
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { backdropPixelRatio, frameDue, hexToRgb, shouldAnimate, ShaderBackdrop } from './ShaderBackdrop';
+import { advanceClock, backdropPixelRatio, canvasRatio, frameDue, hexToRgb, shouldAnimate, ShaderBackdrop } from './ShaderBackdrop';
 
 describe('backdrop cost', () => {
   it('always draws at device pixel ratio 1: the backdrop is soft, so density only costs time', () => {
     for (const dpr of [0, 1, 1.25, 2, 3, Number.NaN]) expect(backdropPixelRatio(dpr)).toBe(1);
+  });
+
+  it('caps the canvas width, keeping the scale up to the cap', () => {
+    expect(canvasRatio(1920, 0.5, 960)).toBe(0.5);
+    expect(canvasRatio(390, 0.5, 960)).toBe(0.5);
+    expect(Math.round(3840 * canvasRatio(3840, 0.5, 960))).toBe(960);
+    expect(canvasRatio(3840, 0.5)).toBe(0.5);
+    expect(canvasRatio(0, 0.5, 960)).toBe(0.5);
+  });
+
+  it('adds only the time spent running, so resuming does not jump', () => {
+    expect(advanceClock(0, 5000, -Infinity)).toBe(0);
+    expect(advanceClock(2, 5033, 5000)).toBeCloseTo(2.033);
+    // Stopped since 5033: the first frame back adds nothing, whatever the clock on the wall says.
+    expect(advanceClock(2.033, 90000, -Infinity)).toBe(2.033);
   });
 
   it('draws at most about 30 times a second', () => {
@@ -48,6 +63,41 @@ describe('site backdrop', () => {
     expect(site).not.toMatch(/#[0-9a-f]{3,6}\b|vec3\(\s*\d/i);
   });
 
+  it('draws the code as 3x5 bitmaps, three bits a row from the top', () => {
+    const drawn = [...read('../labs/SiteBackdrop.tsx').matchAll(/(\d+)\.0; \/\/ (\S)$/gm)].map(([, bits, char]) => [
+      char,
+      Number(bits).toString(2).padStart(15, '0').replace(/0/g, '.').replace(/1/g, '#').match(/.{3}/g)!.join(' '),
+    ]);
+    expect(Object.fromEntries(drawn)).toEqual({
+      '0': '### #.# #.# #.# ###',
+      '1': '.#. ##. .#. .#. ###',
+      '4': '#.# #.# ### ..# ..#',
+      '7': '### ..# ..# ..# ..#',
+      '{': '.## .#. ##. .#. .##',
+      '}': '##. .#. .## .#. ##.',
+      '<': '..# .#. #.. .#. ..#',
+      '>': '#.. .#. ..# .#. #..',
+      '/': '..# ..# .#. #.. #..',
+      ';': '... .#. ... .#. #..',
+      '=': '... ### ... ### ...',
+      '(': '..# .#. .#. .#. ..#',
+      ')': '#.. .#. .#. .#. #..',
+      '[': '.## .#. .#. .#. .##',
+      ']': '##. .#. .#. .#. ##.',
+      '*': '... #.# .#. #.# ...',
+    });
+  });
+
+  it('stays cheap without a GPU: no loops, half resolution, a clock that wraps seamlessly', () => {
+    const site = read('../labs/SiteBackdrop.tsx');
+    expect(site).not.toMatch(/\b(for|while)\s*\(/);
+    expect(site).toContain('scale={0.5}');
+    expect(site).toContain('maxWidth={960}');
+    expect(site).toContain('mod(u_time, 3600.0)');
+    // Whole loops per hour in every column, so the wrap of the clock moves nothing.
+    expect(site).toContain('t * loops / 3600.0');
+  });
+
   it('keeps body text at 4.5:1 on the darkest tint it can draw', () => {
     const light = /html:has\(\.labs-home > main\) \{([^}]*)\}/.exec(read('../design/tokens.css'))![1]!;
     const lum = (name: string) => {
@@ -70,5 +120,7 @@ describe('ShaderBackdrop release and clock', () => {
   it('only the animation loop advances the time, so a resize while paused keeps the frame', () => {
     expect(src.match(/\btime = /g)).toHaveLength(2);
     expect(src).toContain('gl.uniform1f(timeLoc, time);');
+    // Stopping forgets the last frame.
+    expect(src).toMatch(/if \(!running\(\)\) \{[^}]*drawnAt = -Infinity;/);
   });
 });

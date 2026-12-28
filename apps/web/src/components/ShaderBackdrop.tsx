@@ -18,6 +18,16 @@ export function backdropPixelRatio(dpr: number): number {
   return Math.min(Math.max(dpr || 1, 1), MAX_PIXEL_RATIO);
 }
 
+/** Lowers the scale when the canvas would be wider than the cap, so a large screen does not cost more. */
+export function canvasRatio(width: number, ratio: number, maxWidth = Infinity): number {
+  return width * ratio > maxWidth ? maxWidth / width : ratio;
+}
+
+/** Animation time in seconds. Only the gap since the last drawn frame counts; `-Infinity` means the loop had stopped. */
+export function advanceClock(time: number, now: number, last: number): number {
+  return last === -Infinity ? time : time + (now - last) / 1000;
+}
+
 /** The loop runs only while the backdrop is on screen, the page is visible and motion is not paused. */
 export function shouldAnimate({ inView, paused, hidden }: { inView: boolean; paused: boolean; hidden: boolean }): boolean {
   return inView && !paused && !hidden;
@@ -95,6 +105,8 @@ export interface ShaderBackdropProps {
   fragment?: string;
   /** Internal resolution as a fraction of the host's CSS size; by default the capped device ratio. */
   scale?: number;
+  /** Widest the canvas may get, in pixels. */
+  maxWidth?: number;
   /** CSS custom properties read from the host into the uniforms u_c0, u_c1 and so on. */
   colors?: readonly string[];
 }
@@ -103,7 +115,7 @@ export interface ShaderBackdropProps {
  * Without WebGL, or when shaders fail, the element keeps its CSS gradient (.lb-backdrop) and nothing else happens.
  * Text never depends on this layer: it is aria-hidden and sits behind the content.
  */
-export function ShaderBackdrop({ className = 'lb-backdrop', fragment = FRAGMENT, scale, colors }: ShaderBackdropProps = {}) {
+export function ShaderBackdrop({ className = 'lb-backdrop', fragment = FRAGMENT, scale, maxWidth, colors }: ShaderBackdropProps = {}) {
   const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -132,7 +144,6 @@ export function ShaderBackdrop({ className = 'lb-backdrop', fragment = FRAGMENT,
     });
     host.appendChild(canvas);
 
-    const started = performance.now();
     let time = 0;
     let drawnAt = -Infinity;
     let raf = 0;
@@ -142,7 +153,7 @@ export function ShaderBackdrop({ className = 'lb-backdrop', fragment = FRAGMENT,
 
     const resize = (): void => {
       const rect = host.getBoundingClientRect();
-      const ratio = scale ?? backdropPixelRatio(window.devicePixelRatio);
+      const ratio = canvasRatio(rect.width, scale ?? backdropPixelRatio(window.devicePixelRatio), maxWidth);
       const w = Math.max(1, Math.round(rect.width * ratio));
       const h = Math.max(1, Math.round(rect.height * ratio));
       if (canvas.width === w && canvas.height === h) return;
@@ -163,8 +174,8 @@ export function ShaderBackdrop({ className = 'lb-backdrop', fragment = FRAGMENT,
       if (disposed) return;
       const now = performance.now();
       if (frameDue(now, drawnAt)) {
+        time = advanceClock(time, now, drawnAt);
         drawnAt = now;
-        time = (now - started) / 1000;
         draw();
       }
       if (running()) raf = requestAnimationFrame(frame);
@@ -178,6 +189,7 @@ export function ShaderBackdrop({ className = 'lb-backdrop', fragment = FRAGMENT,
       if (!running()) {
         cancelAnimationFrame(raf);
         raf = 0;
+        drawnAt = -Infinity;
       } else if (!raf) {
         raf = requestAnimationFrame(frame);
       }
@@ -223,7 +235,7 @@ export function ShaderBackdrop({ className = 'lb-backdrop', fragment = FRAGMENT,
     sync();
 
     return teardown;
-  }, [fragment, scale, colors]);
+  }, [fragment, scale, maxWidth, colors]);
 
   return <div className={className} aria-hidden="true" ref={hostRef} />;
 }
