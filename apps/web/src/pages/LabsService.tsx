@@ -27,7 +27,7 @@ function ServiceDemoSection({ slug }: { slug: string }) {
           <>
             <h2 className="lb-h3">{SERVICE_DEMO_UI.heading}</h2>
             <p className="lb-card-text">{demo.caption}</p>
-            {demo.kind === 'web' ? <WebPreview /> : <FlowDiagram />}
+            {demo.kind === 'web' ? <WebPreview /> : <FlowDiagram flow={demo.flow} />}
           </>
         )}
       </div>
@@ -47,6 +47,7 @@ function ServiceBody({ service }: { service: Service }) {
           <LabsIcon name={service.slug} />
           <h1 className="lb-page-title" data-enter="2">{service.title}</h1>
           <p className="lb-lede" data-enter="3">{service.summary}</p>
+          {service.notice ? <p className="lb-card-text" data-enter="3">{service.notice}</p> : null}
           <div className="lb-actions" data-enter="4">
             <AppLink to={contactHref(service.slug)} className="lb-btn lb-btn-primary">{t.cta}</AppLink>
             <AppLink to="/#servicos" className="lb-btn lb-btn-ghost">{t.back}</AppLink>

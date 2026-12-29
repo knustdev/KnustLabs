@@ -11,7 +11,7 @@ import './services.css';
 
 function BandMedia({ demo }: { demo: ServiceDemo }) {
   if (demo.kind === 'web') return <WebPreview />;
-  if (demo.kind === 'flow') return <FlowDiagram />;
+  if (demo.kind === 'flow') return <FlowDiagram flow={demo.flow} />;
   return (
     <div className="lb-media lb-crop">
       <img src={demo.image} alt={demo.alt} width={demo.width} height={demo.height} loading="lazy" decoding="async" />

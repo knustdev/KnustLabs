@@ -30,6 +30,12 @@ PATHS['automatizacao-de-processos'] = PATHS.automacao;
 PATHS['agentes-de-ia'] = PATHS.agentes;
 PATHS['desenvolvimento-de-software'] = PATHS.software;
 PATHS['integracoes-e-apis'] = PATHS.integracoes;
+PATHS['automacao-dominio'] = (
+  <>
+    <rect x="5" y="4" width="14" height="16" rx="2" />
+    <path d="M9 9h6M9 13h2M9 16l2 2 4-4" />
+  </>
+);
 PATHS['desenvolvimento-web'] = (
   <>
     <circle cx="12" cy="12" r="8" />

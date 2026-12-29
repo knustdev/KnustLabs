@@ -9,7 +9,9 @@ const size = (name: string) => statSync(fileURLToPath(new URL(`../assets/service
 describe('service demos', () => {
   it('gives every service one demo of the agreed kind', () => {
     expect(Object.keys(SERVICE_DEMOS)).toEqual(SERVICES.map((s) => s.slug));
-    expect(Object.values(SERVICE_DEMOS).map((d) => d.kind)).toEqual(['tour', 'tour', 'tour', 'web', 'flow']);
+    expect(Object.values(SERVICE_DEMOS).map((d) => d.kind)).toEqual(['tour', 'tour', 'tour', 'web', 'flow', 'flow']);
+    const domain = SERVICE_DEMOS['automacao-dominio']!;
+    expect(domain.kind === 'flow' && domain.flow?.nodes.map((n) => n.id)).toEqual(['pedido', 'agente', 'confirmacao', 'dominio']);
   });
 
   it.each([
@@ -26,7 +28,7 @@ describe('service demos', () => {
   });
 
   it('has no tour for web, integrations or unknown slugs', () => {
-    for (const slug of ['desenvolvimento-web', 'integracoes-e-apis', 'toString', 'nao-existe']) expect(serviceTour(slug)).toBeUndefined();
+    for (const slug of ['desenvolvimento-web', 'integracoes-e-apis', 'automacao-dominio', 'toString', 'nao-existe']) expect(serviceTour(slug)).toBeUndefined();
   });
 
   it('keeps every new image within budget', () => {

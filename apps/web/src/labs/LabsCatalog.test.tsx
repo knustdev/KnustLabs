@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-import { PROJECT_STATUS_LABELS, PROJECTS, PROJECT_STATUSES, SERVICES, serviceForProject } from '../content/labs';
+import { PROJECT_STATUS_LABELS, PROJECTS, PROJECT_STATUSES, SERVICES, contactHref, serviceForProject } from '../content/labs';
 import { LabsHome } from '../pages/LabsHome';
 import { LabsProject } from '../pages/LabsProject';
 import { LabsService } from '../pages/LabsService';
@@ -22,14 +22,14 @@ const decode = (s: string) => s.replace(/&amp;/g, '&');
 describe('home catalog sections', () => {
   const home = render('/');
 
-  it('renders the 5 service cards linking to their pages', () => {
+  it('renders the 6 service cards linking to their pages', () => {
     expect(home).toContain('O que fazemos, por tipo de problema.');
-    expect(SERVICES).toHaveLength(5);
+    expect(SERVICES).toHaveLength(6);
     for (const s of SERVICES) {
       expect(home).toContain(`href="/servicos/${s.slug}"`);
       expect(home).toContain(s.title);
     }
-    expect(home.match(/>Ver detalhes</g)).toHaveLength(5);
+    expect(home.match(/>Ver detalhes</g)).toHaveLength(6);
   });
 
   it('renders the project cards with status badge, problem and link', () => {
@@ -93,6 +93,7 @@ describe('service visuals', () => {
   it.each([
     ['desenvolvimento-web', 'lb-web'],
     ['integracoes-e-apis', 'lb-diagram'],
+    ['automacao-dominio', 'lb-diagram'],
   ])('puts the %s demo right after the hero', (slug, className) => {
     const html = render(`/servicos/${slug}`);
     expect(html).toContain(`class="${className}"`);
@@ -106,7 +107,8 @@ describe('/servicos/:slug', () => {
     const html = render(`/servicos/${slug}`);
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);
     expect(h1Of(html)).toBe(s.title);
-    expect(decode(html)).toContain(`href="/contato?servico=${slug}"`);
+    expect(decode(html)).toContain(`href="${contactHref(slug)}"`);
+    expect(html.includes('Sem vínculo com a Thomson Reuters')).toBe(slug === 'automacao-dominio');
     for (const t of [...s.problems, ...s.examples, ...s.deliverables]) expect(html).toContain(t);
     expect(html).toContain('Como trabalhamos');
     for (const o of SERVICES.filter((x) => x.slug !== slug)) expect(html).toContain(`href="/servicos/${o.slug}"`);
@@ -128,7 +130,8 @@ describe('/projetos/:slug', () => {
     expect(h1Of(html)).toBe(p.name);
     expect(html).toContain(PROJECT_STATUS_LABELS[p.status]);
     expect(html).toContain('Conversar sobre um projeto parecido');
-    expect(decode(html)).toContain(`href="/contato?servico=${serviceForProject(p)!.slug}"`);
+    expect(decode(html)).toContain(`href="${contactHref(serviceForProject(p)!.slug)}"`);
+    expect(html.includes('Sem vínculo com a Thomson Reuters')).toBe(slug === 'automacao-dominio-web');
     for (const h of ['Problema', 'Solução', 'O que foi construído', 'Estado atual']) expect(html).toContain(`>${h}<`);
     expect(html).toContain(p.problem);
     expect(html).not.toContain('style=');
