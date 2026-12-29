@@ -101,7 +101,7 @@ export const SERVICES: readonly Service[] = [
   {
     slug: 'automacao-dominio',
     title: 'Automação para a Domínio',
-    summary: 'Um agente de IA executa rotinas contábeis no Domínio e para para uma pessoa confirmar antes de gravar ou enviar.',
+    summary: 'Um agente de IA executa rotinas contábeis no Domínio e aguarda uma pessoa confirmar antes de gravar ou enviar.',
     problems: ['Fechamento repetido empresa por empresa', 'Notas e extratos importados à mão', 'Guias salvas e enviadas uma a uma'],
     examples: [
       'Fechamento mensal em sequência',
