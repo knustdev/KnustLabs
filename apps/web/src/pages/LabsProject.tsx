@@ -28,6 +28,7 @@ function ProjectBody({ project }: { project: Project }) {
             </div>
             <h1 className="lb-page-title" data-enter="2">{project.name}</h1>
             <p className="lb-lede" data-enter="3">{project.description}</p>
+            {project.notice ? <p className="lb-card-text" data-enter="3">{project.notice}</p> : null}
             <div className="lb-actions" data-enter="4">
               <AppLink to="/#projetos" className="lb-btn lb-btn-ghost">{t.back}</AppLink>
             </div>

@@ -20,7 +20,24 @@ export type ServiceDemo =
       caption: string;
     }
   | { kind: 'web'; caption: string }
-  | { kind: 'flow'; caption: string };
+  | { kind: 'flow'; caption: string; flow?: Flow };
+
+export interface Flow {
+  label: string;
+  group: string;
+  nodes: readonly { id: string; title: string; text: string }[];
+}
+
+const DOMAIN_FLOW: Flow = {
+  label: 'Demonstração ilustrativa',
+  group: 'Etapas da rotina',
+  nodes: [
+    { id: 'pedido', title: 'Pedido', text: 'Uma pessoa indica a rotina e as empresas.' },
+    { id: 'agente', title: 'Agente', text: 'O agente segue o roteiro e prepara cada etapa.' },
+    { id: 'confirmacao', title: 'Confirmação', text: 'Antes de gravar ou enviar, o agente para e uma pessoa confirma.' },
+    { id: 'dominio', title: 'Domínio', text: 'Com o aceite, a rotina segue no Domínio.' },
+  ],
+};
 
 /** Keys follow the order of SERVICES. */
 export const SERVICE_DEMOS: Record<string, ServiceDemo> = {
@@ -59,6 +76,7 @@ export const SERVICE_DEMOS: Record<string, ServiceDemo> = {
   },
   'desenvolvimento-web': { kind: 'web', caption: 'Capturas deste próprio site, no computador e no celular.' },
   'integracoes-e-apis': { kind: 'flow', caption: 'Toque em cada parte para ver o caminho do dado.' },
+  'automacao-dominio': { kind: 'flow', caption: 'Toque em cada parte para ver o caminho da rotina.', flow: DOMAIN_FLOW },
 };
 
 export const SERVICE_DEMO_UI = {

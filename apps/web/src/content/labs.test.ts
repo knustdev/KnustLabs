@@ -5,6 +5,7 @@ import {
   SERVICES, PROJECT_PAGE, PROJECT_STATE_TEXT, PROJECT_STATUS_LABELS, PROJECTS_SECTION, SERVICE_PAGE, SERVICES_SECTION,
   contactHref, findProject, findService, serviceForProject,
 } from './labs';
+import { LEAD_SERVICES } from '@knust/validation/leads';
 
 const KEBAB = /^[a-z]+(-[a-z]+)*$/;
 const unique = (xs: readonly string[]) => new Set(xs).size === xs.length;
@@ -19,9 +20,10 @@ function texts(value: unknown, key = ''): string[] {
 }
 
 describe('labs content', () => {
-  it('has the five service categories with unique kebab-case slugs', () => {
+  it('has the six service categories with unique kebab-case slugs', () => {
     expect(SERVICES.map((s) => s.slug)).toEqual([
       'automatizacao-de-processos', 'agentes-de-ia', 'desenvolvimento-de-software', 'desenvolvimento-web', 'integracoes-e-apis',
+      'automacao-dominio',
     ]);
     for (const s of SERVICES) {
       expect(s.slug).toMatch(KEBAB);
@@ -66,8 +68,23 @@ describe('labs content', () => {
   it('does not claim the Domínio automation is in use', () => {
     expect(PROJECTS.find((p) => p.slug === 'automacao-dominio-web')).toMatchObject({
       status: 'em-desenvolvimento',
-      description: 'Estudo de integração com o Domínio, ainda sem operação em uso.',
+      name: 'Automação para a Domínio Web',
+      category: 'Automação para a Domínio',
+      description: 'Agente de IA para operar rotinas do Domínio, com confirmação humana. Em desenvolvimento.',
+      problem: 'Fechamento e envio de guias repetidos empresa por empresa.',
+      technologies: ['Claude', 'Python'],
     });
+  });
+
+  it('warns about the trademark on the Domínio service and project', () => {
+    const notice = 'Sem vínculo com a Thomson Reuters. Domínio é marca de seu titular. Transmissão à Receita, assinatura digital e pagamentos continuam com a sua equipe.';
+    expect(findService('automacao-dominio')?.notice).toBe(notice);
+    expect(findProject('automacao-dominio-web')?.notice).toBe(notice);
+  });
+
+  it('sends the Domínio quote to a service the lead form accepts', () => {
+    expect(contactHref('automacao-dominio')).toBe('/contato?servico=integracoes-e-apis');
+    for (const s of SERVICES) expect(LEAD_SERVICES).toContain(new URL(contactHref(s.slug), 'https://x').searchParams.get('servico'));
   });
 
   it('has a label and a state text for every project status', () => {

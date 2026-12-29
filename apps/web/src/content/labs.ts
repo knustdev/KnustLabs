@@ -34,7 +34,14 @@ export interface Service {
   problems: readonly string[];
   examples: readonly string[];
   deliverables: readonly string[];
+  /** Service the quote is filed under, when the lead form does not offer this one. */
+  contact?: LeadService;
+  /** Legal notice shown on the service page. */
+  notice?: string;
 }
+
+const DOMINIO_NOTICE =
+  'Sem vínculo com a Thomson Reuters. Domínio é marca de seu titular. Transmissão à Receita, assinatura digital e pagamentos continuam com a sua equipe.';
 
 export const SERVICES: readonly Service[] = [
   {
@@ -91,6 +98,23 @@ export const SERVICES: readonly Service[] = [
     examples: ['Integrações entre sistemas', 'APIs sob medida', 'Webhooks', 'Sincronização de dados', 'Troca entre plataformas'],
     deliverables: ['Integração em funcionamento', 'API documentada', 'Monitoramento de falhas'],
   },
+  {
+    slug: 'automacao-dominio',
+    title: 'Automação para a Domínio',
+    summary: 'Um agente de IA executa rotinas contábeis no Domínio e aguarda uma pessoa confirmar antes de gravar ou enviar.',
+    problems: ['Fechamento repetido empresa por empresa', 'Notas e extratos importados à mão', 'Guias salvas e enviadas uma a uma'],
+    examples: [
+      'Fechamento mensal em sequência',
+      'Importação de notas fiscais',
+      'Importação de extratos',
+      'Apuração com conferência',
+      'Guias em PDF e e-mail após aprovação',
+      'Geração de arquivos SPED e DCTFWeb',
+    ],
+    deliverables: ['Rotina mapeada com pontos de confirmação', 'Agente configurado para o seu processo', 'Guia de uso e limites'],
+    contact: 'integracoes-e-apis',
+    notice: DOMINIO_NOTICE,
+  },
 ];
 
 export type ProjectStatus = 'entregue' | 'produto-proprio' | 'interno' | 'demo' | 'em-desenvolvimento';
@@ -108,6 +132,8 @@ export interface Project {
   built?: readonly string[];
   /** Technologies actually used. Only filled with confirmed facts. */
   technologies?: readonly string[];
+  /** Legal notice shown on the project page. */
+  notice?: string;
 }
 
 /** Badge text per status. The badge states the real nature of each project. */
@@ -166,10 +192,17 @@ export const PROJECTS: readonly Project[] = [
   {
     slug: 'automacao-dominio-web',
     name: 'Automação para a Domínio Web',
-    category: 'Integrações e APIs',
+    category: 'Automação para a Domínio',
     status: 'em-desenvolvimento',
-    description: 'Estudo de integração com o Domínio, ainda sem operação em uso.',
-    problem: 'Tarefas repetidas entre sistemas contábeis.',
+    description: 'Agente de IA para operar rotinas do Domínio, com confirmação humana. Em desenvolvimento.',
+    problem: 'Fechamento e envio de guias repetidos empresa por empresa.',
+    built: [
+      'Roteiro de operação para um agente de IA, com pontos de confirmação',
+      'Regras do que o agente nunca faz sozinho',
+      'Scripts que atualizam a planilha de fechamento',
+    ],
+    technologies: ['Claude', 'Python'],
+    notice: DOMINIO_NOTICE,
   },
 ];
 
@@ -217,7 +250,8 @@ export const findService = (slug: string | undefined): Service | undefined => SE
 export const findProject = (slug: string | undefined): Project | undefined => PROJECTS.find((p) => p.slug === slug);
 
 /** Contact route that carries the service of interest. */
-export const contactHref = (serviceSlug: string): string => `/contato?servico=${encodeURIComponent(serviceSlug)}`;
+export const contactHref = (serviceSlug: string): string =>
+  `/contato?servico=${encodeURIComponent(findService(serviceSlug)?.contact ?? serviceSlug)}`;
 
 /** Service that matches the project category, when there is one. */
 export const serviceForProject = (p: Project): Service | undefined => SERVICES.find((s) => s.title === p.category);
